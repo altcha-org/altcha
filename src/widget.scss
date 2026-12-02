@@ -24,6 +24,7 @@
 	);
 	--altcha-checkbox-border-radius: 5px;
 	--altcha-checkbox-border-width: var(--altcha-border-width);
+	--altcha-checkbox-native-accent-color: auto;
 	--altcha-checkbox-outline: 2px solid var(--altcha-checkbox-outline-color);
 	--altcha-checkbox-outline-color: -webkit-focus-ring-color;
 	--altcha-checkbox-outline-offset: 2px;
@@ -505,6 +506,7 @@
 		width: var(--altcha-checkbox-size);
 
 		& input {
+			accent-color: var(--altcha-checkbox-native-accent-color);
 			height: var(--altcha-checkbox-size);
 			margin: 0;
 			width: var(--altcha-checkbox-size);

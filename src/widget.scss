@@ -419,8 +419,8 @@
 
 			@supports (hanging-punctuation: first) and (font: -apple-system-body) and
 				(-webkit-appearance: none) {
-				/* Safari-only: fixes focus outline */
-				&:focus {
+				/* Safari-only: fixes focus outline (focus-visible: no ring after mouse click) */
+				&:focus-visible {
 					outline-width: 2px;
 					outline-style: solid;
 				}
@@ -458,6 +458,7 @@
 			left: var(--altcha-radio-svg-offset);
 			height: var(--altcha-radio-svg-size);
 			opacity: 0;
+			pointer-events: none;
 			position: absolute;
 			stroke: currentColor;
 			stroke-width: 2;
@@ -564,6 +565,7 @@
 			height: var(--altcha-switch-toggle-size);
 			justify-content: center;
 			left: var(--altcha-switch-padding);
+			pointer-events: none;
 			position: absolute;
 			transition:
 				width 150ms ease-out,

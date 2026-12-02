@@ -5404,10 +5404,6 @@ var root$6 = /* @__PURE__ */ from_html(`<div class="altcha-checkbox"><input/> <s
 function Checkbox($$anchor, $$props) {
   push($$props, true);
   let loading = prop($$props, "loading"), rest = /* @__PURE__ */ rest_props($$props, rest_excludes$3);
-  let inputEl;
-  function onClick() {
-    inputEl?.click();
-  }
   var $$exports = {
     get loading() {
       return loading();
@@ -5420,16 +5416,12 @@ function Checkbox($$anchor, $$props) {
   var div = root$6();
   var input = child(div);
   attribute_effect(input, () => ({ type: "checkbox", ...rest }), void 0, void 0, void 0, void 0, true);
-  bind_this(input, ($$value) => inputEl = $$value, () => inputEl);
-  var svg = sibling(input, 2);
-  next(2);
+  next(4);
   reset(div);
   template_effect(() => set_attribute(div, "data-loading", loading()));
-  delegated("click", svg, onClick);
   append($$anchor, div);
   return pop($$exports);
 }
-delegate(["click"]);
 create_custom_element(Checkbox, { loading: {} }, [], [], { mode: "open" });
 var rest_excludes$2 = /* @__PURE__ */ new Set(["$$slots", "$$events", "$$legacy", "$$host", "loading"]);
 var root$5 = /* @__PURE__ */ from_html(`<div class="altcha-checkbox-native"><input/> <div class="altcha-spinner altcha-checkbox-native-spinner"></div></div>`);
@@ -5521,14 +5513,10 @@ function Footer($$anchor, $$props) {
 }
 create_custom_element(Footer, { logo: {}, strings: {} }, [], [], { mode: "open" });
 var rest_excludes$1 = /* @__PURE__ */ new Set(["$$slots", "$$events", "$$legacy", "$$host", "loading"]);
-var root$2 = /* @__PURE__ */ from_html(`<div class="altcha-switch"><input/>  <div class="altcha-switch-toggle"><div class="altcha-spinner altcha-switch-spinner"></div></div></div>`);
+var root$2 = /* @__PURE__ */ from_html(`<div class="altcha-switch"><input/> <div class="altcha-switch-toggle"><div class="altcha-spinner altcha-switch-spinner"></div></div></div>`);
 function Switch($$anchor, $$props) {
   push($$props, true);
   let loading = prop($$props, "loading"), rest = /* @__PURE__ */ rest_props($$props, rest_excludes$1);
-  let inputEl;
-  function onClick() {
-    inputEl?.click();
-  }
   var $$exports = {
     get loading() {
       return loading();
@@ -5541,15 +5529,12 @@ function Switch($$anchor, $$props) {
   var div = root$2();
   var input = child(div);
   attribute_effect(input, () => ({ type: "checkbox", ...rest }), void 0, void 0, void 0, void 0, true);
-  bind_this(input, ($$value) => inputEl = $$value, () => inputEl);
-  var div_1 = sibling(input, 2);
+  next(2);
   reset(div);
   template_effect(() => set_attribute(div, "data-loading", loading()));
-  delegated("click", div_1, onClick);
   append($$anchor, div);
   return pop($$exports);
 }
-delegate(["click"]);
 create_custom_element(Switch, { loading: {} }, [], [], { mode: "open" });
 var AudioState = /* @__PURE__ */ ((AudioState2) => {
   AudioState2["ERROR"] = "error";
@@ -6881,6 +6866,9 @@ function Widget($$anchor, $$props) {
       reset$1();
     }
   }
+  function onCheckboxClick(ev) {
+    ev.currentTarget.focus();
+  }
   function onCheckboxInvalid(ev) {
     if (get(currentState) === State.VERIFYING) {
       ev.currentTarget.setCustomValidity(get(strings).waitAlert);
@@ -7392,6 +7380,7 @@ function Widget($$anchor, $$props) {
           return get(checked);
         },
         onchange: onCheckboxChange,
+        onclick: onCheckboxClick,
         oninvalid: onCheckboxInvalid
       });
     });

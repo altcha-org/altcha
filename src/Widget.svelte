@@ -801,6 +801,18 @@
 		}
 	}
 
+	/**
+	 * Focus the checkbox on click. Safari (macOS) doesn't focus checkboxes on mouse click,
+	 * which would leave focus on <body> and break keyboard follow-up (e.g. Enter to submit).
+	 */
+	function onCheckboxClick(
+		ev: MouseEvent & {
+			currentTarget: EventTarget & HTMLInputElement;
+		}
+	) {
+		ev.currentTarget.focus();
+	}
+
 	/** Set custom validation message when checkbox is invalid */
 	function onCheckboxInvalid(
 		ev: Event & {
@@ -1484,6 +1496,7 @@
 					{loading}
 					{checked}
 					onchange={onCheckboxChange}
+					onclick={onCheckboxClick}
 					oninvalid={onCheckboxInvalid}
 				/>
 				<label for={checkboxId}>

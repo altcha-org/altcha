@@ -6621,7 +6621,7 @@ function Widget($$anchor, $$props) {
     }
   });
   onMount(() => {
-    log("mounted", "3.7.0");
+    log("mounted", "3.8.0");
     if (instance) {
       globalThis.$altcha.instances.add(instance);
     }

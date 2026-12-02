@@ -1,5 +1,10 @@
 # Change Log
 
+## [3.8.0] - 2026-12-02
+
+- Fix: the checkbox (`checkbox`, `switch` and `native` types) stays focused after a mouse click, including in Safari, so keyboard actions such as Enter work right away [#206]
+- Feature: `--altcha-checkbox-native-accent-color` CSS variable sets the `accent-color` of the native checkbox (`type="native"`); default `auto` keeps the browser's color [#207]
+
 ## [3.7.0] - 2026-11-20
 
 - Feature: `serverVerificationFieldsSelector` option configures which form fields are sent with `serverVerificationFields`; the default now includes `input[type="email"]` fields

@@ -17,6 +17,7 @@ export default defineConfig({
 		})
 	],
 	root: 'src/playground',
+	publicDir: fileURLToPath(new URL('./public', import.meta.url)),
 	build: {
 		target: 'baseline-widely-available',
 		outDir: '../../dist_playground',

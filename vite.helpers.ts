@@ -7,7 +7,19 @@ export const buildTarget = ['chrome107', 'edge107', 'firefox104', 'safari15.4'];
 export const ssrSafeCustomElements = () => {
 	return {
 		name: 'ssr-safe-custom-elements',
-		transform(code: string) {
+		transform(code: string, id: string) {
+			// Since Svelte 5.59, compiled components import `svelte/internal/init-operations`, which touches `window`
+			// on load. Apps resolve it to a no-op on the server via export conditions; our pre-built browser bundles
+			// inline it, so guard the call to keep the bundles importable during SSR.
+			if (id.replace(/\\/g, '/').endsWith('/svelte/src/internal/init-operations.js')) {
+				return {
+					code: code.replace(
+						/^init_operations\(\);$/m,
+						`if (typeof window !== 'undefined') init_operations();`
+					),
+					map: null
+				};
+			}
 			if (code.includes('customElements.define')) {
 				return {
 					code: code.replace(

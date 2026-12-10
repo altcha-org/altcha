@@ -3421,7 +3421,7 @@ const i18n$13 = {
   waitAlert: "Verifying... please wait."
 };
 globalThis.$altcha.i18n.set("en", i18n$13);
-init_operations();
+if (typeof window !== "undefined") init_operations();
 const PUBLIC_VERSION = "5";
 if (typeof window !== "undefined") {
   ((globalThis.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add(PUBLIC_VERSION);

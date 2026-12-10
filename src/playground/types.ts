@@ -18,6 +18,7 @@ export interface Option {
 	default?: any;
 	description?: string;
 	isDisabled?: (settings: any) => boolean;
+	fullWidth?: boolean;
 	label: string;
 	options?: string[];
 	placeholder?: string;

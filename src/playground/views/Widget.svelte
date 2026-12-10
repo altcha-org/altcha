@@ -403,11 +403,19 @@
 										description:
 											'Generate challenges locally in the browser instead of fetching from a server.'
 									},
+									mockCodeChallenge: {
+										label: 'mockCodeChallenge',
+										type: 'boolean',
+										isDisabled: (o) => !isMock(o),
+										description:
+											'Show an image/audio code challenge after PoW. Correct code: 74539.'
+									},
 									challenge: {
 										label: 'challenge',
 										type: 'string',
 										placeholder: 'https://example.com/altcha/challenge',
 										isDisabled: isMock,
+										fullWidth: true,
 										description: 'Challenge endpoint URL, used when mockChallenge is off.'
 									}
 								}}
@@ -491,23 +499,6 @@
 										label: 'hmacKeySignatureSecret',
 										type: 'string',
 										description: 'Secret used to sign the derived key (deterministic mode).'
-									}
-								}}
-								bind:value={$widgetOptions}
-							/>
-						</div>
-
-						<div class="border-line border-t pt-4">
-							<Options
-								title="Code challenge"
-								onChange={onChallengeOptionsChange}
-								disabled={!$widgetOptions.mockChallenge}
-								options={{
-									mockCodeChallenge: {
-										label: 'mockCodeChallenge',
-										type: 'boolean',
-										description:
-											'Show an image/audio code challenge after PoW. Correct code: 74539.'
 									}
 								}}
 								bind:value={$widgetOptions}

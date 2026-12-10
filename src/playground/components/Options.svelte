@@ -27,7 +27,10 @@
 	<div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
 		{#each optionsEntries as [key, option] (key)}
 			{@const optionDisabled = !!disabled || !!option.isDisabled?.(value)}
-			<div class="flex flex-col gap-1.5" class:opacity-50={optionDisabled}>
+			<div
+				class="flex flex-col gap-1.5 {option.fullWidth ? 'sm:col-span-2' : ''}"
+				class:opacity-50={optionDisabled}
+			>
 				{#if option.type === 'boolean'}
 					<label
 						class="border-line flex h-9 items-center justify-between gap-3 rounded-lg border px-3"

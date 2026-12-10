@@ -63,6 +63,8 @@
 
 .altcha {
 	all: revert-layer;
+	// Logical properties below assume horizontal text; keep the widget horizontal on vertical-writing pages
+	writing-mode: horizontal-tb;
 	display: none;
 	font-family: inherit;
 	font-size: inherit;
@@ -75,6 +77,7 @@
 	&-popover,
 	&-popover * {
 		all: revert-layer;
+		writing-mode: horizontal-tb;
 		box-sizing: border-box;
 		font-family: inherit;
 		font-size: inherit;
@@ -110,11 +113,11 @@
 		gap: 0.5rem;
 		justify-content: space-between;
 		padding: var(--altcha-padding);
-		max-width: var(--altcha-max-width, 100%);
+		max-inline-size: var(--altcha-max-width, 100%);
 
 		& > * {
 			display: flex;
-			width: 100%;
+			inline-size: 100%;
 
 			&:first-child {
 				flex-grow: 1;
@@ -179,8 +182,8 @@
 
 	&-button > &-spinner,
 	&-button > svg {
-		height: 20px;
-		width: 20px;
+		block-size: 20px;
+		inline-size: 20px;
 	}
 
 	&-button-secondary {
@@ -196,9 +199,9 @@
 		color: var(--altcha-input-color);
 		flex-grow: 1;
 		font-size: 1rem;
-		min-width: 0;
+		min-inline-size: 0;
 		padding: 0.25rem;
-		width: auto;
+		inline-size: auto;
 
 		&:focus {
 			border-color: var(--altcha-color-primary);
@@ -211,8 +214,8 @@
 		animation: altcha-rotate 0.6s linear infinite;
 		border-radius: 100%;
 		border: var(--altcha-checkbox-border-width) solid var(--altcha-spinner-color);
-		border-bottom-color: transparent;
-		border-right-color: transparent;
+		border-block-end-color: transparent;
+		border-inline-end-color: transparent;
 		opacity: 0.7;
 	}
 
@@ -223,40 +226,40 @@
 		color: var(--altcha-color-base-content);
 		filter: var(--altcha-shadow);
 		position: absolute;
-		left: calc(var(--altcha-padding) / 2);
-		max-width: calc(var(--altcha-max-width) - var(--altcha-padding));
-		top: calc(
+		inset-inline-start: calc(var(--altcha-padding) / 2);
+		max-inline-size: calc(var(--altcha-max-width) - var(--altcha-padding));
+		inset-block-start: calc(
 			var(--altcha-padding) + var(--altcha-checkbox-size) + var(--altcha-popover-arrow-size)
 		);
 		z-index: var(--altcha-z-index-popover);
 
 		&-arrow {
 			border: var(--altcha-popover-arrow-size) solid transparent;
-			border-bottom-color: var(--altcha-popover-color);
+			border-block-end-color: var(--altcha-popover-color);
 			content: '';
-			height: 0;
-			left: calc(var(--altcha-checkbox-size) / 2);
+			block-size: 0;
+			inset-inline-start: calc(var(--altcha-checkbox-size) / 2);
 			position: absolute;
-			top: calc(var(--altcha-popover-arrow-size) * -2);
-			width: 0;
+			inset-block-start: calc(var(--altcha-popover-arrow-size) * -2);
+			inline-size: 0;
 		}
 
 		&-content {
-			max-height: 100dvh;
+			max-block-size: 100dvh;
 			overflow: auto;
 			padding: var(--altcha-padding);
 		}
 
 		&[data-top='true'][data-display='standard'] {
-			bottom: calc(100% - (var(--altcha-padding) - var(--altcha-popover-arrow-size)));
-			top: auto;
+			inset-block-end: calc(100% - (var(--altcha-padding) - var(--altcha-popover-arrow-size)));
+			inset-block-start: auto;
 		}
 
 		&[data-top='true'][data-display='standard'] &-arrow {
-			border-bottom-color: transparent;
-			border-top-color: var(--altcha-popover-color);
-			bottom: calc(var(--altcha-popover-arrow-size) * -2);
-			top: auto;
+			border-block-end-color: transparent;
+			border-block-start-color: var(--altcha-popover-color);
+			inset-block-end: calc(var(--altcha-popover-arrow-size) * -2);
+			inset-block-start: auto;
 		}
 
 		&[data-variant='error'] {
@@ -272,40 +275,39 @@
 
 		&[data-display='overlay'] {
 			animation: altcha-overlay-slidein 0.5s forwards;
+			// Physical: centered with translate(), which is always physical
 			left: 50%;
 			position: fixed;
-			top: 45%;
+			inset-block-start: 45%;
 			transform: translate(-50%, -50%);
-			width: var(--altcha-max-width);
+			inline-size: var(--altcha-max-width);
 			z-index: var(--altcha-z-index);
 		}
 
 		&[data-display='bottomsheet'] {
 			animation: altcha-bottomsheet-slideup 0.5s forwards;
-			border-bottom-left-radius: 0;
-			border-bottom-right-radius: 0;
-			border-bottom: 0;
-			bottom: -100%;
+			border-end-start-radius: 0;
+			border-end-end-radius: 0;
+			border-block-end: 0;
+			inset-block-end: -100%;
+			// Physical: centered with translate(), which is always physical
 			left: 50%;
 			position: fixed;
-			top: auto;
+			inset-block-start: auto;
 			transform: translate(-50%, 0);
-			width: var(--altcha-max-width);
+			inline-size: var(--altcha-max-width);
 			z-index: var(--altcha-z-index);
 		}
 
 		&[data-display='bottomsheet'] &-content {
-			padding-bottom: calc(var(--altcha-padding) * 2);
+			padding-block-end: calc(var(--altcha-padding) * 2);
 		}
 
 		&-backdrop {
 			background: var(--altcha-color-base-content);
-			bottom: 0;
-			left: 0;
+			inset: 0;
 			opacity: 0.1;
 			position: fixed;
-			right: 0;
-			top: 0;
 			transition: opacity 0.5s;
 			z-index: var(--altcha-z-index);
 		}
@@ -315,30 +317,15 @@
 			cursor: pointer;
 			display: inline-block;
 			font-size: 1rem;
-			height: 1.25rem;
+			block-size: 1.25rem;
 			line-height: 0.95;
 			position: absolute;
-			right: 0;
+			inset-inline-end: 0;
 			text-align: center;
 			text-shadow: 0 0 1px var(--altcha-color-base);
-			top: -1.5rem;
-			width: 1.25rem;
+			inset-block-start: -1.5rem;
+			inline-size: 1.25rem;
 			z-index: var(--altcha-z-index);
-		}
-	}
-
-	[dir='rtl'] &-popover {
-		left: auto;
-		right: calc(var(--altcha-padding) / 2);
-
-		&-arrow {
-			left: auto;
-			right: calc(var(--altcha-checkbox-size) / 2);
-		}
-
-		&-close {
-			left: 0;
-			right: auto;
 		}
 	}
 
@@ -346,12 +333,12 @@
 	&-popover[data-display='overlay'] &-footer {
 		align-items: center;
 		justify-content: center;
-		padding-top: 1rem;
+		padding-block-start: 1rem;
 		gap: 0.5rem;
 
 		& svg {
-			height: 18px;
-			width: 18px;
+			block-size: 18px;
+			inline-size: 18px;
 			vertical-align: middle;
 		}
 	}
@@ -376,7 +363,7 @@
 			border: var(--altcha-input-border-width) solid var(--altcha-color-neutral);
 			border-radius: var(--altcha-input-border-radius);
 			object-fit: contain;
-			height: 50px;
+			block-size: 50px;
 		}
 
 		&-row {
@@ -389,12 +376,12 @@
 			display: flex;
 			flex-direction: column;
 			gap: 0.5rem;
-			margin-top: var(--altcha-padding);
+			margin-block-start: var(--altcha-padding);
 			justify-content: space-between;
 
 			& button {
 				justify-content: center;
-				width: 100%;
+				inline-size: 100%;
 			}
 		}
 	}
@@ -402,9 +389,9 @@
 	&-checkbox {
 		cursor: pointer;
 		flex-shrink: 0;
-		height: var(--altcha-checkbox-size);
+		block-size: var(--altcha-checkbox-size);
 		position: relative;
-		width: var(--altcha-checkbox-size);
+		inline-size: var(--altcha-checkbox-size);
 
 		& input {
 			appearance: none;
@@ -412,13 +399,13 @@
 			border: var(--altcha-checkbox-border-width, 2px) solid var(--altcha-checkbox-border-color);
 			border-radius: var(--altcha-checkbox-border-radius);
 			cursor: pointer;
-			height: var(--altcha-checkbox-size);
-			left: 0;
+			block-size: var(--altcha-checkbox-size);
+			inset-inline-start: 0;
 			margin: 0;
 			padding: 0;
 			position: absolute;
-			top: 0;
-			width: var(--altcha-checkbox-size);
+			inset-block-start: 0;
+			inline-size: var(--altcha-checkbox-size);
 
 			@supports (hanging-punctuation: first) and (font: -apple-system-body) and
 				(-webkit-appearance: none) {
@@ -432,8 +419,8 @@
 			&:before {
 				border-radius: var(--altcha-checkbox-border-radius);
 				content: '';
-				width: 100%;
-				height: 100%;
+				inline-size: 100%;
+				block-size: 100%;
 				background: var(--altcha-color-neutral);
 				display: block;
 				transform: scale(0);
@@ -458,8 +445,8 @@
 			--altcha-radio-svg-offset: calc(var(--altcha-checkbox-size) * 0.25);
 
 			fill: none;
-			left: var(--altcha-radio-svg-offset);
-			height: var(--altcha-radio-svg-size);
+			inset-inline-start: var(--altcha-radio-svg-offset);
+			block-size: var(--altcha-radio-svg-size);
 			opacity: 0;
 			pointer-events: none;
 			position: absolute;
@@ -469,9 +456,9 @@
 			stroke-linejoin: round;
 			stroke-dasharray: 16px;
 			stroke-dashoffset: 16px;
-			top: var(--altcha-radio-svg-offset);
+			inset-block-start: var(--altcha-radio-svg-offset);
 			transform: translate3d(0, 0, 0);
-			width: var(--altcha-radio-svg-size);
+			inline-size: var(--altcha-radio-svg-size);
 		}
 
 		& input:checked + svg {
@@ -484,11 +471,11 @@
 
 		&-spinner {
 			display: none;
-			left: 0;
-			height: var(--altcha-checkbox-size);
+			inset-inline-start: 0;
+			block-size: var(--altcha-checkbox-size);
 			position: absolute;
-			top: 0;
-			width: var(--altcha-checkbox-size);
+			inset-block-start: 0;
+			inline-size: var(--altcha-checkbox-size);
 		}
 
 		&[data-loading='true'] input {
@@ -504,24 +491,24 @@
 
 	&-checkbox-native {
 		flex-shrink: 0;
-		height: var(--altcha-checkbox-size);
+		block-size: var(--altcha-checkbox-size);
 		position: relative;
-		width: var(--altcha-checkbox-size);
+		inline-size: var(--altcha-checkbox-size);
 
 		& input {
 			accent-color: var(--altcha-checkbox-native-accent-color);
-			height: var(--altcha-checkbox-size);
+			block-size: var(--altcha-checkbox-size);
 			margin: 0;
-			width: var(--altcha-checkbox-size);
+			inline-size: var(--altcha-checkbox-size);
 		}
 
 		&-spinner {
 			display: none;
-			left: 0;
-			height: var(--altcha-checkbox-size);
+			inset-inline-start: 0;
+			block-size: var(--altcha-checkbox-size);
 			position: absolute;
-			top: 0;
-			width: var(--altcha-checkbox-size);
+			inset-block-start: 0;
+			inline-size: var(--altcha-checkbox-size);
 		}
 
 		&[data-loading='true'] input {
@@ -540,10 +527,10 @@
 		border-radius: var(--altcha-switch-border-radius);
 		background-color: var(--altcha-switch-background-color);
 		display: flex;
-		height: var(--altcha-switch-height);
+		block-size: var(--altcha-switch-height);
 		padding: var(--altcha-switch-padding);
 		position: relative;
-		width: var(--altcha-switch-width);
+		inline-size: var(--altcha-switch-width);
 
 		&:focus-within {
 			outline: var(--altcha-checkbox-outline);
@@ -553,12 +540,12 @@
 		& input {
 			appearance: none;
 			cursor: pointer;
-			height: 100%;
-			left: 0;
+			block-size: 100%;
+			inset-inline-start: 0;
 			opacity: 0;
 			position: absolute;
-			top: 0;
-			width: 100%;
+			inset-block-start: 0;
+			inline-size: 100%;
 		}
 
 		&-toggle {
@@ -567,21 +554,21 @@
 			border-radius: var(--altcha-switch-toggle-border-radius);
 			cursor: pointer;
 			display: flex;
-			height: var(--altcha-switch-toggle-size);
+			block-size: var(--altcha-switch-toggle-size);
 			justify-content: center;
-			left: var(--altcha-switch-padding);
+			inset-inline-start: var(--altcha-switch-padding);
 			pointer-events: none;
 			position: absolute;
 			transition:
-				width 150ms ease-out,
-				left 150ms ease-out;
-			width: var(--altcha-switch-toggle-size);
+				inline-size 150ms ease-out,
+				inset-inline-start 150ms ease-out;
+			inline-size: var(--altcha-switch-toggle-size);
 		}
 
 		&-spinner {
 			display: none;
-			height: var(--altcha-switch-toggle-size);
-			width: var(--altcha-switch-toggle-size);
+			block-size: var(--altcha-switch-toggle-size);
+			inline-size: var(--altcha-switch-toggle-size);
 		}
 
 		&[data-loading='true'] {
@@ -594,7 +581,7 @@
 
 		&[data-loading='true'] &-toggle {
 			background-color: transparent;
-			left: calc(50% - (var(--altcha-switch-toggle-size) / 2));
+			inset-inline-start: calc(50% - (var(--altcha-switch-toggle-size) / 2));
 		}
 
 		[data-state='verified'] & {
@@ -602,36 +589,26 @@
 
 			&-toggle {
 				background-color: var(--altcha-color-success-content);
-				left: calc(100% - var(--altcha-switch-height) + var(--altcha-switch-padding));
+				inset-inline-start: calc(100% - var(--altcha-switch-height) + var(--altcha-switch-padding));
 			}
-		}
-
-		[dir='rtl'] &-toggle {
-			left: calc(100% - var(--altcha-switch-height) + var(--altcha-switch-padding));
-		}
-
-		[dir='rtl'][data-state='verified'] &-toggle {
-			left: var(--altcha-switch-padding);
 		}
 	}
 
 	&-floating-arrow {
 		border: 6px solid transparent;
-		border-bottom-color: var(--altcha-border-color);
+		border-block-end-color: var(--altcha-border-color);
 		content: '';
-		height: 0;
+		block-size: 0;
+		// Physical: overwritten from JS (`style.left`) with a coordinate relative to the anchor
 		left: 12px;
 		position: absolute;
-		top: -12px;
-		width: 0;
+		inset-block-start: -12px;
+		inline-size: 0;
 	}
 
 	&-overlay-backdrop {
-		bottom: 0;
-		left: 0;
+		inset: 0;
 		position: fixed;
-		right: 0;
-		top: 0;
 		transition: opacity var(--altcha-transition-duration);
 		z-index: var(--altcha-z-index);
 	}
@@ -641,35 +618,37 @@
 		color: currentColor;
 		cursor: pointer;
 		font-size: 1rem;
-		height: 1rem;
+		block-size: 1rem;
 		line-height: 0.85;
 		position: absolute;
-		right: 0;
+		inset-inline-end: 0;
 		text-align: center;
 		text-shadow: 0 0 1px var(--altcha-color-base);
-		top: -1.5rem;
-		width: 1rem;
+		inset-block-start: -1.5rem;
+		inline-size: 1rem;
 		z-index: var(--altcha-z-index);
 	}
 
 	&[data-display='overlay'] {
 		animation: altcha-overlay-slidein var(--altcha-transition-duration) forwards;
 		filter: var(--altcha-shadow);
+		// Physical: centered with translate(), which is always physical
 		left: 50%;
 		opacity: 0;
 		position: fixed;
-		top: 45%;
+		inset-block-start: 45%;
 		transform: translate(-50%, -50%);
 		z-index: var(--altcha-z-index);
 	}
 
 	&[data-display='overlay'] &-main {
-		width: var(--altcha-max-width);
+		inline-size: var(--altcha-max-width);
 	}
 
 	&[data-display='floating'] {
 		display: none;
 		filter: var(--altcha-shadow);
+		// Physical: viewport coordinates computed in JS from getBoundingClientRect()
 		left: var(--altcha-floating-left, -100%);
 		position: fixed;
 		top: var(--altcha-floating-top, -100%);
@@ -677,14 +656,14 @@
 	}
 
 	&[data-display='floating'] &-main {
-		width: var(--altcha-max-width);
+		inline-size: var(--altcha-max-width);
 	}
 
 	&[data-display='floating'][data-floating-position='top'] &-floating-arrow {
-		border-bottom-color: transparent;
-		border-top-color: var(--altcha-border-color);
-		bottom: -12px;
-		top: auto;
+		border-block-end-color: transparent;
+		border-block-start-color: var(--altcha-border-color);
+		inset-block-end: -12px;
+		inset-block-start: auto;
 	}
 
 	&[data-display='floating'][data-visible] {
@@ -692,44 +671,44 @@
 	}
 
 	&[data-display='bar'] {
-		bottom: -100%;
+		inset-block-end: -100%;
 		filter: var(--altcha-shadow);
-		left: 0;
+		inset-inline: 0;
 		position: fixed;
-		right: 0;
 		transition:
-			bottom var(--altcha-transition-duration),
-			top var(--altcha-transition-duration);
+			inset-block-end var(--altcha-transition-duration),
+			inset-block-start var(--altcha-transition-duration);
 		z-index: var(--altcha-z-index);
 	}
 
 	&[data-display='bar'] &-main {
 		align-items: center;
 		border-radius: 0;
-		border-width: var(--altcha-border-width) 0 0 0;
+		border-block-width: var(--altcha-border-width) 0;
+		border-inline-width: 0;
 		flex-direction: row;
-		max-width: 100% !important;
+		max-inline-size: 100% !important;
 
 		& > * {
-			width: auto;
+			inline-size: auto;
 		}
 	}
 
 	&[data-display='bar'][data-placement='top'] {
-		bottom: auto;
-		top: -100%;
+		inset-block-end: auto;
+		inset-block-start: -100%;
 	}
 
 	&[data-display='bar'][data-placement='top'] &-main {
-		border-width: 0 0 var(--altcha-border-width) 0;
+		border-block-width: 0 var(--altcha-border-width);
 	}
 
 	&[data-display='bar'][data-placement='bottom']:not([data-state='unverified']) {
-		bottom: 0;
+		inset-block-end: 0;
 	}
 
 	&[data-display='bar'][data-placement='top']:not([data-state='unverified']) {
-		top: 0;
+		inset-block-start: 0;
 	}
 
 	&[data-display='invisible'] {
@@ -748,13 +727,13 @@
 
 @keyframes altcha-bottomsheet-slideup {
 	100% {
-		bottom: 0;
+		inset-block-end: 0;
 	}
 }
 
 @keyframes altcha-overlay-slidein {
 	100% {
 		opacity: 1;
-		top: 50%;
+		inset-block-start: 50%;
 	}
 }

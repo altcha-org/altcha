@@ -102,18 +102,20 @@ Refer to the [server documentation](https://altcha.org/docs/integration/server/)
 
 ## Supported Browsers
 
-ALTCHA works on modern browsers with **Web Crypto API** support (specifically `crypto.subtle` - [caniuse.com](https://caniuse.com/?search=subtle)).
+ALTCHA works on modern browsers with **Web Components**, **Web Crypto API** (`crypto.subtle` - [caniuse.com](https://caniuse.com/?search=subtle)) and modern CSS support (logical properties, `oklch()`, `dvh`).
 
 **Supported**:
 
-- Chrome 67+ (desktop & Android)
-- Edge 79+
-- Firefox 63+ (desktop & Android)
-- Safari 11+ (macOS & iOS)
-- Any browser supporting Web Components + Web Crypto
+- Chrome 107+ (desktop & Android)
+- Edge 107+
+- Firefox 104+ (desktop & Android)
+- Safari 16+ (macOS & iOS)
+
+The default colors use `light-dark()` (Chrome 123+, Edge 123+, Firefox 120+, Safari 17.5+). In older supported versions, those colors fall back to the browser defaults.
 
 **Not Supported**:
 
+- Older versions of the browsers above
 - Internet Explorer 11 (or older)
 
 ## Bundle Size

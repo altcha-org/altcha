@@ -111,23 +111,24 @@
     plugins: /* @__PURE__ */ new Set()
   };
   const i18n = {
-    ariaLinkLabel: "Altcha (officiell webbplats)",
+    ariaLinkLabel: "Altcha (officiell webbplats, öppnas i ny flik)",
     enterCode: "Ange kod",
-    enterCodeAria: "Ange koden du hör. Tryck på mellanslag för att spela upp ljudet.",
+    enterCodeAria: "Ange koden från bilden. Tryck på mellanslag för att höra koden.",
     error: "Verifiering misslyckades. Försök igen senare.",
     expired: "Verifieringen har gått ut. Försök igen.",
     footer: 'Skyddad av <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (officiell webbplats, öppnas i ny flik)">ALTCHA</a>',
-    getAudioChallenge: "Få ljudutmaning",
+    getAudioChallenge: "Spela upp koden som ljud",
     label: "Jag är inte en robot",
     loading: "Laddar...",
-    reload: "Ladda om",
+    reload: "Hämta en ny kod",
     verify: "Verifiera",
     verificationRequired: "Verifiering krävs!",
     verified: "Verifierad",
     verifying: "Verifierar...",
     waitAlert: "Verifierar... vänligen vänta.",
     cancel: "Avbryt",
-    enterCodeFromImage: "För att fortsätta, ange koden från bilden nedan."
+    close: "Stäng verifieringsfönstret",
+    enterCodeFromImage: "För att bekräfta att du inte är en robot, ange koden från bilden nedan."
   };
   globalThis.$altcha.i18n.set("sv", i18n);
 }));

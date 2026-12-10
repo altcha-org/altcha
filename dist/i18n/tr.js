@@ -107,22 +107,23 @@ globalThis.$altcha = globalThis.$altcha || {
   plugins: /* @__PURE__ */ new Set()
 };
 const i18n = {
-  ariaLinkLabel: "Altcha (resmi web sitesi)",
+  ariaLinkLabel: "Altcha (resmi web sitesi, yeni sekmede açılır)",
   enterCode: "Kodu girin",
-  enterCodeAria: "Duyduğunuz kodu girin. Ses dosyasını oynatmak için Boşluk tuşuna basın.",
+  enterCodeAria: "Resimdeki kodu girin. Kodu dinlemek için Boşluk tuşuna basın.",
   error: "Doğrulama başarısız oldu. Lütfen daha sonra tekrar deneyin.",
   expired: "Doğrulama süresi doldu. Lütfen tekrar deneyin.",
   footer: 'ALTCHA tarafından korunuyor <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (resmi web sitesi, yeni sekmede açılır)">ALTCHA</a>',
-  getAudioChallenge: "Sesli doğrulama al",
+  getAudioChallenge: "Kodu sesli oynat",
   label: "Ben robot değilim",
   loading: "Yükleniyor...",
-  reload: "Yeniden yükle",
+  reload: "Yeni kod al",
   verify: "Doğrula",
   verificationRequired: "Doğrulama gerekli!",
   verified: "Doğrulandı",
   verifying: "Doğrulama yapılıyor...",
   waitAlert: "Doğrulama yapılıyor... lütfen bekleyin.",
   cancel: "İptal",
-  enterCodeFromImage: "Devam etmek için lütfen aşağıdaki resimdeki kodu girin."
+  close: "Doğrulama penceresini kapat",
+  enterCodeFromImage: "Robot olmadığınızı doğrulamak için lütfen aşağıdaki resimdeki kodu girin."
 };
 globalThis.$altcha.i18n.set("tr", i18n);

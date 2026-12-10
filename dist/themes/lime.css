@@ -7,8 +7,10 @@ altcha-widget[theme='lime'] {
 	--altcha-color-primary-content: var(--altcha-color-base-content);
 	--altcha-color-neutral: oklch(76.243% 0.05879 130.835);
 	--altcha-color-neutral-content: var(--altcha-color-base-content);
+	--altcha-checkbox-border-color: oklch(64% 0.05879 130.835);
 	--altcha-border-color: light-dark(oklch(76.243% 0.05879 130.835), oklch(98.884% 0.01122 128.94));
 	--altcha-input-background-color: oklch(100% 0.00011 271.152);
 	--altcha-input-color: var(--altcha-color-base-content);
+	--altcha-input-placeholder-color: oklch(46.76% 0.00005 271.152);
 	--altcha-spinner-color: var(--altcha-color-base-content);
 }

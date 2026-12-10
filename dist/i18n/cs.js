@@ -107,22 +107,23 @@ globalThis.$altcha = globalThis.$altcha || {
   plugins: /* @__PURE__ */ new Set()
 };
 const i18n = {
-  ariaLinkLabel: "Altcha (oficiální web)",
+  ariaLinkLabel: "Altcha (oficiální web, otevře se na nové kartě)",
   enterCode: "Zadejte kód",
-  enterCodeAria: "Zadejte kód, který slyšíte. Stisknutím mezerníku přehrajete zvuk.",
+  enterCodeAria: "Zadejte kód z obrázku. Stisknutím mezerníku si kód poslechnete.",
   error: "Ověření selhalo. Zkuste to prosím později.",
   expired: "Ověření vypršelo. Zkuste to prosím znovu.",
   footer: 'Chráněno pomocí <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (oficiální web, otevře se na nové kartě)">ALTCHA</a>',
-  getAudioChallenge: "Získat audio výzvu",
+  getAudioChallenge: "Přehrát zvukovou verzi kódu",
   label: "Nejsem robot",
   loading: "Načítání...",
-  reload: "Znovu načíst",
+  reload: "Získat nový kód",
   verify: "Ověřit",
   verificationRequired: "Vyžaduje se ověření!",
   verified: "Ověřeno",
   verifying: "Ověřování...",
   waitAlert: "Probíhá ověření... prosím počkejte.",
   cancel: "Zrušit",
-  enterCodeFromImage: "Pro pokračování zadejte kód z obrázku níže."
+  close: "Zavřít okno ověření",
+  enterCodeFromImage: "Abyste potvrdili, že nejste robot, zadejte kód z obrázku níže."
 };
 globalThis.$altcha.i18n.set("cs", i18n);

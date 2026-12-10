@@ -18,6 +18,7 @@
 
 	let audioState = $state<AudioState>();
 	let elAudio = $state<HTMLAudioElement>();
+	let elAudioButton = $state<HTMLButtonElement>();
 	let elInput = $state<HTMLInputElement>();
 	let loading = $state(false);
 	let code = $state('');
@@ -26,7 +27,11 @@
 	onMount(() => {
 		if (!config.disableAutoFocus) {
 			tick().then(() => {
-				elInput?.focus();
+				// With buttons before the input, focus the first one so none is skipped
+				(config.codeChallengeButtonsPlacement === 'start' && elAudioButton
+					? elAudioButton
+					: elInput
+				)?.focus();
 			});
 		}
 		return () => {
@@ -80,14 +85,10 @@
 	}
 
 	function onInputKeyDown(ev: KeyboardEvent) {
-		if (ev.code === 'Space') {
+		if (ev.code === 'Space' && codeChallenge.audio) {
 			ev.preventDefault();
 			ev.stopPropagation();
 			onPlayAudio();
-		} else if (ev.code === 'Escape') {
-			ev.preventDefault();
-			ev.stopPropagation();
-			onCancel?.();
 		}
 	}
 
@@ -138,18 +139,22 @@
 <div class="altcha-code-challenge">
 	<form data-code-challenge="true" onsubmitcapture={onSubmitCapture}>
 		{#if config.codeChallengeDisplay !== 'standard'}
-			<div class="altcha-code-challenge-title">
+			<div class="altcha-code-challenge-title" role="heading" aria-level="2">
 				{strings.verificationRequired}
 			</div>
 		{/if}
 
-		<div class="altcha-code-challenge-text">
+		<p class="altcha-code-challenge-text">
 			{strings.enterCodeFromImage}
-		</div>
+		</p>
 
 		<img class="altcha-code-challenge-image" src={imageUrl} alt="" />
 
 		<div class="altcha-code-challenge-row">
+			{#if config.codeChallengeButtonsPlacement === 'start'}
+				{@render actions()}
+			{/if}
+
 			<input
 				bind:this={elInput}
 				bind:value={code}
@@ -163,17 +168,26 @@
 				onkeydown={onInputKeyDown}
 				placeholder={strings.enterCode}
 				required
-				aria-label={audioState === AudioState.LOADING
-					? strings.loading
-					: audioState === AudioState.PLAYING
-						? ''
-						: strings.enterCodeAria}
+				aria-label={!codeChallenge.audio
+					? undefined
+					: audioState === AudioState.LOADING
+						? strings.loading
+						: audioState === AudioState.PLAYING
+							? ''
+							: strings.enterCodeAria}
 				aria-live={audioState ? 'assertive' : 'polite'}
 				aria-busy={audioState === AudioState.LOADING}
 			/>
 
+			{#if config.codeChallengeButtonsPlacement !== 'start'}
+				{@render actions()}
+			{/if}
+		</div>
+
+		{#snippet actions()}
 			{#if codeChallenge.audio}
 				<button
+					bind:this={elAudioButton}
 					type="button"
 					class="altcha-button altcha-button-secondary"
 					title={strings.getAudioChallenge}
@@ -236,7 +250,7 @@
 					></path></svg
 				>
 			</button>
-		</div>
+		{/snippet}
 
 		<div class="altcha-code-challenge-buttons">
 			<button type="submit" class="altcha-button" aria-label={strings.verify}

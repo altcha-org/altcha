@@ -178,6 +178,7 @@
 		barPlacement: 'bottom',
 		challenge: '',
 		codeChallenge: null,
+		codeChallengeButtonsPlacement: 'end',
 		codeChallengeDisplay: 'standard',
 		credentials: null,
 		debug: false,
@@ -1473,9 +1474,12 @@
 	{dir}
 >
 	{#if config.display === 'overlay' && visible}
-		<!-- svelte-ignore a11y_interactive_supports_focus -->
-		<!-- svelte-ignore a11y_click_events_have_key_events -->
-		<div role="button" class="altcha-overlay-close" onclickcapture={onCloseClick}>&times;</div>
+		<button
+			type="button"
+			class="altcha-overlay-close"
+			aria-label={strings.close}
+			onclick={onCloseClick}>&times;</button
+		>
 
 		{#if config.overlayContent}
 			<div class="altcha-overlay-content">
@@ -1513,7 +1517,7 @@
 			</div>
 
 			{#if showLogo}
-				<Logo {strings} />
+				<Logo link={!showFooter} {strings} />
 			{/if}
 		</div>
 
@@ -1561,6 +1565,7 @@
 			<Popover
 				anchor={elRoot}
 				backdrop={config.codeChallengeDisplay !== 'standard'}
+				closeLabel={strings.close}
 				display={config.codeChallengeDisplay}
 				onClose={() => {
 					reset();

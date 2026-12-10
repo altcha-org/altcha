@@ -37,6 +37,12 @@ export interface Configuration {
 	 */
 	codeChallenge: CodeChallenge | null;
 	/**
+	 * Position of the audio and reload buttons relative to the code input in the code-challenge modal.
+	 * `'start'` places them before the input (in reading and keyboard order).
+	 * @default 'end'
+	 */
+	codeChallengeButtonsPlacement: "start" | "end";
+	/**
 	 * The UI layout used for the code-challenge modal.
 	 */
 	codeChallengeDisplay: "standard" | "overlay" | "bottomsheet";
@@ -252,8 +258,10 @@ export interface CSSVariables {
 	"--altcha-checkbox-size": string;
 	"--altcha-checkbox-transition-duration": string;
 	"--altcha-input-background-color": string;
+	"--altcha-input-border-color": string;
 	"--altcha-input-border-radius": string;
 	"--altcha-input-border-width": string;
+	"--altcha-input-placeholder-color": string;
 	"--altcha-max-width": string;
 	"--altcha-padding": string;
 	"--altcha-popover-arrow-size": string;
@@ -347,6 +355,7 @@ export interface SolveChallengeOptions {
 }
 export interface Strings {
 	ariaLinkLabel: string;
+	close: string;
 	enterCode: string;
 	enterCodeAria: string;
 	error: string;

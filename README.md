@@ -216,6 +216,7 @@ For simple implementations, the widget supports a subset of configuration option
 ### Modal & Challenge Settings
 
 - **`codeChallengeDisplay`**: UI layout for the code-challenge modal (`'standard'`, `'overlay'`, or `'bottomsheet'`).
+- **`codeChallengeButtonsPlacement`**: Position of the audio and reload buttons relative to the code input (`'end'` or `'start'`). `'start'` places them before the input, so screen reader and keyboard users reach them first, and autofocuses the audio button when an audio challenge is available. (Default: `'end'`)
 - **`overlayContent`**: CSS selector for an element to be mirrored inside the overlay modal.
 - **`audioChallengeLanguage`**: Forces a specific language for audio-based challenges.
 - **`disableAutoFocus`**: Prevents the code-challenge modal from stealing focus when opened.

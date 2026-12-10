@@ -1,24 +1,26 @@
 import '../global';
 
 const i18n = {
-	ariaLinkLabel: 'Altcha (opinber vefsíða)',
+	ariaLinkLabel: 'Altcha (opinber vefsíða, opnast í nýjum flipa)',
 	enterCode: 'Sláðu inn kóða',
-	enterCodeAria: 'Sláðu inn kóðann sem þú heyrir. Ýttu á Space til að spila hljóðið.',
+	enterCodeAria: 'Sláðu inn kóðann af myndinni. Ýttu á Space til að heyra kóðann.',
 	error: 'Staðfesting mistókst. Reyndu aftur síðar.',
 	expired: 'Staðfesting er útrunnin. Reyndu aftur.',
 	footer:
 		'Verndað af <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (opinber vefsíða, opnast í nýjum flipa)">ALTCHA</a>',
-	getAudioChallenge: 'Fá hljóðáskorun',
+	getAudioChallenge: 'Spila kóðann sem hljóð',
 	label: 'Ég er ekki robot',
 	loading: 'Hleður...',
-	reload: 'Hleð aftur',
+	reload: 'Fá nýjan kóða',
 	verify: 'Staðfesta',
 	verificationRequired: 'Staðfesting er nauðsynleg!',
 	verified: 'Staðfest',
 	verifying: 'Að staðfesta...',
 	waitAlert: 'Að staðfesta... vinsamlegast bíða.',
 	cancel: 'Hætta við',
-	enterCodeFromImage: 'Til að halda áfram, vinsamlegast sláðu inn kóðann af myndinni hér að neðan.'
+	close: 'Loka staðfestingarglugga',
+	enterCodeFromImage:
+		'Til að staðfesta að þú sért ekki robot skaltu slá inn kóðann af myndinni hér að neðan.'
 };
 
 globalThis.$altcha.i18n.set('is', i18n);

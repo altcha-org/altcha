@@ -107,22 +107,23 @@ globalThis.$altcha = globalThis.$altcha || {
   plugins: /* @__PURE__ */ new Set()
 };
 const i18n = {
-  ariaLinkLabel: "Altcha (uradna spletna stran)",
+  ariaLinkLabel: "Altcha (uradna spletna stran, odpre se v novem zavihku)",
   enterCode: "Vnesite kodo",
-  enterCodeAria: "Vnesite kodo, ki jo slišite. Pritisnite preslednico za predvajanje zvoka.",
+  enterCodeAria: "Vnesite kodo s slike. Pritisnite preslednico, da slišite kodo.",
   error: "Preverjanje ni uspelo. Poskusite znova kasneje.",
   expired: "Preverjanje je poteklo. Poskusite znova.",
   footer: 'Zaščiteno z <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (uradna spletna stran, odpre se v novem zavihku)">ALTCHA</a>',
-  getAudioChallenge: "Pridobite zvočni izziv",
+  getAudioChallenge: "Predvajaj zvočni posnetek kode",
   label: "Nisem robot",
   loading: "Nalagam...",
-  reload: "Ponovno naloži",
+  reload: "Pridobi novo kodo",
   verify: "Preveri",
   verificationRequired: "Potrebna je preveritev!",
   verified: "Preverjeno",
   verifying: "Preverjanje...",
   waitAlert: "Preverjanje... prosim počakajte.",
   cancel: "Preklic",
-  enterCodeFromImage: "Za nadaljevanje, prosimo, vnesite kodo s slike spodaj."
+  close: "Zapri okno za preverjanje",
+  enterCodeFromImage: "Da potrdite, da niste robot, vnesite kodo s slike spodaj."
 };
 globalThis.$altcha.i18n.set("sl", i18n);

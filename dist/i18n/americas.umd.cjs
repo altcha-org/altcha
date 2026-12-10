@@ -111,63 +111,66 @@
     plugins: /* @__PURE__ */ new Set()
   };
   const i18n$2 = {
-    ariaLinkLabel: "Altcha (site officiel)",
+    ariaLinkLabel: "Altcha (site officiel, s’ouvre dans un nouvel onglet)",
     enterCode: "Entrez le code",
-    enterCodeAria: "Entrez le code que vous entendez. Appuyez sur la barre d’espace pour écouter l’audio.",
+    enterCodeAria: "Entrez le code de l’image. Appuyez sur la barre d’espace pour écouter le code.",
     error: "Échec de la vérification. Réessayez plus tard.",
     expired: "La vérification a expiré. Réessayez.",
     footer: 'Protégé par <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (site officiel, s’ouvre dans un nouvel onglet)">ALTCHA</a>',
-    getAudioChallenge: "Obtenir un défi audio",
+    getAudioChallenge: "Démarrer la lecture audio du code",
     label: "Je ne suis pas un robot",
     loading: "Chargement...",
-    reload: "Recharger",
+    reload: "Afficher un nouveau code",
     verify: "Vérifier",
     verificationRequired: "Vérification requise !",
     verified: "Vérifié",
     verifying: "Vérification en cours...",
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
-    enterCodeFromImage: "Pour continuer, veuillez entrer le code de l’image ci-dessous."
+    close: "Fermer la fenêtre de vérification",
+    enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-ca", i18n$2);
   const i18n$1 = {
-    ariaLinkLabel: "Altcha (sitio web oficial)",
+    ariaLinkLabel: "Altcha (sitio web oficial, se abre en una nueva pestaña)",
     enterCode: "Ingresa el código",
-    enterCodeAria: "Ingresa el código que escuchas. Presiona Espacio para reproducir el audio.",
+    enterCodeAria: "Ingresa el código de la imagen. Presiona Espacio para escuchar el código.",
     error: "Falló la verificación. Por favor vuelve a intentarlo más tarde.",
     expired: "La verificación expiró. Por favor inténtalo de nuevo.",
     footer: 'Protegido por <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (sitio web oficial, se abre en una nueva pestaña)">ALTCHA</a>',
-    getAudioChallenge: "Obtener un reto de audio",
+    getAudioChallenge: "Reproducir el audio del código",
     label: "No soy un robot",
     loading: "Cargando...",
-    reload: "Volver a cargar",
+    reload: "Obtener un código nuevo",
     verify: "Verificar",
     verificationRequired: "¡Verificación requerida!",
     verified: "Verificado",
     verifying: "Verificando...",
     waitAlert: "Verificando... por favor espera.",
     cancel: "Cancelar",
-    enterCodeFromImage: "Para continuar, ingresa el código de la imagen a continuación."
+    close: "Cerrar ventana de verificación",
+    enterCodeFromImage: "Para confirmar que no eres un robot, ingresa el código de la imagen a continuación."
   };
   globalThis.$altcha.i18n.set("es-419", i18n$1);
   const i18n = {
-    ariaLinkLabel: "Altcha (site oficial)",
+    ariaLinkLabel: "Altcha (site oficial, abre em uma nova aba)",
     enterCode: "Digite o código",
-    enterCodeAria: "Digite o código que você ouve. Pressione Espaço para reproduzir o áudio.",
+    enterCodeAria: "Digite o código da imagem. Pressione Espaço para ouvir o código.",
     error: "Falha na verificação. Por favor, tente novamente mais tarde.",
     expired: "Verificação expirada. Por favor, tente novamente.",
     footer: 'Protegido por <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (site oficial, abre em uma nova aba)">ALTCHA</a>',
-    getAudioChallenge: "Obter desafio de áudio",
+    getAudioChallenge: "Reproduzir o áudio do código",
     label: "Eu não sou um robô",
     loading: "Carregando...",
-    reload: "Recarregar",
+    reload: "Gerar um novo código",
     verify: "Verificar",
     verificationRequired: "Verificação necessária!",
     verified: "Verificado",
     verifying: "Verificando...",
     waitAlert: "Verificando... por favor aguarde.",
     cancel: "Cancelar",
-    enterCodeFromImage: "Para prosseguir, digite o código da imagem abaixo."
+    close: "Fechar janela de verificação",
+    enterCodeFromImage: "Para confirmar que você não é um robô, digite o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-br", i18n);
 }));

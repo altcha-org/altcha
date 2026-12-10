@@ -1,24 +1,25 @@
 import '../global';
 
 const i18n = {
-	ariaLinkLabel: 'Altcha (faqja zyrtare)',
+	ariaLinkLabel: 'Altcha (faqja zyrtare, hapet në skedë të re)',
 	enterCode: 'Fut kodin',
-	enterCodeAria: 'Fut kodin që dëgjon. Shtypni Hapësirë për të luajtur audio.',
+	enterCodeAria: 'Fusni kodin nga imazhi. Shtypni Hapësirë për të dëgjuar kodin.',
 	error: 'Verifikimi dështoi. Provoni përsëri më vonë.',
 	expired: 'Verifikimi ka skaduar. Provoni përsëri.',
 	footer:
 		'I mbrojtur nga <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (faqja zyrtare, hapet në skedë të re)">ALTCHA</a>',
-	getAudioChallenge: 'Merr një sfidë audio',
+	getAudioChallenge: 'Luaj kodin në audio',
 	label: 'Unë nuk jam një robot',
 	loading: 'Duke u ngarkuar...',
-	reload: 'Ringarko',
+	reload: 'Merr një kod të ri',
 	verify: 'Verifiko',
 	verificationRequired: 'Kërkohet verifikimi!',
 	verified: 'I verifikuar',
 	verifying: 'Duke verifikuar...',
 	waitAlert: 'Duke verifikuar... ju lutem prisni.',
 	cancel: 'Anuloje',
-	enterCodeFromImage: 'Për të vazhduar, ju lutemi fusni kodin nga imazhi më poshtë.'
+	close: 'Mbyll dritaren e verifikimit',
+	enterCodeFromImage: 'Për të konfirmuar që nuk jeni një robot, fusni kodin nga imazhi më poshtë.'
 };
 
 globalThis.$altcha.i18n.set('sq', i18n);

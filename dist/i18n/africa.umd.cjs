@@ -111,143 +111,150 @@
     plugins: /* @__PURE__ */ new Set()
   };
   const i18n$6 = {
-    ariaLinkLabel: "Altcha (amptelike webwerf)",
+    ariaLinkLabel: "Altcha (amptelike webwerf, open in nuwe oortjie)",
     enterCode: "Voer kode in",
-    enterCodeAria: "Voer die kode in wat jy hoor. Druk Spasie om die klank af te speel.",
+    enterCodeAria: "Voer die kode van die prentjie in. Druk Spasie om die kode te hoor.",
     error: "Verifikasie het misluk. Probeer later weer.",
     expired: "Verifikasie het verval. Probeer weer.",
     footer: 'Beskerm deur <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (amptelike webwerf, open in nuwe oortjie)">ALTCHA</a>',
-    getAudioChallenge: "Kry ’n klankuitdaging",
+    getAudioChallenge: "Speel die kode as klank",
     label: "Ek is nie ’n robot nie",
     loading: "Laai...",
-    reload: "Laai weer",
+    reload: "Kry ’n nuwe kode",
     verify: "Verifieer",
     verificationRequired: "Verifikasie is vereis!",
     verified: "Geverifieer",
     verifying: "Verifieer...",
     waitAlert: "Verifieer... wag asseblief.",
     cancel: "Kanselleer",
-    enterCodeFromImage: "Om voort te gaan, voer asseblief die kode vanaf die onderstaande prentjie in."
+    close: "Maak verifikasievenster toe",
+    enterCodeFromImage: "Om te bevestig dat jy nie ’n robot is nie, voer die kode van die prentjie hieronder in."
   };
   globalThis.$altcha.i18n.set("af", i18n$6);
   const i18n$5 = {
-    ariaLinkLabel: "Altcha (ዋናው ድህረ ገጽ)",
+    ariaLinkLabel: "Altcha (ዋናው ድህረ ገጽ, በአዲስ ትር ይከፈታል)",
     enterCode: "ኮድ አስገባ",
-    enterCodeAria: "የሚሰማዎትን ኮድ ያስገቡ። ድምጽ ለመጫወት Space ን ይጫኑ።",
+    enterCodeAria: "ከምስሉ ላይ ያለውን ኮድ ያስገቡ። ኮዱን ለመስማት Space ን ይጫኑ።",
     error: "ማረጋገጫ አልተሳካም። በኋላ ላይ እንደገና ይሞክሩ።",
     expired: "ማረጋገጫው ጊዜው አልፏል። እንደገና ይሞክሩ።",
     footer: 'በ <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (ዋናው ድህረ ገጽ, በአዲስ ትር ይከፈታል)">ALTCHA</a> የተጠበቀ',
-    getAudioChallenge: "የድምጽ ፈተና ያግኙ",
+    getAudioChallenge: "የኮዱን ድምጽ አጫውት",
     label: "እኔ ሮቦት አይደለሁም",
     loading: "በመጫን ላይ...",
-    reload: "እንደገና ጫን",
+    reload: "አዲስ ኮድ ያግኙ",
     verify: "አረጋግጥ",
     verificationRequired: "ማረጋገጫ ያስፈልጋል!",
     verified: "ተረጋግጧል",
     verifying: "በማረጋገጥ ላይ...",
     waitAlert: "በማረጋገጥ ላይ... እባክዎ ይጠብቁ።",
     cancel: "ይቅር",
-    enterCodeFromImage: "ለመቀጠል፣ እባክዎን ከታች ካለው ምስል ኮዱን ያስገቡ።"
+    close: "የማረጋገጫ መስኮቱን ዝጋ",
+    enterCodeFromImage: "ሮቦት አለመሆንዎን ለማረጋገጥ፣ ከታች ካለው ምስል ላይ ያለውን ኮድ ያስገቡ።"
   };
   globalThis.$altcha.i18n.set("am", i18n$5);
   const i18n$4 = {
-    ariaLinkLabel: "Altcha (الموقع الرسمي)",
+    ariaLinkLabel: "Altcha (الموقع الرسمي، يفتح في علامة تبويب جديدة)",
     enterCode: "أدخل الرمز",
-    enterCodeAria: "أدخل الرمز الذي تسمعه. اضغط على المسافة لتشغيل الصوت.",
+    enterCodeAria: "أدخل الرمز الظاهر في الصورة. اضغط على المسافة لسماع الرمز.",
     error: "فشل التحقق. حاول مرة أخرى لاحقاً.",
     expired: "انتهت صلاحية التحقق. حاول مرة أخرى.",
     footer: 'محمي بواسطة <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (الموقع الرسمي، يفتح في علامة تبويب جديدة)">ALTCHA</a>',
-    getAudioChallenge: "احصل على تحدي صوتي",
+    getAudioChallenge: "تشغيل الرمز صوتياً",
     label: "أنا لست روبوتاً",
     loading: "جارٍ التحميل...",
-    reload: "إعادة تحميل",
+    reload: "الحصول على رمز جديد",
     verify: "تحقق",
     verificationRequired: "مطلوب التحقق!",
     verified: "تم التحقق",
     verifying: "جارٍ التحقق...",
     waitAlert: "جارٍ التحقق... يرجى الانتظار.",
     cancel: "إلغاء",
-    enterCodeFromImage: "للمتابعة، يرجى إدخال الرمز من الصورة أدناه."
+    close: "إغلاق نافذة التحقق",
+    enterCodeFromImage: "للتأكيد على أنك لست روبوتاً، أدخل الرمز الظاهر في الصورة أدناه."
   };
   globalThis.$altcha.i18n.set("ar", i18n$4);
   const i18n$3 = {
-    ariaLinkLabel: "Altcha (site officiel)",
+    ariaLinkLabel: "Altcha (site officiel, s’ouvre dans un nouvel onglet)",
     enterCode: "Entrez le code",
-    enterCodeAria: "Entrez le code que vous entendez. Appuyez sur Espace pour écouter l’audio.",
+    enterCodeAria: "Entrez le code de l’image. Appuyez sur Espace pour écouter le code.",
     error: "Échec de la vérification. Essayez à nouveau plus tard.",
     expired: "La vérification a expiré. Essayez à nouveau.",
     footer: 'Protégé par <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (site officiel, s’ouvre dans un nouvel onglet)">ALTCHA</a>',
-    getAudioChallenge: "Obtenir un défi audio",
+    getAudioChallenge: "Démarrer la lecture audio du code",
     label: "Je ne suis pas un robot",
     loading: "Chargement...",
-    reload: "Recharger",
+    reload: "Afficher un nouveau code",
     verify: "Vérifier",
     verificationRequired: "Vérification requise !",
     verified: "Vérifié",
     verifying: "Vérification en cours...",
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
-    enterCodeFromImage: "Pour continuer, veuillez entrer le code de l’image ci-dessous."
+    close: "Fermer la fenêtre de vérification",
+    enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-fr", i18n$3);
   const i18n$2 = {
-    ariaLinkLabel: "Altcha (site oficial)",
+    ariaLinkLabel: "Altcha (site oficial, abre num novo separador)",
     enterCode: "Introduza o código",
-    enterCodeAria: "Introduza o código que ouve. Prima Espaço para reproduzir o áudio.",
+    enterCodeAria: "Introduza o código da imagem. Prima Espaço para ouvir o código.",
     error: "A verificação falhou. Por favor, tente novamente mais tarde.",
     expired: "Verificação expirada. Por favor, tente novamente.",
     footer: 'Protegido por <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (site oficial, abre num novo separador)">ALTCHA</a>',
-    getAudioChallenge: "Obter desafio de áudio",
+    getAudioChallenge: "Reproduzir o áudio do código",
     label: "Não sou um robô",
     loading: "A carregar...",
-    reload: "Recarregar",
+    reload: "Obter um novo código",
     verify: "Verificar",
     verificationRequired: "Verificação necessária!",
     verified: "Verificado",
     verifying: "A verificar...",
     waitAlert: "A verificar... por favor aguarde.",
     cancel: "Cancelar",
-    enterCodeFromImage: "Para prosseguir, introduza o código da imagem abaixo."
+    close: "Fechar janela de verificação",
+    enterCodeFromImage: "Para confirmar que não é um robô, introduza o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-pt", i18n$2);
   const i18n$1 = {
-    ariaLinkLabel: "Altcha (tovuti rasmi)",
+    ariaLinkLabel: "Altcha (tovuti rasmi, inafunguka kwenye kichupo kipya)",
     enterCode: "Weka nambari",
-    enterCodeAria: "Weka nambari unayosikia. Bonyeza Space kucheza sauti.",
+    enterCodeAria: "Weka nambari kutoka kwenye picha. Bonyeza Space kusikia nambari.",
     error: "Uthibitishaji umeshindwa. Jaribu tena baadaye.",
     expired: "Uthibitishaji umeisha. Jaribu tena.",
     footer: 'Imealindwa na <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (tovuti rasmi, inafunguka kwenye kichupo kipya)">ALTCHA</a>',
-    getAudioChallenge: "Pata changamoto ya sauti",
+    getAudioChallenge: "Cheza sauti ya nambari",
     label: "Mimi sio roboti",
     loading: "Inapakia...",
-    reload: "Pakia tena",
+    reload: "Pata nambari mpya",
     verify: "Thibitisha",
     verificationRequired: "Uthibitishaji unahitajika!",
     verified: "Imethibitishwa",
     verifying: "Inathibitisha...",
     waitAlert: "Inathibitisha... tafadhali subiri.",
     cancel: "Ghairi",
-    enterCodeFromImage: "Ili kuendelea, tafadhali weka nambari kutoka kwa picha hapa chini."
+    close: "Funga dirisha la uthibitishaji",
+    enterCodeFromImage: "Ili kuthibitisha kuwa wewe si roboti, tafadhali weka nambari kutoka kwenye picha hapa chini."
   };
   globalThis.$altcha.i18n.set("sw", i18n$1);
   const i18n = {
-    ariaLinkLabel: "Altcha (oju opo wẹẹbu osise)",
+    ariaLinkLabel: "Altcha (oju opo wẹẹbu osise, ó ń ṣí ní táàbù tuntun)",
     enterCode: "Tẹ koodu sii",
-    enterCodeAria: "Tẹ koodu ti o ngbọ sii. Tẹ Space lati ṣe ohun orin.",
+    enterCodeAria: "Tẹ koodu ti o wa lori aworan sii. Tẹ Space lati gbọ koodu naa.",
     error: "Ìdájọ́kòwò kò ṣẹ́ṣe. Gbiyanju lẹẹkansi ni ọjọ́ iwájú.",
     expired: "Ìdájọ́kòwò ti pari. Gbiyanju lẹẹkansi.",
     footer: 'Ti wa ni ààbò nipasẹ <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (oju opo wẹẹbu osise, ó ń ṣí ní táàbù tuntun)">ALTCHA</a>',
-    getAudioChallenge: "Gba ìjàdú ohùn",
+    getAudioChallenge: "Ṣe ohun koodu naa",
     label: "Emi kii ṣe ẹrọ",
     loading: "Ó ń gbé sílẹ̀...",
-    reload: "Tún gbé wọlé",
+    reload: "Gba koodu tuntun",
     verify: "Ṣàdájọ́",
     verificationRequired: "Ìdájọ́kòwò ni a nílò!",
     verified: "A ti dájọ́",
     verifying: "Ó ń ṣàdájọ́...",
     waitAlert: "Ó ń ṣàdájọ́... ẹ jọ̀ọ́ ẹ duro.",
     cancel: "Fagbọsẹ",
-    enterCodeFromImage: "Lati tẹsiwaju, jọwọ tẹ koodu ti o wa lati aworan isalẹ sii."
+    close: "Pa fèrèsé ìjẹ́rìísí dé",
+    enterCodeFromImage: "Lati jẹrisi pe iwọ kii ṣe ẹrọ, jọwọ tẹ koodu ti o wa lori aworan isalẹ sii."
   };
   globalThis.$altcha.i18n.set("yo", i18n);
 }));

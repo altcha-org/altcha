@@ -34,6 +34,10 @@
 	--altcha-input-border-radius: 3px;
 	--altcha-input-border-width: 1px;
 	--altcha-input-color: var(--altcha-color-base-content);
+	--altcha-input-placeholder-color: light-dark(
+		oklch(46.76% 0.00005 271.152),
+		oklch(70% 0.00005 271.152)
+	);
 	--altcha-max-width: 320px;
 	--altcha-padding: 0.75rem;
 	--altcha-popover-arrow-size: 6px;
@@ -194,7 +198,9 @@
 
 	&-input {
 		background: var(--altcha-input-background-color);
-		border: var(--altcha-input-border-width) solid var(--altcha-color-neutral);
+		// Fallback resolves at the input, so theme overrides of the checkbox border apply
+		border: var(--altcha-input-border-width) solid
+			var(--altcha-input-border-color, var(--altcha-checkbox-border-color));
 		border-radius: var(--altcha-input-border-radius);
 		color: var(--altcha-input-color);
 		flex-grow: 1;
@@ -202,6 +208,11 @@
 		min-inline-size: 0;
 		padding: 0.25rem;
 		inline-size: auto;
+
+		&::placeholder {
+			color: var(--altcha-input-placeholder-color);
+			opacity: 1;
+		}
 
 		&:focus {
 			border-color: var(--altcha-color-primary);
@@ -313,12 +324,15 @@
 		}
 
 		&-close {
+			background: none;
+			border: 0;
 			color: var(--altcha-color-base-content);
 			cursor: pointer;
 			display: inline-block;
 			font-size: 1rem;
 			block-size: 1.25rem;
 			line-height: 0.95;
+			padding: 0;
 			position: absolute;
 			inset-inline-end: 0;
 			text-align: center;
@@ -326,6 +340,11 @@
 			inset-block-start: -1.5rem;
 			inline-size: 1.25rem;
 			z-index: var(--altcha-z-index);
+		}
+
+		&-close:focus-visible {
+			outline: var(--altcha-checkbox-outline);
+			outline-offset: 0;
 		}
 	}
 
@@ -354,10 +373,6 @@
 			font-weight: 600;
 		}
 
-		&-text {
-			font-size: 0.85rem;
-		}
-
 		&-image {
 			background: white;
 			border: var(--altcha-input-border-width) solid var(--altcha-color-neutral);
@@ -384,6 +399,15 @@
 				inline-size: 100%;
 			}
 		}
+	}
+
+	// Two classes deep to beat host page rules such as `.content p`
+	&-popover &-code-challenge-text {
+		color: inherit;
+		font-size: 0.85rem;
+		line-height: 1.25;
+		margin: 0;
+		padding: 0;
 	}
 
 	&-checkbox {
@@ -614,12 +638,15 @@
 	}
 
 	&-overlay-close {
+		background: none;
+		border: 0;
 		display: inline-block;
 		color: currentColor;
 		cursor: pointer;
 		font-size: 1rem;
 		block-size: 1rem;
 		line-height: 0.85;
+		padding: 0;
 		position: absolute;
 		inset-inline-end: 0;
 		text-align: center;
@@ -627,6 +654,11 @@
 		inset-block-start: -1.5rem;
 		inline-size: 1rem;
 		z-index: var(--altcha-z-index);
+	}
+
+	&-overlay-close:focus-visible {
+		outline: var(--altcha-checkbox-outline);
+		outline-offset: 0;
 	}
 
 	&[data-display='overlay'] {

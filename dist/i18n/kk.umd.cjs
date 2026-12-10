@@ -111,23 +111,24 @@
     plugins: /* @__PURE__ */ new Set()
   };
   const i18n = {
-    ariaLinkLabel: "Altcha (ресми веб-сайт)",
+    ariaLinkLabel: "Altcha (ресми веб-сайт, жаңа қойындыда ашылады)",
     enterCode: "Кодты енгізіңіз",
-    enterCodeAria: "Естіген кодыңызды енгізіңіз. Аудионы ойнату үшін Бос орынды басыңыз.",
+    enterCodeAria: "Суреттегі кодты енгізіңіз. Кодты тыңдау үшін Бос орынды басыңыз.",
     error: "Тексеру сәтсіз аяқталды. Кейінірек қайталаңыз.",
     expired: "Тексеру мерзімі аяқталды. Қайталаңыз.",
     footer: '<a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (ресми веб-сайт, жаңа қойындыда ашылады)">ALTCHA</a> қорғайды',
-    getAudioChallenge: "Аудио сынақ алу",
+    getAudioChallenge: "Кодты аудио түрінде ойнату",
     label: "Мен робот емеспін",
     loading: "Жүктелуде...",
-    reload: "Қайта жүктеу",
+    reload: "Жаңа код алу",
     verify: "Тексеру",
     verificationRequired: "Тексеру талап етіледі!",
     verified: "Тексерілді",
     verifying: "Тексеруде...",
     waitAlert: "Тексерілуде... күте тұрыңыз.",
     cancel: "Болдыру",
-    enterCodeFromImage: "Жалғастыру үшін төмендегі суреттегі кодты енгізіңіз."
+    close: "Тексеру терезесін жабу",
+    enterCodeFromImage: "Робот емес екеніңізді растау үшін төмендегі суреттегі кодты енгізіңіз."
   };
   globalThis.$altcha.i18n.set("kk", i18n);
 }));

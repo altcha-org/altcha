@@ -6,7 +6,7 @@ altcha-widget[theme='wireframe'] {
 	--altcha-input-border-radius: 0;
 	--altcha-color-neutral: light-dark(oklch(25.197% 0.00003 271.152), oklch(37.346% 0.00272 16.419));
 	--altcha-color-neutral-content: light-dark(
-		oklch(73.802% 0.00008 271.152),
+		oklch(55% 0.00008 271.152),
 		oklch(68.622% 0.00008 271.152)
 	);
 	--altcha-switch-border-radius: 4px;

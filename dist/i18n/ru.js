@@ -107,22 +107,23 @@ globalThis.$altcha = globalThis.$altcha || {
   plugins: /* @__PURE__ */ new Set()
 };
 const i18n = {
-  ariaLinkLabel: "Altcha (официальный сайт)",
+  ariaLinkLabel: "Altcha (официальный сайт, откроется в новой вкладке)",
   enterCode: "Введите код",
-  enterCodeAria: "Введите код, который слышите. Нажмите пробел для воспроизведения аудио.",
+  enterCodeAria: "Введите код с изображения. Нажмите пробел, чтобы прослушать код.",
   error: "Ошибка верификации. Попробуйте позже.",
   expired: "Срок действия верификации истек. Попробуйте снова.",
   footer: 'Защищено <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (официальный сайт, откроется в новой вкладке)">ALTCHA</a>',
-  getAudioChallenge: "Получить аудио задачу",
+  getAudioChallenge: "Воспроизвести код в аудиоформате",
   label: "Я не робот",
   loading: "Загрузка...",
-  reload: "Перезагрузить",
+  reload: "Получить новый код",
   verify: "Проверить",
   verificationRequired: "Требуется проверка!",
   verified: "Проверено",
   verifying: "Идет проверка...",
   waitAlert: "Идет проверка... Пожалуйста, подождите.",
   cancel: "Отмена",
-  enterCodeFromImage: "Чтобы продолжить, пожалуйста, введите код с изображения ниже."
+  close: "Закрыть окно проверки",
+  enterCodeFromImage: "Чтобы подтвердить, что вы не робот, введите код с изображения ниже."
 };
 globalThis.$altcha.i18n.set("ru", i18n);

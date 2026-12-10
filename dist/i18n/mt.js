@@ -107,22 +107,23 @@ globalThis.$altcha = globalThis.$altcha || {
   plugins: /* @__PURE__ */ new Set()
 };
 const i18n = {
-  ariaLinkLabel: "Altcha (sit uffiċjali)",
+  ariaLinkLabel: "Altcha (sit uffiċjali, jinfetaħ f’tab ġdida)",
   enterCode: "Idħol il-kodiċi",
-  enterCodeAria: "Idħol il-kodiċi li tisma’. Agħfas Spazju biex tindaqq l-awdjo.",
+  enterCodeAria: "Daħħal il-kodiċi mill-immaġni. Agħfas Spazju biex tisma’ l-kodiċi.",
   error: "Il-verifika falliet. Erġa’ pprova aktar tard.",
   expired: "Il-verifika skadiet. Erġa’ pprova.",
   footer: 'Protett minn <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (sit uffiċjali, jinfetaħ f’tab ġdida)">ALTCHA</a>',
-  getAudioChallenge: "Ikseb sfida bl-awdjo",
+  getAudioChallenge: "Indaqq l-awdjo tal-kodiċi",
   label: "M’inix robot",
   loading: "Qed jitgħabba...",
-  reload: "Ittella’ mill-ġdid",
+  reload: "Ikseb kodiċi ġdid",
   verify: "Ivverifika",
   verificationRequired: "Verifika meħtieġa!",
   verified: "Ivverifikat",
   verifying: "Verifika għaddejja...",
   waitAlert: "Verifika għaddejja... stenna ftit.",
   cancel: "Ikkanċella",
-  enterCodeFromImage: "Biex tipproċedi, jekk jogħġbok daħħal il-kodiċi mill-immaġni hawn taħt."
+  close: "Agħlaq it-tieqa tal-verifika",
+  enterCodeFromImage: "Biex tikkonferma li m’intix robot, daħħal il-kodiċi mill-immaġni hawn taħt."
 };
 globalThis.$altcha.i18n.set("mt", i18n);

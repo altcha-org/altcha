@@ -107,22 +107,23 @@ globalThis.$altcha = globalThis.$altcha || {
   plugins: /* @__PURE__ */ new Set()
 };
 const i18n = {
-  ariaLinkLabel: "Altcha (سرکاری ویب سائٹ)",
+  ariaLinkLabel: "Altcha (سرکاری ویب سائٹ، نئے ٹیب میں کھلتی ہے)",
   enterCode: "کوڈ درج کریں",
-  enterCodeAria: "جو کوڈ آپ سنتے ہیں وہ درج کریں۔ آڈیو چلانے کے لیے اسپیس دبائیں۔",
+  enterCodeAria: "تصویر سے کوڈ درج کریں۔ کوڈ سننے کے لیے اسپیس دبائیں۔",
   error: "توثیق ناکام ہو گئی۔ براہ کرم بعد میں دوبارہ کوشش کریں۔",
   expired: "توثیق کی مدت ختم ہو گئی ہے۔ براہ کرم دوبارہ کوشش کریں۔",
   footer: 'کے ذریعے محفوظ <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (سرکاری ویب سائٹ، نئے ٹیب میں کھلتی ہے)">ALTCHA</a>',
-  getAudioChallenge: "آڈیو چیلنج حاصل کریں",
+  getAudioChallenge: "کوڈ کی آڈیو چلائیں",
   label: "میں روبوٹ نہیں ہوں",
   loading: "لوڈ ہو رہا ہے...",
-  reload: "دوبارہ لوڈ کریں",
+  reload: "نیا کوڈ حاصل کریں",
   verify: "توثیق کریں",
   verificationRequired: "تصدیق ضروری ہے!",
   verified: "توثیق شدہ",
   verifying: "توثیق ہو رہی ہے...",
   waitAlert: "توثیق ہو رہی ہے... براہ کرم انتظار کریں۔",
   cancel: "منسوخ کریں",
-  enterCodeFromImage: "اگلے مرحلے پر جانے کے لیے، براہ کرم نیچے دی گئی تصویر سے کوڈ درج کریں۔"
+  close: "تصدیقی ونڈو بند کریں",
+  enterCodeFromImage: "یہ تصدیق کرنے کے لیے کہ آپ روبوٹ نہیں ہیں، براہ کرم نیچے دی گئی تصویر سے کوڈ درج کریں۔"
 };
 globalThis.$altcha.i18n.set("ur", i18n);

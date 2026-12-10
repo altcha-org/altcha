@@ -111,23 +111,24 @@
     plugins: /* @__PURE__ */ new Set()
   };
   const i18n = {
-    ariaLinkLabel: "Altcha (hivatalos weboldal)",
+    ariaLinkLabel: "Altcha (hivatalos weboldal, új lapon nyílik meg)",
     enterCode: "Írja be a kódot",
-    enterCodeAria: "Írja be a hallott kódot. Nyomja meg a Szóköz billentyűt a hang lejátszásához.",
+    enterCodeAria: "Írja be a képen látható kódot. Nyomja meg a Szóköz billentyűt a kód meghallgatásához.",
     error: "A hitelesítés nem sikerült. Próbáld meg később újra.",
     expired: "A hitelesítés lejárt. Próbáld újra.",
     footer: 'Védve a következő által: <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (hivatalos weboldal, új lapon nyílik meg)">ALTCHA</a>',
-    getAudioChallenge: "Hangalapú kihívás kérése",
+    getAudioChallenge: "A kód lejátszása hangként",
     label: "Nem vagyok robot",
     loading: "Betöltés...",
-    reload: "Újratöltés",
+    reload: "Új kód kérése",
     verify: "Ellenőrzés",
     verificationRequired: "Ellenőrzés szükséges!",
     verified: "Ellenőrizve",
     verifying: "Ellenőrzés folyamatban...",
     waitAlert: "Ellenőrzés folyamatban... kérlek várj.",
     cancel: "Mégse",
-    enterCodeFromImage: "A folytatáshoz, kérjük, adja meg az alábbi kép kódját."
+    close: "Ellenőrző ablak bezárása",
+    enterCodeFromImage: "Annak megerősítéséhez, hogy nem robot, adja meg az alábbi képen látható kódot."
   };
   globalThis.$altcha.i18n.set("hu", i18n);
 }));

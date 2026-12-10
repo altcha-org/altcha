@@ -3,6 +3,7 @@ altcha-widget[theme='business'] {
 	--altcha-border-radius: 6px;
 	--altcha-border-width: 0;
 	--altcha-checkbox-border-width: 1.5px;
+	--altcha-checkbox-border-color: light-dark(oklch(62% 0.00233 15.434), oklch(60% 0.00006 271.152));
 	--altcha-color-base: light-dark(oklch(95.099% 0.00637 255.746), oklch(32.438% 0.02298 264.201));
 	--altcha-color-base-content: light-dark(
 		oklch(32.438% 0.02298 264.201),

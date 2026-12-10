@@ -1,24 +1,26 @@
 import '../global';
 
 const i18n = {
-	ariaLinkLabel: 'Altcha (officiel hjemmeside)',
+	ariaLinkLabel: 'Altcha (officiel hjemmeside, åbner i en ny fane)',
 	enterCode: 'Indtast kode',
-	enterCodeAria: 'Indtast den kode, du hører. Tryk på mellemrumstasten for at afspille lyd.',
+	enterCodeAria: 'Indtast koden fra billedet. Tryk på mellemrumstasten for at høre koden.',
 	error: 'Verificering mislykkedes. Prøv venligst igen senere.',
 	expired: 'Verificering udløbet. Prøv venligst igen.',
 	footer:
 		'Beskyttet af <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (officiel hjemmeside, åbner i en ny fane)">ALTCHA</a>',
-	getAudioChallenge: 'Hent lydudfordring',
+	getAudioChallenge: 'Afspil koden som lyd',
 	label: 'Jeg er ikke en robot',
 	loading: 'Indlæser...',
-	reload: 'Genindlæs',
+	reload: 'Få en ny kode',
 	verify: 'Verificer',
 	verificationRequired: 'Verificering kræves!',
 	verified: 'Verificeret',
 	verifying: 'Verificerer...',
 	waitAlert: 'Verificerer... vent venligst.',
 	cancel: 'Annuller',
-	enterCodeFromImage: 'For at fortsætte, bedes du indtaste koden fra billedet herunder.'
+	close: 'Luk bekræftelsesvinduet',
+	enterCodeFromImage:
+		'For at bekræfte, at du ikke er en robot, skal du indtaste koden fra billedet herunder.'
 };
 
 globalThis.$altcha.i18n.set('da', i18n);

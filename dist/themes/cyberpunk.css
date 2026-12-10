@@ -8,6 +8,7 @@ altcha-widget[theme='cyberpunk'] {
 	--altcha-color-neutral: var(--altcha-color-base-content);
 	--altcha-color-neutral-content: var(--altcha-color-base-content);
 	--altcha-color-primary: oklch(69.603% 0.26545 340.482);
+	--altcha-color-primary-content: var(--altcha-color-base-content);
 	--altcha-color-success: oklch(90.486% 0.15061 195.382);
 	--altcha-color-success-content: var(--altcha-color-base-content);
 	--altcha-checkbox-border-color: var(--altcha-color-neutral);
@@ -17,6 +18,7 @@ altcha-widget[theme='cyberpunk'] {
 		oklch(86.286% 0.16763 104.933)
 	);
 	--altcha-input-color: var(--altcha-color-base-content);
+	--altcha-input-placeholder-color: oklch(46.76% 0.00005 271.152);
 	--altcha-switch-background-color: var(--altcha-input-background-color);
 	--altcha-switch-toggle-color: var(--altcha-color-neutral);
 	--altcha-popover-color: var(--altcha-border-color);

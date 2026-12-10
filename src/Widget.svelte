@@ -154,6 +154,8 @@
 	let elForm = $state<HTMLFormElement | null>(null);
 	let elRoot = $state<HTMLElement>();
 	let elSubmitter = $state<HTMLElement | null>(null);
+	/** Set when a form submission started the verification; the form is re-submitted once it succeeds */
+	let submitOnVerified = false;
 	let error = $state<string | null>(null);
 	/** User-facing error message replacing the generic `strings.error` */
 	let errorMessage = $state<string | null>(null);
@@ -891,13 +893,25 @@
 			ev.preventDefault();
 			ev.stopPropagation();
 			elSubmitter = ev.submitter as HTMLElement | null;
+			submitOnVerified = true;
 			show();
 			verify().then((result) => {
 				if (result && !codeChallenge) {
-					tick().then(() => {
-						requestSubmit(elSubmitter);
-					});
+					submitIfRequested();
 				}
+			});
+		}
+	}
+
+	/**
+	 * Re-submit the form if a form submission started the verification that just succeeded.
+	 * Verification started any other way (checkbox click, auto=onload/onfocus, `verify()`) never submits.
+	 */
+	function submitIfRequested() {
+		if (submitOnVerified) {
+			submitOnVerified = false;
+			tick().then(() => {
+				requestSubmit(elSubmitter);
 			});
 		}
 	}
@@ -1181,11 +1195,7 @@
 			log('verified');
 			setState(State.VERIFIED);
 			dispatch('verified', { payload });
-			if (auto === 'onsubmit') {
-				tick().then(() => {
-					requestSubmit(elSubmitter);
-				});
-			}
+			submitIfRequested();
 		} else {
 			setError(new Error(result?.reason || 'Verification failed.'));
 		}
@@ -1264,6 +1274,10 @@
 
 	/** Update the widget state and dispatch a 'statechange' event */
 	export function setState(newState: State, err: string | null = null) {
+		if (newState === State.UNVERIFIED || newState === State.ERROR || newState === State.EXPIRED) {
+			// The verification ended without success; a later one must not submit the form
+			submitOnVerified = false;
+		}
 		currentState = newState;
 		error = err;
 		errorMessage = null;

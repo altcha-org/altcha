@@ -2889,7 +2889,7 @@
     instances: /* @__PURE__ */ new Set(),
     plugins: /* @__PURE__ */ new Set()
   };
-  const i18n$Z = {
+  const i18n$13 = {
     ariaLinkLabel: "Altcha (official website, opens in new tab)",
     audioError: "The audio could not be played. Get a new code to try again.",
     cancel: "Cancel",
@@ -2911,7 +2911,7 @@
     verifying: "Verifying...",
     waitAlert: "Verifying... please wait."
   };
-  globalThis.$altcha.i18n.set("en", i18n$Z);
+  globalThis.$altcha.i18n.set("en", i18n$13);
   const PUBLIC_VERSION = "5";
   if (typeof window !== "undefined") {
     ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add(PUBLIC_VERSION);
@@ -6616,6 +6616,7 @@
     let elForm = /* @__PURE__ */ state(null);
     let elRoot = /* @__PURE__ */ state(void 0);
     let elSubmitter = /* @__PURE__ */ state(null);
+    let submitOnVerified = false;
     let error = /* @__PURE__ */ state(null);
     let errorMessage = /* @__PURE__ */ state(null);
     let expirationTimeout = /* @__PURE__ */ state(null);
@@ -7065,13 +7066,20 @@
         ev.preventDefault();
         ev.stopPropagation();
         set(elSubmitter, ev.submitter, true);
+        submitOnVerified = true;
         show();
         verify().then((result) => {
           if (result && !get(codeChallenge)) {
-            tick().then(() => {
-              requestSubmit(get(elSubmitter));
-            });
+            submitIfRequested();
           }
+        });
+      }
+    }
+    function submitIfRequested() {
+      if (submitOnVerified) {
+        submitOnVerified = false;
+        tick().then(() => {
+          requestSubmit(get(elSubmitter));
         });
       }
     }
@@ -7273,11 +7281,7 @@
         log("verified");
         setState(State.VERIFIED);
         dispatch("verified", { payload: get(payload) });
-        if (get(auto) === "onsubmit") {
-          tick().then(() => {
-            requestSubmit(get(elSubmitter));
-          });
-        }
+        submitIfRequested();
       } else {
         setError(new Error(result?.reason || "Verification failed."));
       }
@@ -7327,6 +7331,9 @@
       }
     }
     function setState(newState, err = null) {
+      if (newState === State.UNVERIFIED || newState === State.ERROR || newState === State.EXPIRED) {
+        submitOnVerified = false;
+      }
       set(currentState, newState, true);
       set(error, err, true);
       set(errorMessage, null);
@@ -7896,7 +7903,7 @@
   $altcha.algorithms.set("PBKDF2/SHA-256", () => new WorkerWrapper$1());
   $altcha.algorithms.set("PBKDF2/SHA-384", () => new WorkerWrapper$1());
   $altcha.algorithms.set("PBKDF2/SHA-512", () => new WorkerWrapper$1());
-  const i18n$Y = {
+  const i18n$12 = {
     ariaLinkLabel: "Altcha (الموقع الرسمي، يفتح في علامة تبويب جديدة)",
     enterCode: "أدخل الرمز",
     enterCodeAria: "أدخل الرمز الظاهر في الصورة. اضغط على المسافة لسماع الرمز.",
@@ -7918,8 +7925,8 @@
     codeImageAlt: "صورة CAPTCHA للرمز المطلوب إدخاله",
     enterCodeFromImage: "للتأكيد على أنك لست روبوتاً، أدخل الرمز الظاهر في الصورة أدناه."
   };
-  globalThis.$altcha.i18n.set("ar", i18n$Y);
-  const i18n$X = {
+  globalThis.$altcha.i18n.set("ar", i18n$12);
+  const i18n$11 = {
     ariaLinkLabel: "Altcha (официален уебсайт, отваря се в нов раздел)",
     enterCode: "Въведете код",
     enterCodeAria: "Въведете кода от изображението. Натиснете Space, за да чуете кода.",
@@ -7941,8 +7948,8 @@
     codeImageAlt: "CAPTCHA изображение на кода за въвеждане",
     enterCodeFromImage: "За да потвърдите, че не сте робот, въведете кода от изображението по-долу."
   };
-  globalThis.$altcha.i18n.set("bg", i18n$X);
-  const i18n$W = {
+  globalThis.$altcha.i18n.set("bg", i18n$11);
+  const i18n$10 = {
     ariaLinkLabel: "Altcha (афіцыйны сайт, адкрываецца ў новай укладцы)",
     enterCode: "Увядзіце код",
     enterCodeAria: "Увядзіце код з малюнка. Націсніце прабел, каб пачуць код.",
@@ -7964,8 +7971,8 @@
     codeImageAlt: "CAPTCHA-малюнак з кодам для ўводу",
     enterCodeFromImage: "Каб пацвердзіць, што вы не робат, увядзіце код з малюнка ніжэй."
   };
-  globalThis.$altcha.i18n.set("be", i18n$W);
-  const i18n$V = {
+  globalThis.$altcha.i18n.set("be", i18n$10);
+  const i18n$$ = {
     ariaLinkLabel: "Altcha (službena web stranica, otvara se u novoj kartici)",
     enterCode: "Unesite kod",
     enterCodeAria: "Unesite kod sa slike. Pritisnite Space da biste čuli kod.",
@@ -7987,8 +7994,8 @@
     codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da potvrdite da niste robot, unesite kod sa slike ispod."
   };
-  globalThis.$altcha.i18n.set("bs", i18n$V);
-  const i18n$U = {
+  globalThis.$altcha.i18n.set("bs", i18n$$);
+  const i18n$_ = {
     ariaLinkLabel: "Altcha (lloc web oficial, s’obre en una pestanya nova)",
     enterCode: "Introdueix el codi",
     enterCodeAria: "Introdueix el codi de la imatge. Prem Espai per escoltar el codi.",
@@ -8010,8 +8017,8 @@
     codeImageAlt: "Imatge CAPTCHA del codi que cal introduir",
     enterCodeFromImage: "Per confirmar que no ets un robot, introdueix el codi de la imatge següent."
   };
-  globalThis.$altcha.i18n.set("ca", i18n$U);
-  const i18n$T = {
+  globalThis.$altcha.i18n.set("ca", i18n$_);
+  const i18n$Z = {
     ariaLinkLabel: "Altcha (oficiální web, otevře se na nové kartě)",
     enterCode: "Zadejte kód",
     enterCodeAria: "Zadejte kód z obrázku. Stisknutím mezerníku si kód poslechnete.",
@@ -8033,8 +8040,8 @@
     codeImageAlt: "Obrázek CAPTCHA s kódem k zadání",
     enterCodeFromImage: "Abyste potvrdili, že nejste robot, zadejte kód z obrázku níže."
   };
-  globalThis.$altcha.i18n.set("cs", i18n$T);
-  const i18n$S = {
+  globalThis.$altcha.i18n.set("cs", i18n$Z);
+  const i18n$Y = {
     ariaLinkLabel: "Altcha (officiel hjemmeside, åbner i en ny fane)",
     enterCode: "Indtast kode",
     enterCodeAria: "Indtast koden fra billedet. Tryk på mellemrumstasten for at høre koden.",
@@ -8056,8 +8063,8 @@
     codeImageAlt: "CAPTCHA-billede af koden, der skal indtastes",
     enterCodeFromImage: "For at bekræfte, at du ikke er en robot, skal du indtaste koden fra billedet herunder."
   };
-  globalThis.$altcha.i18n.set("da", i18n$S);
-  const i18n$R = {
+  globalThis.$altcha.i18n.set("da", i18n$Y);
+  const i18n$X = {
     ariaLinkLabel: "Altcha (offizielle Website, öffnet in neuem Tab)",
     enterCode: "Code eingeben",
     enterCodeAria: "Geben Sie den Code aus dem Bild ein. Drücken Sie die Leertaste, um den Code anzuhören.",
@@ -8079,8 +8086,8 @@
     codeImageAlt: "CAPTCHA-Bild des einzugebenden Codes",
     enterCodeFromImage: "Um zu bestätigen, dass Sie kein Roboter sind, geben Sie den Code aus dem Bild unten ein."
   };
-  globalThis.$altcha.i18n.set("de", i18n$R);
-  const i18n$Q = {
+  globalThis.$altcha.i18n.set("de", i18n$X);
+  const i18n$W = {
     ariaLinkLabel: "Altcha (επίσημος ιστότοπος, ανοίγει σε νέα καρτέλα)",
     enterCode: "Εισαγάγετε κωδικό",
     enterCodeAria: "Εισαγάγετε τον κωδικό από την εικόνα. Πατήστε Space για να ακούσετε τον κωδικό.",
@@ -8102,8 +8109,8 @@
     codeImageAlt: "Εικόνα CAPTCHA του κωδικού προς εισαγωγή",
     enterCodeFromImage: "Για να επιβεβαιώσετε ότι δεν είστε ρομπότ, εισαγάγετε τον κωδικό από την παρακάτω εικόνα."
   };
-  globalThis.$altcha.i18n.set("el", i18n$Q);
-  const i18n$P = {
+  globalThis.$altcha.i18n.set("el", i18n$W);
+  const i18n$V = {
     ariaLinkLabel: "Altcha (sitio web oficial, se abre en una nueva pestaña)",
     enterCode: "Introduce el código",
     enterCodeAria: "Introduce el código de la imagen. Pulsa Espacio para escuchar el código.",
@@ -8125,8 +8132,8 @@
     codeImageAlt: "Imagen CAPTCHA del código que debes introducir",
     enterCodeFromImage: "Para confirmar que no eres un robot, introduce el código de la imagen de abajo."
   };
-  globalThis.$altcha.i18n.set("es-es", i18n$P);
-  const i18n$O = {
+  globalThis.$altcha.i18n.set("es-es", i18n$V);
+  const i18n$U = {
     ariaLinkLabel: "Altcha (sitio web oficial, se abre en una nueva pestaña)",
     enterCode: "Ingresa el código",
     enterCodeAria: "Ingresa el código de la imagen. Presiona Espacio para escuchar el código.",
@@ -8148,8 +8155,8 @@
     codeImageAlt: "Imagen CAPTCHA del código que debes ingresar",
     enterCodeFromImage: "Para confirmar que no eres un robot, ingresa el código de la imagen a continuación."
   };
-  globalThis.$altcha.i18n.set("es-419", i18n$O);
-  const i18n$N = {
+  globalThis.$altcha.i18n.set("es-419", i18n$U);
+  const i18n$T = {
     ariaLinkLabel: "Altcha (ametlik veebisait, avaneb uuel vahelehel)",
     enterCode: "Sisesta kood",
     enterCodeAria: "Sisestage pildil olev kood. Koodi kuulamiseks vajutage tühikut.",
@@ -8171,8 +8178,8 @@
     codeImageAlt: "Sisestatava koodi CAPTCHA-pilt",
     enterCodeFromImage: "Kinnitamaks, et te ei ole robot, sisestage alloleval pildil olev kood."
   };
-  globalThis.$altcha.i18n.set("et", i18n$N);
-  const i18n$M = {
+  globalThis.$altcha.i18n.set("et", i18n$T);
+  const i18n$S = {
     ariaLinkLabel: "Altcha (webgune ofiziala, fitxa berri batean irekitzen da)",
     enterCode: "Sartu kodea",
     enterCodeAria: "Idatzi irudiko kodea. Sakatu Espazioa kodea entzuteko.",
@@ -8194,8 +8201,8 @@
     codeImageAlt: "Idatzi beharreko kodearen CAPTCHA irudia",
     enterCodeFromImage: "Robot bat ez zarela berresteko, idatzi beheko irudiko kodea."
   };
-  globalThis.$altcha.i18n.set("eu", i18n$M);
-  const i18n$L = {
+  globalThis.$altcha.i18n.set("eu", i18n$S);
+  const i18n$R = {
     ariaLinkLabel: "Altcha (وب‌سایت رسمی، در برگه جدید باز می‌شود)",
     enterCode: "کد را وارد کنید",
     enterCodeAria: "کد داخل تصویر را وارد کنید. برای شنیدن کد، Space را فشار دهید.",
@@ -8217,8 +8224,8 @@
     codeImageAlt: "تصویر CAPTCHA کدی که باید وارد شود",
     enterCodeFromImage: "برای تأیید اینکه ربات نیستید، کد تصویر زیر را وارد کنید."
   };
-  globalThis.$altcha.i18n.set("fa", i18n$L);
-  const i18n$K = {
+  globalThis.$altcha.i18n.set("fa", i18n$R);
+  const i18n$Q = {
     ariaLinkLabel: "Altcha (offiziell Websäit, gëtt an engem neien Tab opgemaach)",
     enterCode: "Code aginn",
     enterCodeAria: "Gitt de Code aus dem Bild an. Dréckt op d’Weltraumtast fir de Code ze héieren.",
@@ -8240,8 +8247,8 @@
     codeImageAlt: "CAPTCHA-Bild vum Code fir anzeginn",
     enterCodeFromImage: "Fir ze bestätegen, datt dir keen Robot sidd, gitt de Code aus dem Bild hei drënner an."
   };
-  globalThis.$altcha.i18n.set("lb", i18n$K);
-  const i18n$J = {
+  globalThis.$altcha.i18n.set("lb", i18n$Q);
+  const i18n$P = {
     ariaLinkLabel: "Altcha (virallinen verkkosivusto, avautuu uuteen välilehteen)",
     enterCode: "Syötä koodi",
     enterCodeAria: "Kirjoita kuvassa näkyvä koodi. Paina välilyöntiä kuullaksesi koodin.",
@@ -8263,8 +8270,8 @@
     codeImageAlt: "CAPTCHA-kuva syötettävästä koodista",
     enterCodeFromImage: "Vahvista, ettet ole robotti, syöttämällä alla olevan kuvan koodi."
   };
-  globalThis.$altcha.i18n.set("fi", i18n$J);
-  const i18n$I = {
+  globalThis.$altcha.i18n.set("fi", i18n$P);
+  const i18n$O = {
     ariaLinkLabel: "Altcha (site officiel, s’ouvre dans un nouvel onglet)",
     enterCode: "Entrez le code",
     enterCodeAria: "Entrez le code de l’image. Appuyez sur la barre d’espace pour écouter le code.",
@@ -8286,8 +8293,8 @@
     codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
-  globalThis.$altcha.i18n.set("fr-ca", i18n$I);
-  const i18n$H = {
+  globalThis.$altcha.i18n.set("fr-ca", i18n$O);
+  const i18n$N = {
     ariaLinkLabel: "Altcha (site officiel, s’ouvre dans un nouvel onglet)",
     enterCode: "Entrez le code",
     enterCodeAria: "Entrez le code de l’image. Appuyez sur Espace pour écouter le code.",
@@ -8309,8 +8316,8 @@
     codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
-  globalThis.$altcha.i18n.set("fr-fr", i18n$H);
-  const i18n$G = {
+  globalThis.$altcha.i18n.set("fr-fr", i18n$N);
+  const i18n$M = {
     ariaLinkLabel: "Altcha (láithreán gréasáin oifigiúil, osclaítear i gcluaisín nua é)",
     enterCode: "Iontráil cód",
     enterCodeAria: "Cuir isteach an cód ón íomhá. Brúigh Spás chun an cód a chloisteáil.",
@@ -8332,8 +8339,8 @@
     codeImageAlt: "Íomhá CAPTCHA den chód le cur isteach",
     enterCodeFromImage: "Chun a dhearbhú nach róbat thú, cuir isteach an cód ón íomhá thíos."
   };
-  globalThis.$altcha.i18n.set("ga", i18n$G);
-  const i18n$F = {
+  globalThis.$altcha.i18n.set("ga", i18n$M);
+  const i18n$L = {
     ariaLinkLabel: "Altcha (službena web stranica, otvara se u novoj kartici)",
     enterCode: "Unesite kod",
     enterCodeAria: "Unesite kod sa slike. Pritisnite razmaknicu da biste čuli kod.",
@@ -8355,8 +8362,8 @@
     codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
-  globalThis.$altcha.i18n.set("hr", i18n$F);
-  const i18n$E = {
+  globalThis.$altcha.i18n.set("hr", i18n$L);
+  const i18n$K = {
     ariaLinkLabel: "Altcha (hivatalos weboldal, új lapon nyílik meg)",
     enterCode: "Írja be a kódot",
     enterCodeAria: "Írja be a képen látható kódot. Nyomja meg a Szóköz billentyűt a kód meghallgatásához.",
@@ -8378,8 +8385,8 @@
     codeImageAlt: "CAPTCHA-kép a beírandó kóddal",
     enterCodeFromImage: "Annak megerősítéséhez, hogy nem robot, adja meg az alábbi képen látható kódot."
   };
-  globalThis.$altcha.i18n.set("hu", i18n$E);
-  const i18n$D = {
+  globalThis.$altcha.i18n.set("hu", i18n$K);
+  const i18n$J = {
     ariaLinkLabel: "Altcha (opinber vefsíða, opnast í nýjum flipa)",
     enterCode: "Sláðu inn kóða",
     enterCodeAria: "Sláðu inn kóðann af myndinni. Ýttu á Space til að heyra kóðann.",
@@ -8401,8 +8408,8 @@
     codeImageAlt: "CAPTCHA-mynd af kóðanum sem á að slá inn",
     enterCodeFromImage: "Til að staðfesta að þú sért ekki robot skaltu slá inn kóðann af myndinni hér að neðan."
   };
-  globalThis.$altcha.i18n.set("is", i18n$D);
-  const i18n$C = {
+  globalThis.$altcha.i18n.set("is", i18n$J);
+  const i18n$I = {
     ariaLinkLabel: "Altcha (sito ufficiale, si apre in una nuova scheda)",
     enterCode: "Inserisci il codice",
     enterCodeAria: "Inserisci il codice dell’immagine. Premi Spazio per ascoltare il codice.",
@@ -8424,8 +8431,8 @@
     codeImageAlt: "Immagine CAPTCHA del codice da inserire",
     enterCodeFromImage: "Per confermare che non sei un robot, inserisci il codice dell’immagine sottostante."
   };
-  globalThis.$altcha.i18n.set("it", i18n$C);
-  const i18n$B = {
+  globalThis.$altcha.i18n.set("it", i18n$I);
+  const i18n$H = {
     ariaLinkLabel: "Altcha (oficiali svetainė, atsidaro naujame skirtuke)",
     enterCode: "Įveskite kodą",
     enterCodeAria: "Įveskite kodą iš paveikslėlio. Paspauskite tarpo klavišą, kad išgirstumėte kodą.",
@@ -8447,8 +8454,8 @@
     codeImageAlt: "Įvestino kodo CAPTCHA paveikslėlis",
     enterCodeFromImage: "Norėdami patvirtinti, kad nesate robotas, įveskite kodą iš paveikslėlio žemiau."
   };
-  globalThis.$altcha.i18n.set("lt", i18n$B);
-  const i18n$A = {
+  globalThis.$altcha.i18n.set("lt", i18n$H);
+  const i18n$G = {
     ariaLinkLabel: "Altcha (oficiālā tīmekļa vietne, atveras jaunā cilnē)",
     enterCode: "Ievadiet kodu",
     enterCodeAria: "Ievadiet kodu no attēla. Nospiediet atstarpes taustiņu, lai noklausītos kodu.",
@@ -8470,8 +8477,54 @@
     codeImageAlt: "Ievadāmā koda CAPTCHA attēls",
     enterCodeFromImage: "Lai apstiprinātu, ka neesat robots, ievadiet kodu no zemāk redzamā attēla."
   };
-  globalThis.$altcha.i18n.set("lv", i18n$A);
-  const i18n$z = {
+  globalThis.$altcha.i18n.set("lv", i18n$G);
+  const i18n$F = {
+    ariaLinkLabel: "Altcha (zvanična web stranica, otvara se u novoj kartici)",
+    enterCode: "Unesite kod",
+    enterCodeAria: "Unesite kod sa slike. Pritisnite Space da biste čuli kod.",
+    error: "Verifikacija nije uspjela. Pokušajte ponovo kasnije.",
+    expired: "Verifikacija je istekla. Pokušajte ponovo.",
+    footer: 'Zaštićeno putem <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (zvanična web stranica, otvara se u novoj kartici)">ALTCHA</a>',
+    getAudioChallenge: "Pusti audio zapis koda",
+    label: "Nijesam robot",
+    loading: "Učitavanje...",
+    reload: "Prikaži novi kod",
+    verify: "Verifikuj",
+    verificationRequired: "Potrebna je verifikacija!",
+    verified: "Verifikovano",
+    verifying: "Verifikacija u toku...",
+    waitAlert: "Verifikujem... molimo sačekajte.",
+    cancel: "Odustani",
+    close: "Zatvori prozor za provjeru",
+    audioError: "Audio zapis nije moguće pustiti. Prikažite novi kod i pokušajte ponovo.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
+    enterCodeFromImage: "Da biste potvrdili da nijeste robot, unesite kod sa slike ispod."
+  };
+  globalThis.$altcha.i18n.set("me", i18n$F);
+  const i18n$E = {
+    ariaLinkLabel: "Altcha (официјален веб-сајт, се отвора во ново јазиче)",
+    enterCode: "Внесете код",
+    enterCodeAria: "Внесете го кодот од сликата. Притиснете Space за да го слушнете кодот.",
+    error: "Проверката не успеа. Обидете се подоцна.",
+    expired: "Проверката истече. Обидете се повторно.",
+    footer: 'Заштитено со <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (официјален веб-сајт, се отвора во ново јазиче)">ALTCHA</a>',
+    getAudioChallenge: "Пушти го аудиото на кодот",
+    label: "Јас не сум робот",
+    loading: "Се вчитува...",
+    reload: "Добијте нов код",
+    verify: "Провери",
+    verificationRequired: "Потребна е проверка!",
+    verified: "Потврдено",
+    verifying: "Се проверува...",
+    waitAlert: "Се проверува... ве молиме почекајте.",
+    cancel: "Откажи",
+    close: "Затвори го прозорецот за верификација",
+    audioError: "Аудиото не може да се пушти. Добијте нов код за да се обидете повторно.",
+    codeImageAlt: "CAPTCHA слика на кодот за внесување",
+    enterCodeFromImage: "За да потврдите дека не сте робот, внесете го кодот од сликата подолу."
+  };
+  globalThis.$altcha.i18n.set("mk", i18n$E);
+  const i18n$D = {
     ariaLinkLabel: "Altcha (sit uffiċjali, jinfetaħ f’tab ġdida)",
     enterCode: "Idħol il-kodiċi",
     enterCodeAria: "Daħħal il-kodiċi mill-immaġni. Agħfas Spazju biex tisma’ l-kodiċi.",
@@ -8493,8 +8546,8 @@
     codeImageAlt: "Immaġni CAPTCHA tal-kodiċi li trid iddaħħal",
     enterCodeFromImage: "Biex tikkonferma li m’intix robot, daħħal il-kodiċi mill-immaġni hawn taħt."
   };
-  globalThis.$altcha.i18n.set("mt", i18n$z);
-  const i18n$y = {
+  globalThis.$altcha.i18n.set("mt", i18n$D);
+  const i18n$C = {
     ariaLinkLabel: "Altcha (offisiell nettside, åpnes i ny fane)",
     enterCode: "Skriv inn kode",
     enterCodeAria: "Skriv inn koden fra bildet. Trykk på Space for å høre koden.",
@@ -8516,8 +8569,8 @@
     codeImageAlt: "CAPTCHA-bilde av koden som skal skrives inn",
     enterCodeFromImage: "For å bekrefte at du ikke er en robot, skriv inn koden fra bildet nedenfor."
   };
-  globalThis.$altcha.i18n.set("nb", i18n$y);
-  const i18n$x = {
+  globalThis.$altcha.i18n.set("nb", i18n$C);
+  const i18n$B = {
     ariaLinkLabel: "Altcha (officiële website, opent in een nieuw tabblad)",
     enterCode: "Voer code in",
     enterCodeAria: "Voer de code uit de afbeelding in. Druk op Spatie om de code te horen.",
@@ -8539,8 +8592,8 @@
     codeImageAlt: "CAPTCHA-afbeelding van de in te voeren code",
     enterCodeFromImage: "Om te bevestigen dat u geen robot bent, voert u de code uit de onderstaande afbeelding in."
   };
-  globalThis.$altcha.i18n.set("nl", i18n$x);
-  const i18n$w = {
+  globalThis.$altcha.i18n.set("nl", i18n$B);
+  const i18n$A = {
     ariaLinkLabel: "Altcha (oficjalna strona internetowa, otwiera się w nowej karcie)",
     enterCode: "Wprowadź kod",
     enterCodeAria: "Wpisz kod z obrazka. Naciśnij Spację, aby odsłuchać kod.",
@@ -8562,8 +8615,8 @@
     codeImageAlt: "Obrazek CAPTCHA z kodem do wpisania",
     enterCodeFromImage: "Aby potwierdzić, że nie jesteś robotem, wprowadź kod z poniższego obrazka."
   };
-  globalThis.$altcha.i18n.set("pl", i18n$w);
-  const i18n$v = {
+  globalThis.$altcha.i18n.set("pl", i18n$A);
+  const i18n$z = {
     ariaLinkLabel: "Altcha (site oficial, abre num novo separador)",
     enterCode: "Introduza o código",
     enterCodeAria: "Introduza o código da imagem. Prima Espaço para ouvir o código.",
@@ -8585,8 +8638,8 @@
     codeImageAlt: "Imagem CAPTCHA do código a introduzir",
     enterCodeFromImage: "Para confirmar que não é um robô, introduza o código da imagem abaixo."
   };
-  globalThis.$altcha.i18n.set("pt-pt", i18n$v);
-  const i18n$u = {
+  globalThis.$altcha.i18n.set("pt-pt", i18n$z);
+  const i18n$y = {
     ariaLinkLabel: "Altcha (site oficial, abre em uma nova aba)",
     enterCode: "Digite o código",
     enterCodeAria: "Digite o código da imagem. Pressione Espaço para ouvir o código.",
@@ -8608,8 +8661,8 @@
     codeImageAlt: "Imagem CAPTCHA do código a digitar",
     enterCodeFromImage: "Para confirmar que você não é um robô, digite o código da imagem abaixo."
   };
-  globalThis.$altcha.i18n.set("pt-br", i18n$u);
-  const i18n$t = {
+  globalThis.$altcha.i18n.set("pt-br", i18n$y);
+  const i18n$x = {
     ariaLinkLabel: "Altcha (site oficial, se deschide într-o filă nouă)",
     enterCode: "Introduceți codul",
     enterCodeAria: "Introduceți codul din imagine. Apăsați Spațiu pentru a asculta codul.",
@@ -8631,8 +8684,8 @@
     codeImageAlt: "Imagine CAPTCHA cu codul de introdus",
     enterCodeFromImage: "Pentru a confirma că nu sunteți un robot, introduceți codul din imaginea de mai jos."
   };
-  globalThis.$altcha.i18n.set("ro", i18n$t);
-  const i18n$s = {
+  globalThis.$altcha.i18n.set("ro", i18n$x);
+  const i18n$w = {
     ariaLinkLabel: "Altcha (официальный сайт, откроется в новой вкладке)",
     enterCode: "Введите код",
     enterCodeAria: "Введите код с изображения. Нажмите пробел, чтобы прослушать код.",
@@ -8654,8 +8707,8 @@
     codeImageAlt: "CAPTCHA-изображение с кодом для ввода",
     enterCodeFromImage: "Чтобы подтвердить, что вы не робот, введите код с изображения ниже."
   };
-  globalThis.$altcha.i18n.set("ru", i18n$s);
-  const i18n$r = {
+  globalThis.$altcha.i18n.set("ru", i18n$w);
+  const i18n$v = {
     ariaLinkLabel: "Altcha (oficiálna webová stránka, otvorí sa na novej karte)",
     enterCode: "Zadajte kód",
     enterCodeAria: "Zadajte kód z obrázka. Stlačením medzerníka si kód vypočujete.",
@@ -8677,8 +8730,8 @@
     codeImageAlt: "Obrázok CAPTCHA s kódom na zadanie",
     enterCodeFromImage: "Na potvrdenie, že nie ste robot, zadajte kód z obrázka nižšie."
   };
-  globalThis.$altcha.i18n.set("sk", i18n$r);
-  const i18n$q = {
+  globalThis.$altcha.i18n.set("sk", i18n$v);
+  const i18n$u = {
     ariaLinkLabel: "Altcha (uradna spletna stran, odpre se v novem zavihku)",
     enterCode: "Vnesite kodo",
     enterCodeAria: "Vnesite kodo s slike. Pritisnite preslednico, da slišite kodo.",
@@ -8700,8 +8753,8 @@
     codeImageAlt: "Slika CAPTCHA s kodo za vnos",
     enterCodeFromImage: "Da potrdite, da niste robot, vnesite kodo s slike spodaj."
   };
-  globalThis.$altcha.i18n.set("sl", i18n$q);
-  const i18n$p = {
+  globalThis.$altcha.i18n.set("sl", i18n$u);
+  const i18n$t = {
     ariaLinkLabel: "Altcha (faqja zyrtare, hapet në skedë të re)",
     enterCode: "Fut kodin",
     enterCodeAria: "Fusni kodin nga imazhi. Shtypni Hapësirë për të dëgjuar kodin.",
@@ -8723,8 +8776,8 @@
     codeImageAlt: "Imazh CAPTCHA i kodit për t’u futur",
     enterCodeFromImage: "Për të konfirmuar që nuk jeni një robot, fusni kodin nga imazhi më poshtë."
   };
-  globalThis.$altcha.i18n.set("sq", i18n$p);
-  const i18n$o = {
+  globalThis.$altcha.i18n.set("sq", i18n$t);
+  const i18n$s = {
     ariaLinkLabel: "Altcha (zvanična web stranica, otvara se u novoj kartici)",
     enterCode: "Unesite kod",
     enterCodeAria: "Unesite kod sa slike. Pritisnite Space da biste čuli kod.",
@@ -8746,8 +8799,8 @@
     codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
-  globalThis.$altcha.i18n.set("sr", i18n$o);
-  const i18n$n = {
+  globalThis.$altcha.i18n.set("sr", i18n$s);
+  const i18n$r = {
     ariaLinkLabel: "Altcha (officiell webbplats, öppnas i ny flik)",
     enterCode: "Ange kod",
     enterCodeAria: "Ange koden från bilden. Tryck på mellanslag för att höra koden.",
@@ -8769,8 +8822,8 @@
     codeImageAlt: "CAPTCHA-bild med koden att ange",
     enterCodeFromImage: "För att bekräfta att du inte är en robot, ange koden från bilden nedan."
   };
-  globalThis.$altcha.i18n.set("sv", i18n$n);
-  const i18n$m = {
+  globalThis.$altcha.i18n.set("sv", i18n$r);
+  const i18n$q = {
     ariaLinkLabel: "Altcha (resmi web sitesi, yeni sekmede açılır)",
     enterCode: "Kodu girin",
     enterCodeAria: "Resimdeki kodu girin. Kodu dinlemek için Boşluk tuşuna basın.",
@@ -8792,8 +8845,8 @@
     codeImageAlt: "Girilecek kodun CAPTCHA resmi",
     enterCodeFromImage: "Robot olmadığınızı doğrulamak için lütfen aşağıdaki resimdeki kodu girin."
   };
-  globalThis.$altcha.i18n.set("tr", i18n$m);
-  const i18n$l = {
+  globalThis.$altcha.i18n.set("tr", i18n$q);
+  const i18n$p = {
     ariaLinkLabel: "Altcha (офіційний сайт, відкриється в новій вкладці)",
     enterCode: "Введіть код",
     enterCodeAria: "Введіть код із зображення. Натисніть пробіл, щоб прослухати код.",
@@ -8815,8 +8868,8 @@
     codeImageAlt: "CAPTCHA-зображення з кодом для введення",
     enterCodeFromImage: "Щоб підтвердити, що ви не робот, введіть код із зображення нижче."
   };
-  globalThis.$altcha.i18n.set("uk", i18n$l);
-  const i18n$k = {
+  globalThis.$altcha.i18n.set("uk", i18n$p);
+  const i18n$o = {
     ariaLinkLabel: "Altcha (amptelike webwerf, open in nuwe oortjie)",
     enterCode: "Voer kode in",
     enterCodeAria: "Voer die kode van die prentjie in. Druk Spasie om die kode te hoor.",
@@ -8838,8 +8891,8 @@
     codeImageAlt: "CAPTCHA-prentjie van die kode om in te voer",
     enterCodeFromImage: "Om te bevestig dat jy nie ’n robot is nie, voer die kode van die prentjie hieronder in."
   };
-  globalThis.$altcha.i18n.set("af", i18n$k);
-  const i18n$j = {
+  globalThis.$altcha.i18n.set("af", i18n$o);
+  const i18n$n = {
     ariaLinkLabel: "Altcha (ዋናው ድህረ ገጽ, በአዲስ ትር ይከፈታል)",
     enterCode: "ኮድ አስገባ",
     enterCodeAria: "ከምስሉ ላይ ያለውን ኮድ ያስገቡ። ኮዱን ለመስማት Space ን ይጫኑ።",
@@ -8861,8 +8914,8 @@
     codeImageAlt: "የሚያስገቡት ኮድ የCAPTCHA ምስል",
     enterCodeFromImage: "ሮቦት አለመሆንዎን ለማረጋገጥ፣ ከታች ካለው ምስል ላይ ያለውን ኮድ ያስገቡ።"
   };
-  globalThis.$altcha.i18n.set("am", i18n$j);
-  const i18n$i = {
+  globalThis.$altcha.i18n.set("am", i18n$n);
+  const i18n$m = {
     ariaLinkLabel: "Altcha (tovuti rasmi, inafunguka kwenye kichupo kipya)",
     enterCode: "Weka nambari",
     enterCodeAria: "Weka nambari kutoka kwenye picha. Bonyeza Space kusikia nambari.",
@@ -8884,8 +8937,8 @@
     codeImageAlt: "Picha ya CAPTCHA ya nambari ya kuweka",
     enterCodeFromImage: "Ili kuthibitisha kuwa wewe si roboti, tafadhali weka nambari kutoka kwenye picha hapa chini."
   };
-  globalThis.$altcha.i18n.set("sw", i18n$i);
-  const i18n$h = {
+  globalThis.$altcha.i18n.set("sw", i18n$m);
+  const i18n$l = {
     ariaLinkLabel: "Altcha (oju opo wẹẹbu osise, ó ń ṣí ní táàbù tuntun)",
     enterCode: "Tẹ koodu sii",
     enterCodeAria: "Tẹ koodu ti o wa lori aworan sii. Tẹ Space lati gbọ koodu naa.",
@@ -8907,8 +8960,77 @@
     codeImageAlt: "Aworan CAPTCHA ti koodu ti o yẹ ki o tẹ sii",
     enterCodeFromImage: "Lati jẹrisi pe iwọ kii ṣe ẹrọ, jọwọ tẹ koodu ti o wa lori aworan isalẹ sii."
   };
-  globalThis.$altcha.i18n.set("yo", i18n$h);
-  const i18n$g = {
+  globalThis.$altcha.i18n.set("yo", i18n$l);
+  const i18n$k = {
+    ariaLinkLabel: "Altcha (rəsmi vebsayt, yeni tabda açılır)",
+    enterCode: "Kodu daxil edin",
+    enterCodeAria: "Şəkildəki kodu daxil edin. Kodu dinləmək üçün Boşluq düyməsinə basın.",
+    error: "Təsdiqləmə uğursuz oldu. Daha sonra yenidən cəhd edin.",
+    expired: "Təsdiqləmə vaxtı bitdi. Yenidən cəhd edin.",
+    footer: 'Qorunur <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (rəsmi vebsayt, yeni tabda açılır)">ALTCHA</a> tərəfindən',
+    getAudioChallenge: "Kodu səsli dinlə",
+    label: "Mən robot deyiləm",
+    loading: "Yüklənir...",
+    reload: "Yeni kod al",
+    verify: "Təsdiqlə",
+    verificationRequired: "Təsdiqləmə tələb olunur!",
+    verified: "Təsdiqləndi",
+    verifying: "Təsdiqlənir...",
+    waitAlert: "Təsdiqlənir... zəhmət olmasa gözləyin.",
+    cancel: "İmtina et",
+    close: "Doğrulama pəncərəsini bağla",
+    audioError: "Səsi oxutmaq mümkün olmadı. Yenidən cəhd etmək üçün yeni kod alın.",
+    codeImageAlt: "Daxil ediləcək kodun CAPTCHA şəkli",
+    enterCodeFromImage: "Robot olmadığınızı təsdiqləmək üçün aşağıdakı şəkildəki kodu daxil edin."
+  };
+  globalThis.$altcha.i18n.set("az", i18n$k);
+  const i18n$j = {
+    ariaLinkLabel: "Altcha (պաշտոնական կայք, բացվում է նոր ներդիրում)",
+    enterCode: "Մուտքագրեք կոդը",
+    enterCodeAria: "Մուտքագրեք պատկերի կոդը։ Կոդը լսելու համար սեղմեք բացատ (Space)։",
+    error: "Հաստատումը ձախողվեց։ Փորձեք ավելի ուշ։",
+    expired: "Հաստատման ժամկետը լրացել է։ Փորձեք կրկին։",
+    footer: 'Պաշտպանված է <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (պաշտոնական կայք, բացվում է նոր ներդիրում)">ALTCHA</a>-ի կողմից',
+    getAudioChallenge: "Նվագարկել կոդի ձայնը",
+    label: "Ես ռոբոտ չեմ",
+    loading: "Բեռնվում է...",
+    reload: "Ստանալ նոր կոդ",
+    verify: "Հաստատել",
+    verificationRequired: "Պահանջվում է հաստատում։",
+    verified: "Հաստատված է",
+    verifying: "Հաստատվում է...",
+    waitAlert: "Հաստատվում է... խնդրում ենք սպասել։",
+    cancel: "Չեղարկել",
+    close: "Փակել ստուգման պատուհանը",
+    audioError: "Չհաջողվեց նվագարկել ձայնը։ Ստացեք նոր կոդ՝ կրկին փորձելու համար։",
+    codeImageAlt: "Մուտքագրվող կոդի CAPTCHA պատկեր",
+    enterCodeFromImage: "Հաստատելու համար, որ ռոբոտ չեք, մուտքագրեք ստորև պատկերի կոդը։"
+  };
+  globalThis.$altcha.i18n.set("hy", i18n$j);
+  const i18n$i = {
+    ariaLinkLabel: "Altcha (ოფიციალური ვებსაიტი, იხსნება ახალ ჩანართში)",
+    enterCode: "შეიყვანეთ კოდი",
+    enterCodeAria: "შეიყვანეთ კოდი სურათიდან. კოდის მოსასმენად დააჭირეთ Space-ს.",
+    error: "ვერიფიკაცია ჩაიშალა. სცადეთ მოგვიანებით.",
+    expired: "ვერიფიკაციის ვადა გავიდა. სცადეთ ხელახლა.",
+    footer: 'დაცულია <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (ოფიციალური ვებსაიტი, იხსნება ახალ ჩანართში)">ALTCHA</a>-ით',
+    getAudioChallenge: "კოდის აუდიოს დაკვრა",
+    label: "მე არ ვარ რობოტი",
+    loading: "იტვირთება...",
+    reload: "ახალი კოდის მიღება",
+    verify: "დადასტურება",
+    verificationRequired: "საჭიროა ვერიფიკაცია!",
+    verified: "დადასტურებულია",
+    verifying: "დადასტურება მიმდინარეობს...",
+    waitAlert: "დადასტურება მიმდინარეობს... გთხოვთ, დაიცადეთ.",
+    cancel: "გაუქმება",
+    close: "ვერიფიკაციის ფანჯრის დახურვა",
+    audioError: "აუდიოს დაკვრა ვერ მოხერხდა. ხელახლა საცდელად მიიღეთ ახალი კოდი.",
+    codeImageAlt: "შესაყვანი კოდის CAPTCHA სურათი",
+    enterCodeFromImage: "იმის დასადასტურებლად, რომ რობოტი არ ხართ, შეიყვანეთ კოდი ქვემოთ მოცემული სურათიდან."
+  };
+  globalThis.$altcha.i18n.set("ka", i18n$i);
+  const i18n$h = {
     ariaLinkLabel: "Altcha (অফিসিয়াল ওয়েবসাইট, নতুন ট্যাবে খোলে)",
     enterCode: "কোড লিখুন",
     enterCodeAria: "চিত্র থেকে কোডটি লিখুন। কোডটি শুনতে স্পেস বাটন টিপুন।",
@@ -8930,8 +9052,8 @@
     codeImageAlt: "লিখতে হবে এমন কোডের CAPTCHA চিত্র",
     enterCodeFromImage: "আপনি রোবট নন তা নিশ্চিত করতে, নীচের চিত্র থেকে কোডটি লিখুন।"
   };
-  globalThis.$altcha.i18n.set("bn", i18n$g);
-  const i18n$f = {
+  globalThis.$altcha.i18n.set("bn", i18n$h);
+  const i18n$g = {
     ariaLinkLabel: "Altcha (אתר רשמי, נפתח בכרטיסייה חדשה)",
     enterCode: "הזן קוד",
     enterCodeAria: "הזן את הקוד מהתמונה. לחץ על רווח כדי לשמוע את הקוד.",
@@ -8953,8 +9075,8 @@
     codeImageAlt: "תמונת CAPTCHA של הקוד להזנה",
     enterCodeFromImage: "כדי לאשר שאינך רובוט, הזן את הקוד מהתמונה למטה."
   };
-  globalThis.$altcha.i18n.set("he", i18n$f);
-  const i18n$e = {
+  globalThis.$altcha.i18n.set("he", i18n$g);
+  const i18n$f = {
     ariaLinkLabel: "Altcha (आधिकारिक वेबसाइट, नए टैब में खुलती है)",
     enterCode: "कोड दर्ज करेंं",
     enterCodeAria: "छवि से कोड दर्ज करें। कोड सुनने के लिए स्पेस दबाएं।",
@@ -8976,8 +9098,8 @@
     codeImageAlt: "दर्ज किए जाने वाले कोड की CAPTCHA छवि",
     enterCodeFromImage: "यह पुष्टि करने के लिए कि आप रोबोट नहीं हैं, नीचे दी गई छवि से कोड दर्ज करें।"
   };
-  globalThis.$altcha.i18n.set("hi", i18n$e);
-  const i18n$d = {
+  globalThis.$altcha.i18n.set("hi", i18n$f);
+  const i18n$e = {
     ariaLinkLabel: "Altcha (situs web resmi, terbuka di tab baru)",
     enterCode: "Masukkan kode",
     enterCodeAria: "Masukkan kode dari gambar. Tekan Spasi untuk mendengarkan kode.",
@@ -8999,8 +9121,8 @@
     codeImageAlt: "Gambar CAPTCHA berisi kode yang harus dimasukkan",
     enterCodeFromImage: "Untuk memastikan Anda bukan robot, masukkan kode dari gambar di bawah ini."
   };
-  globalThis.$altcha.i18n.set("id", i18n$d);
-  const i18n$c = {
+  globalThis.$altcha.i18n.set("id", i18n$e);
+  const i18n$d = {
     ariaLinkLabel: "Altcha (公式ウェブサイト、新しいタブで開きます)",
     enterCode: "コードを入力",
     enterCodeAria: "画像のコードを入力してください。スペースキーを押すとコードを音声で再生します。",
@@ -9022,8 +9144,8 @@
     codeImageAlt: "入力するコードのCAPTCHA画像",
     enterCodeFromImage: "ロボットではないことを確認するため、下の画像のコードを入力してください。"
   };
-  globalThis.$altcha.i18n.set("ja", i18n$c);
-  const i18n$b = {
+  globalThis.$altcha.i18n.set("ja", i18n$d);
+  const i18n$c = {
     ariaLinkLabel: "Altcha (공식 웹사이트, 새 탭에서 열림)",
     enterCode: "코드 입력",
     enterCodeAria: "이미지의 코드를 입력하세요. 스페이스 바를 누르면 코드를 들을 수 있습니다.",
@@ -9045,8 +9167,8 @@
     codeImageAlt: "입력할 코드의 CAPTCHA 이미지",
     enterCodeFromImage: "로봇이 아님을 확인하려면 아래 이미지의 코드를 입력하세요."
   };
-  globalThis.$altcha.i18n.set("ko", i18n$b);
-  const i18n$a = {
+  globalThis.$altcha.i18n.set("ko", i18n$c);
+  const i18n$b = {
     ariaLinkLabel: "Altcha (ресми веб-сайт, жаңа қойындыда ашылады)",
     enterCode: "Кодты енгізіңіз",
     enterCodeAria: "Суреттегі кодты енгізіңіз. Кодты тыңдау үшін Бос орынды басыңыз.",
@@ -9068,8 +9190,8 @@
     codeImageAlt: "Енгізілетін кодтың CAPTCHA суреті",
     enterCodeFromImage: "Робот емес екеніңізді растау үшін төмендегі суреттегі кодты енгізіңіз."
   };
-  globalThis.$altcha.i18n.set("kk", i18n$a);
-  const i18n$9 = {
+  globalThis.$altcha.i18n.set("kk", i18n$b);
+  const i18n$a = {
     ariaLinkLabel: "Altcha (अधिकृत संकेतस्थळ, नवीन टॅबमध्ये उघडते)",
     enterCode: "कोड टाकाा",
     enterCodeAria: "प्रतिमेतील कोड टाका. कोड ऐकण्यासाठी स्पेस दाबा.",
@@ -9091,8 +9213,8 @@
     codeImageAlt: "टाकायच्या कोडची CAPTCHA प्रतिमा",
     enterCodeFromImage: "तुम्ही रोबोट नाही याची पुष्टी करण्यासाठी, कृपया खालील प्रतिमेतील कोड प्रविष्ट करा."
   };
-  globalThis.$altcha.i18n.set("mr", i18n$9);
-  const i18n$8 = {
+  globalThis.$altcha.i18n.set("mr", i18n$a);
+  const i18n$9 = {
     ariaLinkLabel: "Altcha (அதிகாரப்பூர்வ வலைத்தளம், புதிய தாவலில் திறக்கும்)",
     enterCode: "குறியீட்டை உள்ளிடவும்",
     enterCodeAria: "படத்தில் உள்ள குறியீட்டை உள்ளிடவும். குறியீட்டைக் கேட்க Space ஐ அழுத்தவும்.",
@@ -9114,8 +9236,8 @@
     codeImageAlt: "உள்ளிட வேண்டிய குறியீட்டின் CAPTCHA படம்",
     enterCodeFromImage: "நீங்கள் ரோபோ அல்ல என்பதை உறுதிப்படுத்த, கீழே உள்ள படத்திலிருந்து குறியீட்டை உள்ளிடவும்."
   };
-  globalThis.$altcha.i18n.set("ta", i18n$8);
-  const i18n$7 = {
+  globalThis.$altcha.i18n.set("ta", i18n$9);
+  const i18n$8 = {
     ariaLinkLabel: "Altcha (అధికారిక వెబ్‌సైట్, కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది)",
     enterCode: "కోడ్‌ని నమోదు చేయండి",
     enterCodeAria: "చిత్రంలో ఉన్న కోడ్‌ను నమోదు చేయండి. కోడ్ వినడానికి స్పేస్‌ను నొక్కండి.",
@@ -9137,8 +9259,8 @@
     codeImageAlt: "నమోదు చేయవలసిన కోడ్ యొక్క CAPTCHA చిత్రం",
     enterCodeFromImage: "మీరు రోబోట్ కాదని నిర్ధారించడానికి, దయచేసి క్రింది చిత్రంలో ఉన్న కోడ్‌ను నమోదు చేయండి."
   };
-  globalThis.$altcha.i18n.set("te", i18n$7);
-  const i18n$6 = {
+  globalThis.$altcha.i18n.set("te", i18n$8);
+  const i18n$7 = {
     ariaLinkLabel: "Altcha (เว็บไซต์ทางการ เปิดในแท็บใหม่)",
     enterCode: "ป้อนรหัส",
     enterCodeAria: "ป้อนรหัสจากรูปภาพ กด Space เพื่อฟังรหัส",
@@ -9160,8 +9282,8 @@
     codeImageAlt: "รูปภาพ CAPTCHA ของรหัสที่ต้องป้อน",
     enterCodeFromImage: "เพื่อยืนยันว่าคุณไม่ใช่บอท โปรดป้อนรหัสจากรูปภาพด้านล่าง"
   };
-  globalThis.$altcha.i18n.set("th", i18n$6);
-  const i18n$5 = {
+  globalThis.$altcha.i18n.set("th", i18n$7);
+  const i18n$6 = {
     ariaLinkLabel: "Altcha (سرکاری ویب سائٹ، نئے ٹیب میں کھلتی ہے)",
     enterCode: "کوڈ درج کریں",
     enterCodeAria: "تصویر سے کوڈ درج کریں۔ کوڈ سننے کے لیے اسپیس دبائیں۔",
@@ -9183,8 +9305,8 @@
     codeImageAlt: "درج کیے جانے والے کوڈ کی CAPTCHA تصویر",
     enterCodeFromImage: "یہ تصدیق کرنے کے لیے کہ آپ روبوٹ نہیں ہیں، براہ کرم نیچے دی گئی تصویر سے کوڈ درج کریں۔"
   };
-  globalThis.$altcha.i18n.set("ur", i18n$5);
-  const i18n$4 = {
+  globalThis.$altcha.i18n.set("ur", i18n$6);
+  const i18n$5 = {
     ariaLinkLabel: "Altcha (rasmiy veb-sayt, yangi varaqda ochiladi)",
     enterCode: "Kodni kiriting",
     enterCodeAria: "Rasmdagi kodni kiriting. Kodni eshitish uchun Boʻsh joy tugmasini bosing.",
@@ -9206,7 +9328,30 @@
     codeImageAlt: "Kiritiladigan kodning CAPTCHA rasmi",
     enterCodeFromImage: "Robot emasligingizni tasdiqlash uchun quyidagi rasmda koʻrsatilgan kodni kiriting."
   };
-  globalThis.$altcha.i18n.set("uz", i18n$4);
+  globalThis.$altcha.i18n.set("uz", i18n$5);
+  const i18n$4 = {
+    ariaLinkLabel: "Altcha (resmi web sahypa, täze goýmada açylýar)",
+    enterCode: "Kody giriziň",
+    enterCodeAria: "Suratdaky kody giriziň. Kody diňlemek üçin Space basyň.",
+    error: "Barlamak şowsuz boldy. Has soňrak synanyşyň.",
+    expired: "Barlamanyň möhleti gutardy. Gaýtadan synanyşyň.",
+    footer: 'Goralan <a href="https://altcha.org/" target="_blank" rel="noopener" aria-label="Altcha (resmi web sahypa, täze goýmada açylýar)">ALTCHA</a> tarapyndan',
+    getAudioChallenge: "Kody sesli diňle",
+    label: "Men robot däl",
+    loading: "Ýüklenýär...",
+    reload: "Täze kod al",
+    verify: "Barla",
+    verificationRequired: "Barlamak zerurdyr!",
+    verified: "Barlandy",
+    verifying: "Barlanýar...",
+    waitAlert: "Barlanýar... garaşyň.",
+    cancel: "Ýapmak",
+    close: "Barlag penjiresini ýap",
+    audioError: "Ses oýnadylyp bilmedi. Täzeden synanyşmak üçin täze kod alyň.",
+    codeImageAlt: "Girizilmeli kodyň CAPTCHA suraty",
+    enterCodeFromImage: "Robot däldigiňizi tassyklamak üçin aşakdaky suratdaky kody giriziň."
+  };
+  globalThis.$altcha.i18n.set("tk", i18n$4);
   const i18n$3 = {
     ariaLinkLabel: "Altcha (trang web chính thức, mở trong tab mới)",
     enterCode: "Nhập mã",

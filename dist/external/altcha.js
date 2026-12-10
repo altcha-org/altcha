@@ -6602,6 +6602,7 @@ function Widget($$anchor, $$props) {
   let elForm = /* @__PURE__ */ state(null);
   let elRoot = /* @__PURE__ */ state(void 0);
   let elSubmitter = /* @__PURE__ */ state(null);
+  let submitOnVerified = false;
   let error = /* @__PURE__ */ state(null);
   let errorMessage = /* @__PURE__ */ state(null);
   let expirationTimeout = /* @__PURE__ */ state(null);
@@ -7051,13 +7052,20 @@ function Widget($$anchor, $$props) {
       ev.preventDefault();
       ev.stopPropagation();
       set(elSubmitter, ev.submitter, true);
+      submitOnVerified = true;
       show();
       verify().then((result) => {
         if (result && !get(codeChallenge)) {
-          tick().then(() => {
-            requestSubmit(get(elSubmitter));
-          });
+          submitIfRequested();
         }
+      });
+    }
+  }
+  function submitIfRequested() {
+    if (submitOnVerified) {
+      submitOnVerified = false;
+      tick().then(() => {
+        requestSubmit(get(elSubmitter));
       });
     }
   }
@@ -7259,11 +7267,7 @@ function Widget($$anchor, $$props) {
       log("verified");
       setState(State.VERIFIED);
       dispatch("verified", { payload: get(payload) });
-      if (get(auto) === "onsubmit") {
-        tick().then(() => {
-          requestSubmit(get(elSubmitter));
-        });
-      }
+      submitIfRequested();
     } else {
       setError(new Error(result?.reason || "Verification failed."));
     }
@@ -7313,6 +7317,9 @@ function Widget($$anchor, $$props) {
     }
   }
   function setState(newState, err = null) {
+    if (newState === State.UNVERIFIED || newState === State.ERROR || newState === State.EXPIRED) {
+      submitOnVerified = false;
+    }
     set(currentState, newState, true);
     set(error, err, true);
     set(errorMessage, null);

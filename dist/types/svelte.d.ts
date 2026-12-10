@@ -7,6 +7,7 @@ interface AltchaWidgetSvelte extends WidgetAttributes, HTMLAttributes<HTMLElemen
         codeChallenge: CodeChallenge;
     }>) => void;
     onexpired?: (ev: CustomEvent<unknown>) => void;
+    onoutofmemory?: (ev: CustomEvent<undefined>) => void;
     onstatechange?: (e: CustomEvent<{
         payload?: string;
         state: State;

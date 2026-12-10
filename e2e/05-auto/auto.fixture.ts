@@ -1,8 +1,8 @@
-import { describe, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../dist/main/altcha.js';
 import { renderWidget, waitForSelector, waitForVerified } from '../helpers';
-import { Challenge } from '../../src/types';
+import { Challenge, State } from '../../src/types';
 
 const challenge: Challenge = {
 	parameters: {
@@ -98,5 +98,43 @@ describe('Auto Attribute', () => {
 		});
 		submitForm();
 		await waitForVerified();
+	});
+
+	/** Renders a widget with auto="onsubmit" and verifyUrl; counts submissions of the form once verified */
+	async function renderWithServerVerification() {
+		const el = await renderWidget({
+			config: {
+				auto: 'onsubmit',
+				challenge,
+				fetch: async () => Response.json({ verified: true, payload: 'x' }),
+				verifyUrl: '/verify'
+			},
+			form: true
+		});
+		const elForm = el.closest('form')!;
+		const counter = { submits: 0 };
+		elForm.addEventListener('submit', (ev) => {
+			if (ev.target === elForm && el.getState() === State.VERIFIED) {
+				counter.submits += 1;
+			}
+			ev.preventDefault();
+		});
+		return counter;
+	}
+
+	test('should re-submit the form once after server verification started by form submit', async () => {
+		const counter = await renderWithServerVerification();
+		await userEvent.click(await waitForSelector('button[data-test-button]'));
+		await waitForVerified();
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(counter.submits).toBe(1);
+	});
+
+	test('should not submit the form after server verification started by a checkbox click', async () => {
+		const counter = await renderWithServerVerification();
+		await userEvent.click(await waitForSelector('.altcha-checkbox'));
+		await waitForVerified();
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(counter.submits).toBe(0);
 	});
 });

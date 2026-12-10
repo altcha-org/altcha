@@ -115,6 +115,41 @@ describe('Code Challenge', () => {
 		await vi.waitFor(() => expect(formSubmitted).toBe(true), { timeout: 10_000 });
 	});
 
+	test('should not submit the form after code challenge started by a checkbox click when auto=onsubmit', async () => {
+		await renderWidget({
+			form: true,
+			config: {
+				auto: 'onsubmit',
+				challenge,
+				verifyFunction: (_payload, _code) => {
+					return Promise.resolve({
+						payload: '',
+						signature: '',
+						verified: true,
+						algorithm: '',
+						verificationData: ''
+					});
+				}
+			}
+		});
+		const elForm = document.querySelector<HTMLFormElement>('form[data-test-form]');
+		let formSubmitted = false;
+		elForm?.addEventListener('submit', (ev) => {
+			// the code-challenge form's own submit event bubbles through the outer form
+			if (ev.target === elForm) {
+				formSubmitted = true;
+				ev.preventDefault();
+			}
+		});
+		await userEvent.click(await waitForSelector('.altcha-checkbox'));
+		const elInput = await waitForSelector<HTMLInputElement>('.altcha-code-challenge input');
+		await userEvent.fill(elInput, 'abcdef');
+		await userEvent.click(await waitForSelector('.altcha-code-challenge button[type="submit"]'));
+		await waitForSelector('.altcha-checkbox-wrap label', { text: 'Verified' });
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		expect(formSubmitted).toBe(false);
+	});
+
 	function mockHisFetch(codeChallengeHis: boolean, options: { failFirstVerify?: boolean } = {}) {
 		const calls: { challengeHis: HisData[]; verifyBodies: { his?: HisData }[] } = {
 			challengeHis: [],

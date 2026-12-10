@@ -124,13 +124,13 @@ ALTCHA is optimized for performance:
 
 | Distribution                 | Size (GZIPped) |
 | ---------------------------- | -------------- |
-| ALTCHA                       | 34 kB          |
-| ALTCHA with all translations | 52 kB          |
+| ALTCHA                       | 37 kB          |
+| ALTCHA with all translations | 56 kB          |
 | Cloudflare Turnstile         | 85+ kB         |
 | hCaptcha                     | 250+ kB        |
 | reCAPTCHA                    | 300+ kB        |
 
-When GZIPped, it totals about 34 kB, making ALTCHA’s widget about ~90% smaller than reCAPTCHA.
+When GZIPped, it totals about 37 kB, making ALTCHA’s widget about ~90% smaller than reCAPTCHA.
 
 ## Content Security Policy (CSP)
 

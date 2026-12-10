@@ -1,9 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import tailwindcss from '@tailwindcss/vite';
 import terser from '@rollup/plugin-terser';
-import cssnano from 'cssnano';
-import postcss from 'postcss';
 import { basename } from 'node:path';
 import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 
@@ -11,7 +8,6 @@ import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 export default defineConfig({
 	publicDir: false,
 	plugins: [
-		tailwindcss(),
 		svelte({
 			compilerOptions: {
 				customElement: true
@@ -38,26 +34,7 @@ export default defineConfig({
 					assetFileNames: '[name].[ext]',
 					entryFileNames: '[name].min.js',
 					format: 'esm',
-					plugins: [
-						terser(),
-						{
-							name: 'minify-raw-css',
-							async generateBundle(options, bundle) {
-								for (const fileName in bundle) {
-									const file = bundle[fileName];
-									if (file.type === 'asset' && fileName.endsWith('.css')) {
-										const result = await postcss([cssnano]).process(file.source, {
-											from: fileName
-										});
-										file.source = result.css;
-									}
-									if (file.type === 'chunk' && file.facadeModuleId?.endsWith('.css')) {
-										delete bundle[fileName];
-									}
-								}
-							}
-						}
-					]
+					plugins: [terser()]
 				},
 				{
 					assetFileNames: '[name].[ext]',

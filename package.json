@@ -94,7 +94,7 @@
 		"dev": "vite -c vite.config.playground.ts",
 		"build": "npm run build:main && npm run build:external && npm run build:i18n && npm run build:plugins && npm run build:themes && npm run build:types && npm run build:lib",
 		"build:main": "rimraf dist/main && vite build && vite build --config vite.config.i18n-bundle.ts",
-		"build:external": "rimraf dist/external && vite build --config vite.config.external.ts",
+		"build:external": "rimraf dist/external && vite build --config vite.config.external.ts && vite build --config vite.config.external-css.ts",
 		"build:i18n": "rimraf dist/i18n && find src/i18n -type f -name '*.ts' | xargs -I {} vite build -c vite.config.i18n.ts -- {}",
 		"build:lib": "rimraf dist/lib && vite build -c vite.config.lib.ts && npm run build:lib:types",
 		"build:lib:types": "dts-bundle-generator --project tsconfig.lib.json -o dist/lib/index.d.ts src/entry-lib.ts",

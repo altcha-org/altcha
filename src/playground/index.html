@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<link rel="icon" type="image/svg+xml" href="https://altcha.org/favicon.svg" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta
+			name="description"
+			content="Interactive playground for the ALTCHA proof-of-work widget."
+		/>
 		<title>ALTCHA Playground</title>
+		<script>
+			try {
+				var t = JSON.parse(localStorage.getItem('theme') || '"system"');
+				if (t !== 'system') document.documentElement.dataset.theme = t;
+			} catch (e) {}
+		</script>
 	</head>
 	<body>
 		<div id="app"></div>

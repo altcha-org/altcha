@@ -5,19 +5,11 @@
 		disabled?: boolean;
 		onChange?: (value: Record<string, any>) => void;
 		options: Record<string, Option>;
-		readonly?: boolean;
 		title?: string;
 		value: Record<string, any>;
 	}
 
-	let {
-		disabled,
-		onChange,
-		options,
-		readonly = false,
-		title,
-		value = $bindable()
-	}: Props = $props();
+	let { disabled, onChange, options, title, value = $bindable() }: Props = $props();
 
 	const optionsEntries = $derived(Object.entries(options));
 
@@ -27,59 +19,68 @@
 	}
 </script>
 
-<div class="bg-base-200 flex flex-col gap-3 rounded-md p-3">
+<div class="flex flex-col gap-3">
 	{#if title}
-		<div class="border-base-300 border-b pb-1 font-medium">
-			{title}
-		</div>
+		<h3 class="text-muted text-xs font-semibold tracking-wide uppercase">{title}</h3>
 	{/if}
 
-	<div class="grid grid-cols-1 gap-3 text-sm lg:grid-cols-2">
-		{#each optionsEntries as [key, option]}
-			{@const optionDisabled = !!disabled || option.isDisabled?.(value)}
-			<div class="flex flex-col gap-1">
-				<div>{option.label || key}:</div>
-				<div class="flex grow items-center">
-					{#if option.type === 'number'}
-						<input
-							type="number"
-							class="input input-sm"
-							bind:value={value[key]}
-							disabled={optionDisabled}
-							{readonly}
-							onchange={() => onOptionChange(option)}
-						/>
-					{:else if option.type === 'string' && option.options}
-						<select
-							class="select select-sm"
-							bind:value={value[key]}
-							disabled={optionDisabled}
-							onchange={() => onOptionChange(option)}
-						>
-							{#each option.options as opt}
-								<option value={opt} selected={opt === option.default}>{opt}</option>
-							{/each}
-						</select>
-					{:else if option.type === 'string'}
-						<input
-							type="text"
-							class="input input-sm"
-							bind:value={value[key]}
-							disabled={optionDisabled}
-							{readonly}
-							onchange={() => onOptionChange(option)}
-						/>
-					{:else if option.type === 'boolean'}
+	<div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+		{#each optionsEntries as [key, option] (key)}
+			{@const optionDisabled = !!disabled || !!option.isDisabled?.(value)}
+			<div class="flex flex-col gap-1.5" class:opacity-50={optionDisabled}>
+				{#if option.type === 'boolean'}
+					<label
+						class="border-line flex h-9 items-center justify-between gap-3 rounded-lg border px-3"
+						class:cursor-pointer={!optionDisabled}
+					>
+						<span class="truncate font-mono text-xs">{option.label || key}</span>
 						<input
 							type="checkbox"
-							class="toggle toggle-sm bg-base-100"
+							role="switch"
+							class="ui-switch"
 							bind:checked={value[key]}
 							disabled={optionDisabled}
-							{readonly}
 							onchange={() => onOptionChange(option)}
 						/>
-					{/if}
-				</div>
+					</label>
+				{:else}
+					<label class="flex flex-col gap-1.5">
+						<span class="font-mono text-xs">{option.label || key}</span>
+						{#if option.type === 'number'}
+							<input
+								type="number"
+								class="ui-input"
+								bind:value={value[key]}
+								disabled={optionDisabled}
+								placeholder={option.placeholder}
+								onchange={() => onOptionChange(option)}
+							/>
+						{:else if option.type === 'string' && option.options}
+							<select
+								class="ui-select"
+								bind:value={value[key]}
+								disabled={optionDisabled}
+								onchange={() => onOptionChange(option)}
+							>
+								{#each option.options as opt (opt)}
+									<option value={opt}>{opt}</option>
+								{/each}
+							</select>
+						{:else if option.type === 'string'}
+							<input
+								type="text"
+								class="ui-input"
+								bind:value={value[key]}
+								disabled={optionDisabled}
+								placeholder={option.placeholder}
+								onchange={() => onOptionChange(option)}
+							/>
+						{/if}
+					</label>
+				{/if}
+				{#if option.description}
+					<p class="text-muted text-xs">{option.description}</p>
+				{/if}
 			</div>
 		{/each}
 	</div>

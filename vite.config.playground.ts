@@ -1,14 +1,11 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { plugin as mdPlugin } from 'vite-plugin-markdown';
-import { Mode } from 'vite-plugin-markdown';
 import { fileURLToPath } from 'node:url';
 
 // https://vite.dev/config/
 export default defineConfig({
 	plugins: [
-		mdPlugin({ mode: [Mode.HTML] }),
 		tailwindcss(),
 		svelte({
 			compilerOptions: {

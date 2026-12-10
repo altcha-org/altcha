@@ -113,7 +113,6 @@
 	"devDependencies": {
 		"@rollup/plugin-terser": "^1.0.2",
 		"@sveltejs/vite-plugin-svelte": "^6.2.4",
-		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.3",
 		"@tsconfig/svelte": "^5.0.8",
 		"@types/node": "^24.13.4",
@@ -122,7 +121,6 @@
 		"@vitest/browser-playwright": "^5.0.5",
 		"axe-core": "^4.14.1",
 		"cssnano": "^7.1.9",
-		"daisyui": "^5.7.36",
 		"dts-bundle-generator": "^9.5.1",
 		"glob": "^14.0.5",
 		"husky": "^9.1.7",

@@ -1,8 +1,10 @@
 import { writable } from 'svelte/store';
-import type { WidgetOptions } from './types';
+import type { LogEntry, WidgetEvent, WidgetOptions } from './types';
 
-export const logs = writable<any[][]>([]);
+export const logs = writable<LogEntry[]>([]);
+export const events = writable<WidgetEvent[]>([]);
 export const logsOpen = persistentWritable<boolean>('logsOpen', true);
+export const theme = persistentWritable<'system' | 'light' | 'dark'>('theme', 'system');
 export const widgetOptions = persistentWritable<WidgetOptions>(
 	'widgetOptions',
 	getDefaultWidgetOptions()
@@ -15,13 +17,22 @@ export function getDefaultWidgetOptions(): WidgetOptions {
 		debug: true,
 		display: 'standard',
 		codeChallengeDisplay: 'standard',
+		codeChallengeButtonsPlacement: 'end',
+		barPlacement: 'bottom',
+		floatingPlacement: 'auto',
 		language: 'en',
+		minDuration: 500,
 		mockError: false,
+		test: false,
+		hideFooter: false,
+		hideLogo: false,
 		theme: 'default',
 		type: 'checkbox',
 		algorithm: 'PBKDF2/SHA-256',
 		cost: 5_000,
 		counter: 5_000,
+		keyPrefix: '00',
+		expireSeconds: 0,
 		memoryCost: undefined,
 		workers: Math.min(8, navigator.hardwareConcurrency || 4),
 		mockChallenge: true,
@@ -33,11 +44,22 @@ export function getDefaultWidgetOptions(): WidgetOptions {
 	};
 }
 
-function persistentWritable<T>(name: string, value?: T) {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function persistentWritable<T>(name: string, value: T) {
 	const w = writable<T>(
 		(() => {
 			try {
-				return JSON.parse(localStorage.getItem(name) || 'undefined');
+				const item = localStorage.getItem(name);
+				if (item !== null) {
+					const stored = JSON.parse(item);
+					// Merge so keys added after the value was saved get their defaults.
+					return isPlainObject(value) && isPlainObject(stored)
+						? ({ ...value, ...stored } as T)
+						: (stored as T);
+				}
 			} catch {}
 			return value;
 		})()

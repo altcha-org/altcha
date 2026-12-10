@@ -1,145 +1,181 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import TestCmp from './Test.svelte';
+	import { onDestroy } from 'svelte';
 	import { benchmarks } from '../benchmarks';
+	import { formatMs } from '../helpers';
+	import { runTest } from '../runner';
 	import { tests } from '../tests';
-	import type { Test } from '../types';
+	import Badge, { type BadgeTone } from './ui/Badge.svelte';
+	import Card from './ui/Card.svelte';
+	import Icon from './ui/Icon.svelte';
 
+	type Status = 'pending' | 'running' | 'done' | 'error' | 'aborted';
+
+	const COOLDOWN_MS = 3_000;
 	const workerConcurrency = Math.min(8, navigator.hardwareConcurrency);
 
-	interface Props {}
+	const STATUS_TONES: Record<Status, BadgeTone> = {
+		pending: 'neutral',
+		running: 'accent',
+		done: 'success',
+		error: 'danger',
+		aborted: 'warning'
+	};
 
-	let {}: Props = $props();
-
-	let controller = $state<AbortController>();
-	let el = $state<HTMLElement>();
-	let elBench = $state<TestCmp[]>([]);
-	let elResults = $state<HTMLElement>();
-	let suiteBenchmarks = $state<
-		{
-			test: Test;
-			name: string;
-			settings: any;
-		}[]
-	>([]);
+	let rows = $state(createRows());
 	let running = $state(false);
-	let percent = $state(0);
-	let output = $state('');
+	let controller = $state<AbortController>();
+	let startedAt = $state<number | null>(null);
+	let totalTime = $state<number | null>(null);
+
+	const finished = $derived(
+		rows.filter((row) => row.status === 'done' || row.status === 'error').length
+	);
+	const percent = $derived((finished / rows.length) * 100);
+
+	function createRows() {
+		return benchmarks.map((b) => ({
+			...b,
+			status: 'pending' as Status,
+			time: null as number | null
+		}));
+	}
 
 	async function run() {
-		controller = new AbortController();
+		const ctrl = new AbortController();
+		controller = ctrl;
 		running = true;
-		suiteBenchmarks = [];
-		output = `User Agent: ${navigator.userAgent}\r\nHardware Concurrency: ${navigator.hardwareConcurrency}\r\nWorkers: ${workerConcurrency}\r\n\r\n`;
-		percent = 0;
+		rows = createRows();
+		totalTime = null;
 		const start = performance.now();
+		startedAt = start;
 		try {
-			for (let i = 0; i < benchmarks.length; i++) {
-				if (controller?.signal.aborted) {
-					output = output + `[Aborted]\r\n`;
+			for (let i = 0; i < rows.length; i++) {
+				const row = rows[i];
+				if (ctrl.signal.aborted) {
+					for (const rest of rows.slice(i)) {
+						rest.status = 'aborted';
+					}
 					break;
 				}
-				const { benchmarkId, name, settings } = benchmarks[i];
-				const test = tests.find(({ id }) => id === benchmarkId);
-				if (test) {
-					suiteBenchmarks = [
-						...suiteBenchmarks,
-						{
-							test,
-							name,
-							settings
-						}
-					];
-					await tick();
-					elBench[i]?.scrollIntoView();
-					await new Promise((resolve) => setTimeout(resolve, 3_000));
-					const result = await elBench[i]?.run(controller);
-					percent = (suiteBenchmarks.length / benchmarks.length) * 100;
-					output = output + `${i + 1}. ${name} ` + `[${result?.solution?.time || '-'} ms]\r\n`;
+				row.status = 'running';
+				await new Promise((resolve) => setTimeout(resolve, COOLDOWN_MS));
+				if (ctrl.signal.aborted) {
+					i--;
+					continue;
 				}
+				const test = tests.find((t) => t.id === row.benchmarkId);
+				if (!test) {
+					row.status = 'error';
+					continue;
+				}
+				const r = await runTest(test, { ...row.settings }, ctrl);
+				row.time = r.result?.solution?.time ?? null;
+				row.status = r.error ? 'error' : ctrl.signal.aborted ? 'aborted' : 'done';
 			}
 		} finally {
 			running = false;
-			output = output + `\r\nBenchmark Time: ${Math.floor(performance.now() - start)} ms`;
-			elResults?.scrollIntoView();
+			totalTime = performance.now() - start;
 		}
 	}
+
+	function copyResults() {
+		let output = `User Agent: ${navigator.userAgent}\r\nHardware Concurrency: ${navigator.hardwareConcurrency}\r\nWorkers: ${workerConcurrency}\r\n\r\n`;
+		rows.forEach((row, i) => {
+			if (row.status === 'done' || row.status === 'error') {
+				output += `${i + 1}. ${row.name} [${row.time ?? '-'} ms]\r\n`;
+			}
+		});
+		output += `\r\nBenchmark Time: ${Math.floor(totalTime ?? 0)} ms`;
+		navigator.clipboard.writeText(output);
+	}
+
+	onDestroy(() => {
+		controller?.abort();
+	});
 </script>
 
-<div bind:this={el} class="flex flex-col gap-3">
-	<div
-		class="bg-base-300 border-base-content/10 sticky top-0 z-50 flex flex-col gap-3 rounded-lg border p-3 shadow-md"
-	>
+<Card
+	title="Benchmark suite"
+	description="Runs {benchmarks.length} pre-configured challenges sequentially with a 3 s cool-down between runs."
+>
+	{#snippet actions()}
+		<button type="button" class="ui-btn ui-btn-primary ui-btn-sm" disabled={running} onclick={run}>
+			{#if running}
+				<span class="ui-spinner size-3.5"></span>
+			{:else}
+				<Icon name="play" class="size-3.5" />
+			{/if}
+			Run
+		</button>
+		{#if running}
+			<button
+				type="button"
+				class="ui-btn ui-btn-ghost ui-btn-sm"
+				onclick={() => controller?.abort()}
+			>
+				<Icon name="square" class="size-3.5" />
+				Abort
+			</button>
+		{/if}
+		<button
+			type="button"
+			class="ui-btn ui-btn-ghost ui-btn-sm"
+			disabled={running || startedAt === null}
+			onclick={copyResults}
+		>
+			<Icon name="copy" class="size-3.5" />
+			Copy results
+		</button>
+	{/snippet}
+
+	<div class="flex flex-col gap-4">
 		<div class="flex items-center gap-3">
-			<div class="grow">
-				<button
-					type="button"
-					class="btn btn-primary btn-sm"
-					disabled={running}
-					onclick={() => run()}
-				>
-					{#if running}
-						<span class="loading loading-spinner loading-xs"></span>
-					{:else}
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							viewBox="0 0 24 24"
-							fill="currentColor"
-							class="size-4"
-							><path
-								d="M19.376 12.4161L8.77735 19.4818C8.54759 19.635 8.23715 19.5729 8.08397 19.3432C8.02922 19.261 8 19.1645 8 19.0658V4.93433C8 4.65818 8.22386 4.43433 8.5 4.43433C8.59871 4.43433 8.69522 4.46355 8.77735 4.5183L19.376 11.584C19.6057 11.7372 19.6678 12.0477 19.5146 12.2774C19.478 12.3323 19.4309 12.3795 19.376 12.4161Z"
-							></path></svg
-						>
-					{/if}
-					<span>Run</span>
-				</button>
-
-				{#if running}
-					<button type="button" class="btn btn-sm btn-ghost" onclick={() => controller?.abort()}
-						>Abort</button
-					>
-				{/if}
-			</div>
-
-			<div class="text-xs">
-				<span>{suiteBenchmarks.length} / {benchmarks.length}</span>
+			<span class="text-muted shrink-0 font-mono text-xs tabular-nums"
+				>{finished}/{rows.length}</span
+			>
+			<div class="bg-subtle h-1.5 grow overflow-hidden rounded-full">
+				<div
+					class="h-full rounded-full transition-[width] {percent === 100
+						? 'bg-success'
+						: 'bg-accent'}"
+					style:width="{percent}%"
+				></div>
 			</div>
 		</div>
 
-		<div>
-			<progress
-				class="progress w-full"
-				class:progress-success={percent === 100}
-				value={percent}
-				max="100"
-			></progress>
+		<div class="border-line overflow-x-auto rounded-lg border">
+			<table class="w-full text-sm">
+				<thead>
+					<tr class="bg-subtle text-muted text-left text-xs">
+						<th class="w-10 px-3 py-2 font-medium">#</th>
+						<th class="px-3 py-2 font-medium">Benchmark</th>
+						<th class="px-3 py-2 font-medium">Status</th>
+						<th class="px-3 py-2 text-right font-medium">Time</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each rows as row, i (i)}
+						<tr class="border-line border-t">
+							<td class="text-muted px-3 py-2 tabular-nums">{i + 1}</td>
+							<td class="px-3 py-2">{row.name}</td>
+							<td class="px-3 py-2">
+								<Badge tone={STATUS_TONES[row.status]} dot pulse={row.status === 'running'}
+									>{row.status}</Badge
+								>
+							</td>
+							<td class="px-3 py-2 text-right font-mono whitespace-nowrap tabular-nums">
+								{row.time !== null ? formatMs(row.time) : '—'}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 		</div>
+
+		{#if totalTime !== null}
+			<div class="text-muted text-right text-sm">
+				Total: <span class="text-fg font-mono tabular-nums">{formatMs(totalTime)}</span>
+			</div>
+		{/if}
 	</div>
-
-	{#each suiteBenchmarks as { test, name, settings }, i}
-		<TestCmp bind:this={elBench[i]} {test} {settings} {name} editable={false} runnable={false} />
-	{/each}
-
-	{#if output.length}
-		<div bind:this={elResults} class="bg-base-300 flex flex-col gap-3 rounded-lg p-3 text-xs">
-			<div class="font-medium">Bechmark Results</div>
-
-			<div class="overflow-auto whitespace-pre-line">{output}</div>
-
-			<div class="border-base-300 border-t">
-				<button
-					type="button"
-					class="btn btn-xs btn-outline"
-					disabled={running}
-					onclick={() => {
-						navigator.clipboard.writeText(elResults?.textContent || '');
-					}}>Copy</button
-				>
-			</div>
-		</div>
-	{:else}
-		<div class="text-center text-xs italic opacity-70">
-			<p>The benchmark runs several pre-configured tests. Press Run to start.</p>
-		</div>
-	{/if}
-</div>
+</Card>

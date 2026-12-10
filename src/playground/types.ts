@@ -7,6 +7,7 @@ export type WidgetOptions = Omit<CreateChallengeOptions, 'deriveKey'> &
 		mockCodeChallenge: boolean;
 		mockChallenge: boolean;
 		mockError: boolean;
+		expireSeconds: number;
 		theme: string;
 		randomEffort: boolean;
 		hmacKeySignatureSecret: string;
@@ -15,9 +16,11 @@ export type WidgetOptions = Omit<CreateChallengeOptions, 'deriveKey'> &
 
 export interface Option {
 	default?: any;
+	description?: string;
 	isDisabled?: (settings: any) => boolean;
 	label: string;
 	options?: string[];
+	placeholder?: string;
 	type: string;
 	onChange?: (settings: any) => void;
 }
@@ -49,4 +52,19 @@ export interface Benchmark {
 	benchmarkId: string;
 	name: string;
 	settings: any;
+}
+
+export type LogLevel = 'info' | 'warn' | 'error';
+
+export interface LogEntry {
+	time: string;
+	level: LogLevel;
+	message: string;
+	data?: unknown;
+}
+
+export interface WidgetEvent {
+	time: string;
+	name: string;
+	detail?: unknown;
 }

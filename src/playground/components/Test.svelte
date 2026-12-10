@@ -1,32 +1,30 @@
 <script lang="ts">
-	import { log } from '../helpers';
-	import type { Test, TestResult, TestTeardownResult } from '../types';
+	import { onDestroy } from 'svelte';
+	import { formatMs } from '../helpers';
+	import { runTest, type TestRun } from '../runner';
+	import type { Test } from '../types';
 	import Options from './Options.svelte';
+	import Card from './ui/Card.svelte';
+	import CodeBlock from './ui/CodeBlock.svelte';
+	import Icon from './ui/Icon.svelte';
+	import Stat from './ui/Stat.svelte';
 
 	interface Props {
 		test: Test;
-		editable?: boolean;
-		name?: string;
-		runnable?: boolean;
-		settings?: Record<string, any>;
 	}
 
-	let {
-		test,
-		editable = true,
-		name,
-		runnable = true,
-		settings = $bindable(getDefaultSettings(test.options))
-	}: Props = $props();
+	let { test }: Props = $props();
 
+	// Settings are seeded once from the test definition and edited locally.
+	// svelte-ignore state_referenced_locally
+	let settings = $state(getDefaultSettings(test.options));
 	let controller = $state<AbortController>();
-	let el = $state<HTMLElement>();
-	let error = $state('');
-	let timeElapsed = $state(0);
+	let elapsed = $state(0);
 	let running = $state(false);
-	let result = $state<TestResult | null>(null);
-	let elapsedInterval = $state<ReturnType<typeof setInterval>>();
-	let teardownResult = $state<TestTeardownResult | null | undefined>(null);
+	let testRun = $state<TestRun | null>(null);
+
+	const solution = $derived(testRun?.result?.solution ?? null);
+	const verification = $derived(testRun?.teardownResult?.verification ?? null);
 
 	function getDefaultSettings(options: Test['options']) {
 		return Object.entries(options).reduce(
@@ -38,149 +36,105 @@
 		);
 	}
 
-	function reset() {
-		error = '';
-		timeElapsed = 0;
-		running = false;
-		result = null;
-		teardownResult = null;
-	}
-
-	export function scrollIntoView() {
-		return el?.scrollIntoView({
-			behavior: 'smooth'
-		});
-	}
-
-	export async function run(ctrl?: AbortController) {
-		reset();
-		controller = ctrl || new AbortController();
+	async function run() {
+		controller = new AbortController();
 		running = true;
-		log(
-			`Running "${test.name}" (${Object.entries(settings)
-				.map(([k, v]) => `${k}: ${v}`)
-				.join(', ')})...`
-		);
+		elapsed = 0;
+		testRun = null;
 		try {
-			const ctx = (await test.setup?.(settings)) || {};
-			const start = performance.now();
-			elapsedInterval = setInterval(() => {
-				timeElapsed = performance.now() - start;
-			}, 50);
-			result = await test.fn(ctx, settings, controller);
-			timeElapsed = performance.now() - start;
-			clearInterval(elapsedInterval);
-			elapsedInterval = undefined;
-			teardownResult = await test.teardown?.(ctx, result, settings);
-		} catch (err: any) {
-			error = String(err);
-			console.error(err);
-			log(`[ERROR] ${err}`);
+			testRun = await runTest(test, settings, controller, (ms) => (elapsed = ms));
 		} finally {
 			running = false;
-			if (settings.workers && result?.solution?.time) {
-				log(
-					`Executed in ${Math.floor(timeElapsed)} ms; worker start overhead ${Math.floor(timeElapsed - result.solution.time)} ms`
-				);
-			} else {
-				log(`Executed in ${Math.floor(timeElapsed)} ms`);
-			}
-			if (elapsedInterval) {
-				clearInterval(elapsedInterval);
-				elapsedInterval = undefined;
-			}
 		}
-		return result;
 	}
+
+	onDestroy(() => {
+		if (running) {
+			controller?.abort();
+		}
+	});
 </script>
 
-<div bind:this={el} class="border-base-content/15 flex grow flex-col gap-3 rounded-2xl border p-3">
-	<Options
-		options={test.options}
-		readonly={!editable}
-		title={name || test.name}
-		bind:value={settings}
-	/>
+<Card title={test.name} description={test.description}>
+	<div class="flex flex-col gap-4">
+		<Options options={test.options} bind:value={settings} />
 
-	<div class="bg-base-200 flex flex-col gap-3 rounded-lg p-3">
-		<div class="flex items-center">
-			<div class="grow">
-				<button
-					type="button"
-					class="btn btn-primary btn-sm gap-3"
-					onclick={() => run()}
-					disabled={running || !runnable}
-				>
-					{#if running}
-						<span class="loading loading-spinner loading-xs"></span>
-					{:else}
-						<svg
-							xmlns="http://www.w3.org/2000/svg"
-							viewBox="0 0 24 24"
-							fill="currentColor"
-							class="size-4"
-							><path
-								d="M19.376 12.4161L8.77735 19.4818C8.54759 19.635 8.23715 19.5729 8.08397 19.3432C8.02922 19.261 8 19.1645 8 19.0658V4.93433C8 4.65818 8.22386 4.43433 8.5 4.43433C8.59871 4.43433 8.69522 4.46355 8.77735 4.5183L19.376 11.584C19.6057 11.7372 19.6678 12.0477 19.5146 12.2774C19.478 12.3323 19.4309 12.3795 19.376 12.4161Z"
-							></path></svg
-						>
-					{/if}
-					<span>Run</span>
-				</button>
-
+		<div class="border-line flex items-center gap-2 border-t pt-4">
+			<button type="button" class="ui-btn ui-btn-primary" disabled={running} onclick={run}>
 				{#if running}
-					<button type="button" class="btn btn-ghost btn-sm" onclick={() => controller?.abort()}>
-						Abort
-					</button>
+					<span class="ui-spinner"></span>
+				{:else}
+					<Icon name="play" />
 				{/if}
-			</div>
-
-			<div class="font-mono text-xs">
-				{Math.floor(timeElapsed)} ms
-			</div>
+				Run
+			</button>
+			{#if running}
+				<button type="button" class="ui-btn ui-btn-ghost" onclick={() => controller?.abort()}>
+					<Icon name="square" />
+					Abort
+				</button>
+			{/if}
+			<div class="grow"></div>
+			<span class="font-mono text-2xl tabular-nums">{formatMs(elapsed)}</span>
 		</div>
-	</div>
 
-	{#if error}
-		<div class="bg-error/20 relative flex flex-col gap-3 rounded-lg p-3">
-			<div class="text-xs">{error}</div>
-		</div>
-	{/if}
-
-	<div class="bg-base-200 relative flex flex-col gap-3 rounded-lg p-3">
-		<div class="overflow-auto text-xs">
-			{#if result === null}
-				<div class="italic opacity-60">
-					{#if running}
-						Running...
-					{:else}
-						Press Run...
-					{/if}
+		{#if testRun}
+			{#if testRun.error}
+				<div class="border-danger/30 bg-danger/8 text-danger rounded-lg border p-3 text-xs">
+					{testRun.error}
+				</div>
+			{:else if solution === null}
+				<div class="border-warning/30 bg-warning/8 text-warning rounded-lg border p-3 text-xs">
+					No solution found (aborted or timed out).
 				</div>
 			{:else}
-				<pre>{JSON.stringify(result, null, 2)}</pre>
+				{@const time = solution.time ?? 0}
+				<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+					<Stat label="Solve time" value={formatMs(time)} />
+					<Stat
+						label="Wall time"
+						value={formatMs(testRun.elapsed)}
+						hint="overhead {formatMs(testRun.elapsed - time)}"
+					/>
+					<Stat label="Counter" value={solution.counter.toLocaleString()} />
+					{#if time > 0}
+						<Stat
+							label="Derivations/s"
+							value={Math.round((solution.counter + 1) / (time / 1000)).toLocaleString()}
+						/>
+					{/if}
+					<Stat label="Workers" value={String(settings.workerConcurrency)} />
+					{#if verification}
+						<Stat
+							label="Verification"
+							value={verification.verified ? 'Verified' : 'Failed'}
+							tone={verification.verified ? 'success' : 'danger'}
+							hint={`took ${formatMs(verification.time)}`}
+						/>
+					{/if}
+				</div>
 			{/if}
-		</div>
 
-		{#if result && result.solution === null}
-			<div class="absolute top-2 right-2 text-xs">❌ Unable to find solution</div>
-		{:else if result?.solution?.counter !== undefined}
-			<div class="absolute top-2 right-2 text-xs">✅ Solution found</div>
+			{#if testRun.result}
+				<details>
+					<summary class="text-muted hover:text-fg cursor-pointer text-xs font-medium">
+						Raw result
+					</summary>
+					<CodeBlock
+						class="mt-2"
+						label="JSON"
+						code={JSON.stringify(
+							{ result: testRun.result, verification: testRun.teardownResult?.verification },
+							null,
+							2
+						)}
+					/>
+				</details>
+			{/if}
+		{:else if !running}
+			<p class="text-muted text-sm">
+				Run creates a challenge, solves it with Web Workers and verifies it.
+			</p>
 		{/if}
 	</div>
-
-	{#if teardownResult}
-		<div class="bg-base-200 relative flex flex-col gap-3 rounded-lg p-3">
-			<div class="overflow-auto text-xs">
-				{#if teardownResult}
-					<pre>{JSON.stringify(teardownResult, null, 2)}</pre>
-				{/if}
-			</div>
-
-			{#if !teardownResult?.verification?.verified}
-				<div class="absolute top-2 right-2 text-xs">❌ Unable to verify</div>
-			{:else}
-				<div class="absolute top-2 right-2 text-xs">✅ Verified</div>
-			{/if}
-		</div>
-	{/if}
-</div>
+</Card>

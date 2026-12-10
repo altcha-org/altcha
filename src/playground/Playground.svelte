@@ -5,109 +5,175 @@
 	import WidgetView from './views/Widget.svelte';
 	import AboutView from './views/About.svelte';
 	import PluginsView from './views/Plugins.svelte';
-	import Logs from './components/Logs.svelte';
+	import Console from './components/Console.svelte';
+	import Badge from './components/ui/Badge.svelte';
+	import Icon, { type IconName } from './components/ui/Icon.svelte';
+	import { ALGOS, getWorkerClass } from './algorithms';
 	import { hookConsoleLog, log } from './helpers';
+	import { theme } from './stores';
 	import { injectCss } from '../helpers';
 	import css from '../widget.scss?inline';
 	import './playground.css';
 	import '../i18n/en';
 	import '../plugins/obfuscation.plugin';
 	import '../Widget.svelte';
-	import WorkerArgon2id from '../workers/argon2id?worker';
-	import WorkerPbkdf2 from '../workers/pbkdf2?worker';
-	import WorkerSha from '../workers/sha?worker';
-	import WorkerScrypt from '../workers/scrypt?worker';
 
-	let tab = $state('widget');
+	const routes = ['widget', 'pow', 'plugins', 'about'];
+	const navLinks = [
+		{ route: 'widget', label: 'Widget' },
+		{ route: 'pow', label: 'PoW Lab' },
+		{ route: 'plugins', label: 'Plugins' },
+		{ route: 'about', label: 'How it works' }
+	];
+	const themeOrder = ['system', 'light', 'dark'] as const;
+	const themeIcons: Record<(typeof themeOrder)[number], IconName> = {
+		system: 'monitor',
+		light: 'sun',
+		dark: 'moon'
+	};
+	const themeLabels = { system: 'System', light: 'Light', dark: 'Dark' };
+
+	let tab = $state('');
+	let elMain = $state<HTMLElement>();
+
+	$effect(() => {
+		if ($theme === 'system') {
+			delete document.documentElement.dataset.theme;
+		} else {
+			document.documentElement.dataset.theme = $theme;
+		}
+	});
 
 	onMount(() => {
 		hookConsoleLog();
 		injectCss(css);
 
-		globalThis.$altcha.algorithms.set('SHA-256', () => new WorkerSha());
-		globalThis.$altcha.algorithms.set('SHA-384', () => new WorkerSha());
-		globalThis.$altcha.algorithms.set('SHA-512', () => new WorkerSha());
-		globalThis.$altcha.algorithms.set('PBKDF2/SHA-256', () => new WorkerPbkdf2());
-		globalThis.$altcha.algorithms.set('PBKDF2/SHA-384', () => new WorkerPbkdf2());
-		globalThis.$altcha.algorithms.set('PBKDF2/SHA-512', () => new WorkerPbkdf2());
-		globalThis.$altcha.algorithms.set('ARGON2ID', () => new WorkerArgon2id());
-		globalThis.$altcha.algorithms.set('SCRYPT', () => new WorkerScrypt());
-
-		if (!location.hash) {
-			location.hash = '/widget';
-		} else {
-			onHashChange();
+		for (const alg of ALGOS) {
+			globalThis.$altcha.algorithms.set(alg, () => new (getWorkerClass(alg))());
 		}
+
+		onHashChange();
 
 		log(`User Agent: ${navigator.userAgent}`);
 		log(`Hardware Concurrency: ${navigator.hardwareConcurrency}`);
 	});
 
 	function onHashChange() {
-		const [uri] = location.hash.substring(1).split('?');
-		tab = uri.replace(/^\//, '');
-		document.scrollingElement?.scrollTo({
-			top: 0
-		});
+		const route = location.hash.substring(1).replace(/^\//, '').split('?')[0];
+		if (!routes.includes(route)) {
+			location.hash = '/widget';
+			return;
+		}
+		tab = route;
+		elMain?.scrollTo({ top: 0 });
+	}
+
+	function cycleTheme() {
+		$theme = themeOrder[(themeOrder.indexOf($theme) + 1) % themeOrder.length];
 	}
 </script>
 
-<svelte:window on:hashchange={onHashChange} />
+<svelte:window onhashchange={onHashChange} />
 
-<main class="flex h-dvh max-h-dvh flex-col">
-	<div class="flex p-3">
-		<div class="grow">
-			<h1 class="font-medium">ALTCHA Playground</h1>
-		</div>
+{#snippet nav(cls: string)}
+	<nav aria-label="Main" class={cls}>
+		{#each navLinks as link (link.route)}
+			{@const active = tab === link.route}
+			<a
+				href="#/{link.route}"
+				aria-current={active ? 'page' : undefined}
+				class="hover:bg-subtle hover:text-fg shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors {active
+					? 'bg-subtle text-fg font-medium'
+					: 'text-muted'}">{link.label}</a
+			>
+		{/each}
+	</nav>
+{/snippet}
 
-		<div class="flex items-center gap-3">
-			<div class="text-xs opacity-80">{ALTCHA_VERSION}</div>
-			<label class="swap swap-rotate">
-				<input type="checkbox" class="theme-controller" value="dark" />
+<div class="flex h-dvh flex-col">
+	<header class="border-line bg-surface/80 z-40 shrink-0 border-b backdrop-blur">
+		<div class="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 lg:px-6">
+			<a href="#/widget" class="flex shrink-0 items-center gap-2">
 				<svg
-					class="swap-off h-5 w-5 fill-current"
+					class="size-7"
+					viewBox="0 0 249 249"
+					fill="none"
 					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 24 24"
+					aria-hidden="true"
 				>
+					<rect width="249" height="249" rx="124.5" fill="#1D1DC9" />
 					<path
-						d="M5.64,17l-.71.71a1,1,0,0,0,0,1.41,1,1,0,0,0,1.41,0l.71-.71A1,1,0,0,0,5.64,17ZM5,12a1,1,0,0,0-1-1H3a1,1,0,0,0,0,2H4A1,1,0,0,0,5,12Zm7-7a1,1,0,0,0,1-1V3a1,1,0,0,0-2,0V4A1,1,0,0,0,12,5ZM5.64,7.05a1,1,0,0,0,.7.29,1,1,0,0,0,.71-.29,1,1,0,0,0,0-1.41l-.71-.71A1,1,0,0,0,4.93,6.34Zm12,.29a1,1,0,0,0,.7-.29l.71-.71a1,1,0,1,0-1.41-1.41L17,5.64a1,1,0,0,0,0,1.41A1,1,0,0,0,17.66,7.34ZM21,11H20a1,1,0,0,0,0,2h1a1,1,0,0,0,0-2Zm-9,8a1,1,0,0,0-1,1v1a1,1,0,0,0,2,0V20A1,1,0,0,0,12,19ZM18.36,17A1,1,0,0,0,17,18.36l.71.71a1,1,0,0,0,1.41,0,1,1,0,0,0,0-1.41ZM12,6.5A5.5,5.5,0,1,0,17.5,12,5.51,5.51,0,0,0,12,6.5Zm0,9A3.5,3.5,0,1,1,15.5,12,3.5,3.5,0,0,1,12,15.5Z"
+						d="M44.6127 192.313C81.9557 236.946 148.306 242.768 192.81 205.316C214.291 187.239 226.755 162.386 229.705 136.489L209.228 129.015C208.02 151.533 197.871 173.513 179.287 189.153C143.684 219.114 90.6038 214.457 60.729 178.75C30.8544 143.043 35.4983 89.8088 71.1015 59.8473C106.705 29.8856 159.785 34.5432 189.66 70.2499C198.584 80.9159 204.428 93.1458 207.286 105.852L229.884 114.101C227.884 93.6669 219.929 73.6035 205.776 56.6874C168.433 12.054 102.082 6.23255 57.5783 43.6841C13.0743 81.136 7.26936 147.679 44.6127 192.313Z"
+						fill="white"
+					/>
+					<path
+						d="M57.5783 43.6841C37.4385 60.6325 25.2241 83.5385 21.347 107.676L41.5288 115.423C43.7807 94.5209 53.775 74.4282 71.1015 59.8473C106.705 29.8856 159.785 34.5432 189.66 70.2499L165.485 90.5937L230 115.36C228.208 94.4917 220.22 73.9505 205.776 56.6874C168.433 12.054 102.082 6.23255 57.5783 43.6841Z"
+						fill="white"
+					/>
+					<path
+						d="M93.6368 124.5H72.5984C72.5984 153.632 96.1465 177.249 125.194 177.249C154.242 177.249 177.79 153.632 177.79 124.5H156.752C156.752 141.98 142.624 156.149 125.194 156.149C107.765 156.149 93.6368 141.98 93.6368 124.5Z"
+						fill="white"
 					/>
 				</svg>
-				<svg
-					class="swap-on h-5 w-5 fill-current"
-					xmlns="http://www.w3.org/2000/svg"
-					viewBox="0 0 24 24"
-				>
-					<path
-						d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Zm-9.5,6.69A8.14,8.14,0,0,1,7.08,5.22v.27A10.15,10.15,0,0,0,17.22,15.63a9.79,9.79,0,0,0,2.1-.22A8.11,8.11,0,0,1,12.14,19.73Z"
-					/>
-				</svg>
-			</label>
-		</div>
-	</div>
+				<span class="font-semibold">ALTCHA</span>
+				<span class="text-muted hidden sm:inline">Playground</span>
+				{#if ALTCHA_VERSION}
+					<span class="hidden sm:inline-flex"><Badge>v{ALTCHA_VERSION}</Badge></span>
+				{/if}
+			</a>
 
-	<div class="z-50 px-3">
-		<div class="border-base-content/20 rounded-lg border shadow-xs">
-			<div role="tablist" class="tabs tabs-border">
-				<a role="tab" href="#/widget" class="tab" class:tab-active={tab === 'widget'}>Widget</a>
-				<a role="tab" href="#/plugins" class="tab" class:tab-active={tab === 'plugins'}>Plugins</a>
-				<a role="tab" href="#/pow" class="tab" class:tab-active={tab === 'pow'}>PoW</a>
-				<a role="tab" href="#/about" class="tab" class:tab-active={tab === 'about'}>About PoW</a>
+			{@render nav('mx-auto hidden items-center gap-1 md:flex')}
+
+			<div class="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
+				<a
+					href="https://altcha.org/docs/integration/widget/"
+					target="_blank"
+					rel="noopener"
+					class="ui-btn ui-btn-ghost ui-btn-sm"
+				>
+					Docs
+					<Icon name="external-link" class="size-3.5" />
+				</a>
+				<a
+					href="https://github.com/altcha-org/altcha"
+					target="_blank"
+					rel="noopener"
+					class="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"
+					aria-label="GitHub"
+					title="GitHub"
+				>
+					<Icon name="github" />
+				</a>
+				<button
+					type="button"
+					class="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"
+					aria-label="Theme: {themeLabels[$theme]}"
+					title="Theme: {themeLabels[$theme]}"
+					onclick={cycleTheme}
+				>
+					<Icon name={themeIcons[$theme]} />
+				</button>
 			</div>
 		</div>
-	</div>
 
-	<div class="grow overflow-auto p-3">
-		{#if tab === 'widget'}
-			<WidgetView />
-		{:else if tab === 'plugins'}
-			<PluginsView />
-		{:else if tab === 'pow'}
-			<PowView />
-		{:else if tab === 'about'}
-			<AboutView />
-		{/if}
-	</div>
+		{@render nav('flex items-center gap-1 overflow-x-auto px-4 pb-2 md:hidden')}
+	</header>
 
-	<Logs />
-</main>
+	<main bind:this={elMain} class="grow overflow-auto">
+		<div class="mx-auto max-w-7xl px-4 py-6 lg:px-6 lg:py-8">
+			{#if tab === 'widget'}
+				<WidgetView />
+			{:else if tab === 'plugins'}
+				<PluginsView />
+			{:else if tab === 'pow'}
+				<PowView />
+			{:else if tab === 'about'}
+				<AboutView />
+			{/if}
+		</div>
+	</main>
+
+	{#if tab !== 'about'}
+		<Console />
+	{/if}
+</div>

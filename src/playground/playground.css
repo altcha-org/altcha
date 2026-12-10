@@ -1,14 +1,232 @@
 @import 'tailwindcss';
-@plugin '@tailwindcss/typography';
-@plugin 'daisyui';
 
-@layer {
-	.input {
-		&:has(> input[disabled]),
-		&:is(:disabled, [disabled]),
-		fieldset:disabled & {
-			background-color: var(--color-base-300);
-			border-color: var(--color-base-300);
+@theme {
+	--color-*: initial;
+	--color-canvas: light-dark(oklch(98.4% 0.003 264), oklch(15.5% 0.008 264));
+	--color-surface: light-dark(oklch(100% 0 0), oklch(19.5% 0.01 264));
+	--color-subtle: light-dark(oklch(96.6% 0.004 264), oklch(23.5% 0.011 264));
+	--color-line: light-dark(oklch(91.5% 0.006 264), oklch(29% 0.012 264));
+	--color-line-strong: light-dark(oklch(85% 0.008 264), oklch(37% 0.014 264));
+	--color-fg: light-dark(oklch(22% 0.02 264), oklch(94% 0.006 264));
+	--color-muted: light-dark(oklch(52% 0.018 264), oklch(70% 0.014 264));
+	--color-accent: light-dark(oklch(40.3% 0.245 268), oklch(68% 0.16 268));
+	--color-accent-fg: light-dark(oklch(100% 0 0), oklch(16% 0.02 268));
+	--color-success: light-dark(oklch(55% 0.15 150), oklch(74% 0.16 150));
+	--color-danger: light-dark(oklch(55% 0.2 25), oklch(70% 0.17 25));
+	--color-warning: light-dark(oklch(65% 0.16 70), oklch(80% 0.15 80));
+	--font-sans:
+		ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@layer base {
+	:root {
+		color-scheme: light dark;
+	}
+
+	:root[data-theme='light'] {
+		color-scheme: light;
+	}
+
+	:root[data-theme='dark'] {
+		color-scheme: dark;
+	}
+
+	body {
+		background: var(--color-canvas);
+		color: var(--color-fg);
+		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	::selection {
+		background: color-mix(in oklab, var(--color-accent) 25%, transparent);
+	}
+
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--color-line-strong) transparent;
+	}
+}
+
+@layer components {
+	.ui-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		height: 2.25rem;
+		padding: 0 0.875rem;
+		border-radius: 0.5rem;
+		font-size: 0.875rem;
+		font-weight: 500;
+		border: 1px solid var(--color-line-strong);
+		background: var(--color-surface);
+		color: var(--color-fg);
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			background-color 150ms,
+			border-color 150ms,
+			color 150ms;
+
+		&:hover {
+			background: var(--color-subtle);
+		}
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+	}
+
+	.ui-btn-primary {
+		background: var(--color-accent);
+		color: var(--color-accent-fg);
+		border-color: transparent;
+
+		&:hover {
+			background: color-mix(in oklab, var(--color-accent) 88%, var(--color-fg));
+		}
+	}
+
+	.ui-btn-ghost {
+		background: transparent;
+		border-color: transparent;
+		color: var(--color-muted);
+
+		&:hover {
+			background: var(--color-subtle);
+			color: var(--color-fg);
+		}
+	}
+
+	.ui-btn-sm {
+		height: 1.875rem;
+		padding: 0 0.625rem;
+		font-size: 0.8125rem;
+	}
+
+	.ui-btn-icon {
+		aspect-ratio: 1;
+		padding: 0;
+	}
+
+	.ui-input,
+	.ui-select {
+		width: 100%;
+		height: 2.25rem;
+		padding: 0 0.75rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 0.5rem;
+		background: var(--color-surface);
+		color: var(--color-fg);
+		font-size: 0.875rem;
+
+		&:focus-visible {
+			outline: none;
+			border-color: var(--color-accent);
+			box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 20%, transparent);
+		}
+
+		&:disabled {
+			background: var(--color-subtle);
+			color: var(--color-muted);
+			cursor: not-allowed;
+		}
+	}
+
+	textarea.ui-input {
+		height: auto;
+		padding: 0.5rem 0.75rem;
+	}
+
+	.ui-select {
+		appearance: none;
+		padding-right: 2rem;
+		background: var(--color-surface)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b8fa3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+			right 0.625rem center / 1rem no-repeat;
+
+		&:disabled {
+			background-color: var(--color-subtle);
+		}
+	}
+
+	.ui-switch {
+		appearance: none;
+		position: relative;
+		flex-shrink: 0;
+		width: 2.25rem;
+		height: 1.25rem;
+		border-radius: 999px;
+		background: var(--color-line-strong);
+		cursor: pointer;
+		transition: background-color 150ms;
+
+		&::before {
+			content: '';
+			position: absolute;
+			top: 0.125rem;
+			left: 0.125rem;
+			width: 1rem;
+			height: 1rem;
+			border-radius: 999px;
+			background: white;
+			box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+			transition: transform 150ms;
+		}
+
+		&:checked {
+			background: var(--color-accent);
+
+			&::before {
+				transform: translateX(1rem);
+			}
+		}
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+	}
+
+	.ui-spinner {
+		display: inline-block;
+		width: 1rem;
+		height: 1rem;
+		border: 2px solid currentColor;
+		border-right-color: transparent;
+		border-radius: 999px;
+		animation: ui-spin 0.6s linear infinite;
+	}
+
+	.ui-stage {
+		background-color: var(--color-subtle);
+		background-image: radial-gradient(
+			color-mix(in oklab, var(--color-fg) 12%, transparent) 1px,
+			transparent 1px
+		);
+		background-size: 16px 16px;
+	}
+
+	.ui-code {
+		font-family: var(--font-mono);
+		font-size: 0.85em;
+		border-radius: 0.25rem;
+		background: var(--color-subtle);
+		border: 1px solid var(--color-line);
+		padding: 0.05rem 0.3rem;
+	}
+
+	@keyframes ui-spin {
+		to {
+			transform: rotate(360deg);
 		}
 	}
 }

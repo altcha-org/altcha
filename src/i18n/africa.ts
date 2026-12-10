@@ -1,7 +1,7 @@
-import './af.ts';
-import './am.ts';
-import './ar.ts';
-import './fr-fr.ts';
-import './pt-pt.ts';
-import './sw.ts';
-import './yo.ts';
+import './af';
+import './am';
+import './ar';
+import './fr-fr';
+import './pt-pt';
+import './sw';
+import './yo';

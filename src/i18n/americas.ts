@@ -1,7 +1,7 @@
 // North America
-import './fr-ca.ts';
-import './es-419.ts';
+import './fr-ca';
+import './es-419';
 
 // South America
-import './pt-br.ts';
-import './es-419.ts';
+import './pt-br';
+import './es-419';

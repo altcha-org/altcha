@@ -1,44 +1,44 @@
 // Western Europe
-import './ca.ts';
-import './fr-fr.ts';
-import './de.ts';
-import './lb.ts';
-import './nl.ts';
-import './ga.ts';
-import './it.ts';
-import './pt-pt.ts';
-import './es-es.ts';
-import './eu.ts';
+import './ca';
+import './fr-fr';
+import './de';
+import './lb';
+import './nl';
+import './ga';
+import './it';
+import './pt-pt';
+import './es-es';
+import './eu';
 
 // Northern Europe
-import './en.ts';
-import './da.ts';
-import './sv.ts';
-import './fi.ts';
-import './et.ts';
-import './nb.ts';
-import './is.ts';
-import './lt.ts';
-import './lv.ts';
+import './en';
+import './da';
+import './sv';
+import './fi';
+import './et';
+import './nb';
+import './is';
+import './lt';
+import './lv';
 
 // Central & Eastern Europe
-import './be.ts';
-import './bs.ts';
-import './cs.ts';
-import './pl.ts';
-import './hu.ts';
-import './sk.ts';
-import './sl.ts';
-import './hr.ts';
-import './ro.ts';
-import './bg.ts';
-import './el.ts';
-import './sr.ts';
-import './ru.ts';
-import './me.ts';
-import './mk.ts';
-import './sq.ts';
+import './be';
+import './bs';
+import './cs';
+import './pl';
+import './hu';
+import './sk';
+import './sl';
+import './hr';
+import './ro';
+import './bg';
+import './el';
+import './sr';
+import './ru';
+import './me';
+import './mk';
+import './sq';
 
 // Southern Europe
-import './af.ts';
-import './mt.ts';
+import './af';
+import './mt';

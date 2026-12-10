@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import axe from 'axe-core';
 import '../../dist/main/altcha.js';
 import { renderWidget, waitForSelector } from '../helpers';
-import type { Challenge, Configuration } from '../../src/types';
+import { State, type Challenge, type Configuration } from '../../src/types';
 
 const challenge: Challenge = {
 	codeChallenge: {
@@ -55,6 +56,40 @@ function getTabbable(container: HTMLElement) {
 
 async function expectFocus(el: Element) {
 	await vi.waitFor(() => expect(document.activeElement).toBe(el));
+}
+
+/** Waits for entrance animations (overlay slide-in) so axe sees final colors; spinners never finish */
+async function settleAnimations() {
+	await Promise.all(
+		document
+			.getAnimations()
+			.filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+			.map((animation) => animation.finished)
+	);
+}
+
+/**
+ * axe-core violations on the whole document: WCAG 2.2 A/AA and best practices,
+ * minus rules about the host page (main landmark, h1, content outside landmarks) rather than the widget.
+ */
+async function axeViolations(rules?: string[]) {
+	await settleAnimations();
+	const { violations } = await axe.run(document, {
+		runOnly: rules
+			? { type: 'rule', values: rules }
+			: {
+					type: 'tag',
+					values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']
+				},
+		rules: {
+			'landmark-one-main': { enabled: false },
+			'page-has-heading-one': { enabled: false },
+			region: { enabled: false }
+		}
+	});
+	return violations.flatMap(({ id, nodes }) =>
+		nodes.map((node) => `${id}: ${node.target.join(' ')}: ${node.failureSummary}`)
+	);
 }
 
 describe('Accessibility', () => {
@@ -214,6 +249,45 @@ describe('Accessibility', () => {
 		});
 	});
 
+	describe('axe', () => {
+		test.each<[string, Partial<Configuration>]>([
+			['checkbox', {}],
+			['switch', { type: 'switch' }],
+			['checkbox without footer', { hideFooter: true }],
+			['bar', { display: 'bar' }],
+			['floating', { display: 'floating' }]
+		])('%s widget should have no violations', async (_, config) => {
+			await renderWidget({ config });
+			await waitForSelector('.altcha');
+			expect(await axeViolations()).toEqual([]);
+		});
+
+		test('overlay widget should have no violations', async () => {
+			const el = await renderWidget({ config: { display: 'overlay' } });
+			el.show();
+			await waitForSelector('.altcha-overlay-close');
+			expect(await axeViolations()).toEqual([]);
+		});
+
+		test.each(['standard', 'overlay', 'bottomsheet'] as const)(
+			'%s code challenge should have no violations',
+			async (codeChallengeDisplay) => {
+				await openCodeChallenge({ codeChallengeDisplay });
+				expect(await axeViolations()).toEqual([]);
+			}
+		);
+
+		test.each([State.VERIFYING, State.VERIFIED, State.EXPIRED, State.ERROR])(
+			'%s state should have no violations',
+			async (state) => {
+				const el = await renderWidget();
+				el.setState(state, state === State.ERROR ? 'Verification failed' : null);
+				await waitForSelector(`.altcha[data-state="${state}"]`);
+				expect(await axeViolations()).toEqual([]);
+			}
+		);
+	});
+
 	describe('theme contrast', () => {
 		const canvas = document.createElement('canvas');
 		canvas.width = canvas.height = 1;
@@ -367,9 +441,23 @@ describe('Accessibility', () => {
 				const elInput = await waitForSelector('.altcha-code-challenge input');
 				const elPopover = elInput.closest<HTMLElement>('.altcha-popover')!;
 				(document.activeElement as HTMLElement | null)?.blur();
-				for (const scheme of ['light', 'dark']) {
-					el.style.colorScheme = scheme;
-					collect(scheme, measure(elPopover));
+				const scanSchemes = async (label: string) => {
+					for (const scheme of ['light', 'dark']) {
+						el.style.colorScheme = scheme;
+						if (label === 'code challenge') {
+							collect(scheme, measure(elPopover));
+						}
+						for (const violation of await axeViolations(['color-contrast'])) {
+							failures.push(`${scheme} ${label}: ${violation}`);
+						}
+					}
+				};
+				await scanSchemes('code challenge');
+				// Status texts use their own colors (error, success)
+				for (const state of [State.ERROR, State.VERIFIED]) {
+					el.setState(state, state === State.ERROR ? 'Verification failed' : null);
+					await waitForSelector(`.altcha[data-state="${state}"]`);
+					await scanSchemes(state);
 				}
 
 				expect(failures).toEqual([]);

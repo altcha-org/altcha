@@ -120,6 +120,7 @@
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
 		"@vitest/browser-playwright": "^5.0.5",
+		"axe-core": "^4.14.1",
 		"cssnano": "^7.1.9",
 		"daisyui": "^5.7.36",
 		"dts-bundle-generator": "^9.5.1",

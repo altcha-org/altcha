@@ -167,14 +167,18 @@
 				class="ui-btn ui-btn-ghost"
 				href="https://github.com/altcha-org/altcha/blob/v3/src/pow.ts"
 				target="_blank"
-				rel="noopener">Source (pow.ts)<Icon name="external-link" /></a
+				rel="noopener"
 			>
+				Source (pow.ts)<Icon name="external-link" />
+			</a>
 			<a
 				class="ui-btn ui-btn-ghost"
 				href="https://github.com/altcha-org/altcha-lib-cpp"
 				target="_blank"
-				rel="noopener">C++ CLI<Icon name="external-link" /></a
+				rel="noopener"
 			>
+				C++ CLI<Icon name="external-link" />
+			</a>
 		</div>
 		<nav aria-label="Sections" class="border-line flex flex-wrap items-center gap-1 border-t pt-4">
 			{#each sections as s (s.id)}
@@ -195,8 +199,9 @@
 					<div class="flex items-center gap-2">
 						<span
 							class="bg-accent text-accent-fg flex size-6 items-center justify-center rounded-full text-xs font-semibold"
-							>{i + 1}</span
 						>
+							{i + 1}
+						</span>
 						<Badge tone={step.actor === 'Server' ? 'neutral' : 'accent'}>{step.actor}</Badge>
 					</div>
 					<h3 class="text-sm font-semibold">{step.title}</h3>
@@ -263,10 +268,9 @@
 		<div class="border-line bg-surface overflow-x-auto rounded-xl border">
 			<table class="w-full text-sm">
 				<thead>
-					<tr
-						><th class={th}></th><th class={th}>Deterministic</th><th class={th}>Probabilistic</th
-						></tr
-					>
+					<tr>
+						<th class={th}></th><th class={th}>Deterministic</th><th class={th}>Probabilistic</th>
+					</tr>
 				</thead>
 				<tbody>
 					{#each modes as row (row[0])}

@@ -138,7 +138,7 @@
 						</div>
 					</div>
 				{:else}
-					<div class="px-4 py-3 text-muted">No logs yet.</div>
+					<div class="text-muted px-4 py-3">No logs yet.</div>
 				{/each}
 			{:else}
 				{#each $events as event, i (i)}
@@ -164,7 +164,7 @@
 						{/if}
 					</details>
 				{:else}
-					<div class="px-4 py-3 text-muted">No events yet. Interact with the widget.</div>
+					<div class="text-muted px-4 py-3">No events yet. Interact with the widget.</div>
 				{/each}
 			{/if}
 		</div>

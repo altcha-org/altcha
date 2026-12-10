@@ -148,9 +148,9 @@
 		<div class="flex min-w-0 flex-col gap-6 lg:col-span-7">
 			<Card title="Preview" padded={false}>
 				{#snippet actions()}
-					<Badge tone={stateTone(widgetState)} dot pulse={widgetState === State.VERIFYING}
-						>{widgetState}</Badge
-					>
+					<Badge tone={stateTone(widgetState)} dot pulse={widgetState === State.VERIFYING}>
+						{widgetState}
+					</Badge>
 					<button
 						type="button"
 						class="ui-btn ui-btn-sm ui-btn-ghost"

@@ -1,9 +1,7 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { plugin as mdPlugin } from 'vite-plugin-markdown';
 import terser from '@rollup/plugin-terser';
-import { Mode } from 'vite-plugin-markdown';
 import { basename } from 'node:path';
 import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 
@@ -11,7 +9,6 @@ import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 export default defineConfig({
 	publicDir: false,
 	plugins: [
-		mdPlugin({ mode: [Mode.HTML] }),
 		tailwindcss(),
 		svelte({
 			compilerOptions: {

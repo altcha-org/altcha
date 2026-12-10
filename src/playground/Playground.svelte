@@ -84,8 +84,10 @@
 				aria-current={active ? 'page' : undefined}
 				class="hover:bg-subtle hover:text-fg shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors {active
 					? 'bg-subtle text-fg font-medium'
-					: 'text-muted'}">{link.label}</a
+					: 'text-muted'}"
 			>
+				{link.label}
+			</a>
 		{/each}
 	</nav>
 {/snippet}

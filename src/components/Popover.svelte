@@ -200,8 +200,10 @@
 			type="button"
 			class="altcha-popover-close"
 			aria-label={closeLabel}
-			onclick={onCloseClick}>&times;</button
+			onclick={onCloseClick}
 		>
+			&times;
+		</button>
 	{/if}
 
 	<div class="altcha-popover-content">

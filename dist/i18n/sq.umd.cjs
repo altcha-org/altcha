@@ -7,6 +7,16 @@
   function safe_not_equal(a, b) {
     return a != a ? b == b : a !== b || a !== null && typeof a === "object" || typeof a === "function";
   }
+  let untracking = false;
+  function untrack(fn) {
+    var previous_untracking = untracking;
+    try {
+      untracking = true;
+      return fn();
+    } finally {
+      untracking = previous_untracking;
+    }
+  }
   function subscribe_to_store(store2, run, invalidate) {
     if (store2 == null) {
       run(void 0);
@@ -73,16 +83,6 @@
     let value;
     subscribe_to_store(store2, (_) => value = _)();
     return value;
-  }
-  let untracking = false;
-  function untrack(fn) {
-    var previous_untracking = untracking;
-    try {
-      untracking = true;
-      return fn();
-    } finally {
-      untracking = previous_untracking;
-    }
   }
   function store(defaultValue) {
     const scope = {

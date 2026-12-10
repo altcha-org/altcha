@@ -49,23 +49,21 @@ const EAGER_EFFECT = 1 << 17;
 const HEAD_EFFECT = 1 << 18;
 const EFFECT_PRESERVED = 1 << 19;
 const USER_EFFECT = 1 << 20;
-const WAS_MARKED = 1 << 16;
+const EFFECT_OFFSCREEN = 1 << 25;
 const REACTION_IS_UPDATING = 1 << 21;
 const ASYNC = 1 << 22;
 const ERROR_VALUE = 1 << 23;
+const HAS_ABORT_CONTROLLER = 1 << 27;
+const ASSIGNED = 1 << 26;
 const STATE_SYMBOL = /* @__PURE__ */ Symbol("$state");
 const COMPONENT_SYMBOL = /* @__PURE__ */ Symbol("component");
 const LEGACY_PROPS = /* @__PURE__ */ Symbol("legacy props");
-const LOADING_ATTR_SYMBOL = /* @__PURE__ */ Symbol("");
 const ATTRIBUTES_CACHE = /* @__PURE__ */ Symbol("attributes");
 const CLASS_CACHE = /* @__PURE__ */ Symbol("class");
 const STYLE_CACHE = /* @__PURE__ */ Symbol("style");
 const TEXT_CACHE = /* @__PURE__ */ Symbol("text");
 const FORM_RESET_HANDLER = /* @__PURE__ */ Symbol("form reset");
-const STALE_REACTION = new class StaleReactionError extends Error {
-  name = "StaleReactionError";
-  message = "The reaction that called `getAbortSignal()` was re-run or destroyed";
-}();
+const HMR_ANCHOR = /* @__PURE__ */ Symbol("hmr anchor");
 const IS_XHTML = (
   // We gotta write it like this because after downleveling the pure comment may end up in the wrong location
   !!globalThis.document?.contentType && /* @__PURE__ */ globalThis.document.contentType.includes("xml")
@@ -84,11 +82,6 @@ function safe_equals(value) {
 function lifecycle_outside_component(name) {
   {
     throw new Error(`https://svelte.dev/e/lifecycle_outside_component`);
-  }
-}
-function async_derived_orphan() {
-  {
-    throw new Error(`https://svelte.dev/e/async_derived_orphan`);
   }
 }
 function effect_in_teardown(rune) {
@@ -116,6 +109,11 @@ function hydration_failed() {
     throw new Error(`https://svelte.dev/e/hydration_failed`);
   }
 }
+function invalid_bundler_config() {
+  {
+    throw new Error(`https://svelte.dev/e/invalid_bundler_config`);
+  }
+}
 function state_descriptors_fixed() {
   {
     throw new Error(`https://svelte.dev/e/state_descriptors_fixed`);
@@ -136,9 +134,30 @@ function svelte_boundary_reset_onerror() {
     throw new Error(`https://svelte.dev/e/svelte_boundary_reset_onerror`);
   }
 }
+function derived_inert() {
+  {
+    console.warn(`https://svelte.dev/e/derived_inert`);
+  }
+}
+function hydration_mismatch(location2) {
+  {
+    console.warn(`https://svelte.dev/e/hydration_mismatch`);
+  }
+}
+function select_multiple_invalid_value() {
+  {
+    console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
+  }
+}
+function svelte_boundary_reset_noop() {
+  {
+    console.warn(`https://svelte.dev/e/svelte_boundary_reset_noop`);
+  }
+}
+let async_mode_flag = false;
 let tracing_mode_flag = false;
+let custom_renderers_flag = false;
 const TEMPLATE_FRAGMENT = 1;
-const TEMPLATE_USE_IMPORT_NODE = 1 << 1;
 const HYDRATION_START = "[";
 const HYDRATION_START_ELSE = "[!";
 const HYDRATION_START_FAILED = "[?";
@@ -149,6 +168,633 @@ const NAMESPACE_HTML = "http://www.w3.org/1999/xhtml";
 const NAMESPACE_SVG = "http://www.w3.org/2000/svg";
 const NAMESPACE_MATHML = "http://www.w3.org/1998/Math/MathML";
 const ATTACHMENT_KEY = "@attach";
+let micro_tasks = [];
+function run_micro_tasks() {
+  var tasks = micro_tasks;
+  micro_tasks = [];
+  run_all(tasks);
+}
+function queue_micro_task(fn) {
+  if (micro_tasks.length === 0 && !is_flushing_sync) {
+    var tasks = micro_tasks;
+    queueMicrotask(() => {
+      if (tasks === micro_tasks) run_micro_tasks();
+    });
+  }
+  micro_tasks.push(fn);
+}
+function flush_tasks() {
+  while (micro_tasks.length > 0) {
+    run_micro_tasks();
+  }
+}
+let hydrating = false;
+function set_hydrating(value) {
+  hydrating = value;
+}
+let hydrate_node;
+function set_hydrate_node(node) {
+  if (node === null) {
+    hydration_mismatch();
+    throw HYDRATION_ERROR;
+  }
+  return hydrate_node = node;
+}
+function hydrate_next() {
+  return set_hydrate_node(/* @__PURE__ */ get_next_sibling(hydrate_node));
+}
+function reset(node) {
+  if (!hydrating) return;
+  if (/* @__PURE__ */ get_next_sibling(hydrate_node) !== null) {
+    hydration_mismatch();
+    throw HYDRATION_ERROR;
+  }
+  hydrate_node = node;
+}
+function next(count = 1) {
+  if (hydrating) {
+    var i = count;
+    var node = hydrate_node;
+    while (i--) {
+      node = /** @type {TemplateNode} */
+      /* @__PURE__ */ get_next_sibling(node);
+    }
+    hydrate_node = node;
+  }
+}
+function skip_nodes(remove = true) {
+  var depth = 0;
+  var node = hydrate_node;
+  while (true) {
+    if (node_type(node) === COMMENT_NODE) {
+      var data = get_node_value(node) ?? "";
+      if (data === HYDRATION_END) {
+        if (depth === 0) return node;
+        depth -= 1;
+      } else if (data === HYDRATION_START || data === HYDRATION_START_ELSE || // "[?" followed by the serialized error, for failed boundaries
+      data.startsWith(HYDRATION_START_FAILED) || // "[1", "[2", etc. for if blocks
+      data[0] === "[" && !isNaN(Number(data.slice(1)))) {
+        depth += 1;
+      }
+    }
+    var next2 = (
+      /** @type {TemplateNode} */
+      /* @__PURE__ */ get_next_sibling(node)
+    );
+    if (remove) remove_node(node);
+    node = next2;
+  }
+}
+function read_hydration_instruction(node) {
+  if (!node || node_type(node) !== COMMENT_NODE) {
+    hydration_mismatch();
+    throw HYDRATION_ERROR;
+  }
+  return get_node_value(node) ?? "";
+}
+function batch_value(source2) {
+  return (batch_values?.get(source2) ?? source2).v;
+}
+function observed_value(source2) {
+  var entry = is_destroying_effect && source2.wv <= teardown_version ? teardown_context?.reverted_values.get(source2) : void 0;
+  return (entry ?? batch_values?.get(source2) ?? source2).v;
+}
+function proxy(value) {
+  if (typeof value !== "object" || value === null || STATE_SYMBOL in value || COMPONENT_SYMBOL in value) {
+    return value;
+  }
+  const prototype = get_prototype_of(value);
+  if (prototype !== object_prototype && prototype !== array_prototype) {
+    return value;
+  }
+  var sources = /* @__PURE__ */ new Map();
+  var is_proxied_array = is_array(value);
+  var version = /* @__PURE__ */ state(0);
+  var parent_version = update_version;
+  var with_parent = (fn) => {
+    if (update_version === parent_version) {
+      return fn();
+    }
+    var reaction = active_reaction;
+    var version2 = update_version;
+    set_active_reaction(null);
+    set_update_version(parent_version);
+    var result = fn();
+    set_active_reaction(reaction);
+    set_update_version(version2);
+    return result;
+  };
+  if (is_proxied_array) {
+    sources.set("length", /* @__PURE__ */ state(
+      /** @type {any[]} */
+      value.length
+    ));
+  }
+  var initial_source = (prop2, descriptor) => with_parent(() => {
+    var value2 = descriptor?.writable ? descriptor.value : UNINITIALIZED;
+    var s = /* @__PURE__ */ state(value2);
+    try {
+      s.v = proxy(value2);
+    } catch {
+    }
+    return s;
+  });
+  return new Proxy(
+    /** @type {any} */
+    value,
+    {
+      defineProperty(_, prop2, descriptor) {
+        if (!("value" in descriptor) || descriptor.configurable === false || descriptor.enumerable === false || descriptor.writable === false) {
+          state_descriptors_fixed();
+        }
+        check_mutation(version);
+        var s = sources.get(prop2);
+        if (s === void 0) {
+          with_parent(() => {
+            var s2 = /* @__PURE__ */ state(descriptor.value);
+            sources.set(prop2, s2);
+            return s2;
+          });
+        } else {
+          unchecked_set(s, descriptor.value, true);
+        }
+        return true;
+      },
+      deleteProperty(target, prop2) {
+        check_mutation(version);
+        var s = sources.get(prop2);
+        if (s === void 0 && prop2 in target) {
+          s = initial_source(prop2, get_descriptor(target, prop2));
+          sources.set(prop2, s);
+        }
+        if (s !== void 0) {
+          unchecked_set(s, UNINITIALIZED);
+          unchecked_increment(version);
+        }
+        return true;
+      },
+      get(target, prop2, receiver) {
+        if (prop2 === STATE_SYMBOL) {
+          return value;
+        }
+        var s = sources.get(prop2);
+        var exists = prop2 in target;
+        if (s === void 0 && (!exists || get_descriptor(target, prop2)?.writable)) {
+          s = with_parent(() => {
+            var p = proxy(exists ? target[prop2] : UNINITIALIZED);
+            var s2 = /* @__PURE__ */ state(p);
+            return s2;
+          });
+          sources.set(prop2, s);
+        }
+        if (s !== void 0) {
+          var v = get$1(s);
+          return v === UNINITIALIZED ? void 0 : v;
+        }
+        return Reflect.get(target, prop2, receiver);
+      },
+      getOwnPropertyDescriptor(target, prop2) {
+        this.has?.(target, prop2);
+        var descriptor = Reflect.getOwnPropertyDescriptor(target, prop2);
+        var s = sources.get(prop2);
+        if (s !== void 0) {
+          var value2 = get$1(s);
+          if (value2 === UNINITIALIZED) {
+            return void 0;
+          }
+          if (descriptor && "value" in descriptor) {
+            descriptor.value = value2;
+          } else {
+            return {
+              enumerable: true,
+              configurable: true,
+              value: value2,
+              writable: true
+            };
+          }
+        }
+        return descriptor;
+      },
+      has(target, prop2) {
+        if (prop2 === STATE_SYMBOL) {
+          return true;
+        }
+        var s = sources.get(prop2);
+        var has = s === void 0 && Reflect.has(target, prop2);
+        if (s !== void 0 || (active_effect !== null || active_reaction !== null) && (!has || get_descriptor(target, prop2)?.writable)) {
+          if (s === void 0) {
+            s = with_parent(() => {
+              var p = has ? proxy(target[prop2]) : UNINITIALIZED;
+              var s2 = /* @__PURE__ */ state(p);
+              return s2;
+            });
+            sources.set(prop2, s);
+          }
+          var value2 = get$1(s);
+          return value2 !== UNINITIALIZED;
+        }
+        return has;
+      },
+      set(target, prop2, value2, receiver) {
+        check_mutation(version);
+        var s = sources.get(prop2);
+        var has = prop2 in target;
+        if (is_proxied_array && prop2 === "length") {
+          for (var i = value2; i < batch_value(
+            /** @type {Source<number>} */
+            s
+          ); i += 1) {
+            var other_s = sources.get(i + "");
+            if (other_s === void 0 && i in target) {
+              other_s = initial_source(i + "", get_descriptor(target, i));
+              sources.set(i + "", other_s);
+            }
+            if (other_s !== void 0) {
+              unchecked_set(other_s, UNINITIALIZED);
+            }
+          }
+        }
+        var descriptor = get_descriptor(target, prop2);
+        if (s === void 0) {
+          if (!has || descriptor?.writable) {
+            s = initial_source(prop2, descriptor);
+            unchecked_set(s, proxy(value2));
+            sources.set(prop2, s);
+          }
+        } else {
+          has = batch_value(s) !== UNINITIALIZED;
+          var p = with_parent(() => proxy(value2));
+          unchecked_set(s, p);
+        }
+        if (descriptor?.set) {
+          descriptor.set.call(receiver, value2);
+        }
+        if (!has) {
+          if (is_proxied_array && typeof prop2 === "string") {
+            var ls = (
+              /** @type {Source<number>} */
+              sources.get("length")
+            );
+            var n = Number(prop2);
+            if (Number.isInteger(n) && n >= batch_value(ls)) {
+              unchecked_set(ls, n + 1);
+            }
+          }
+          unchecked_increment(version);
+        }
+        return true;
+      },
+      ownKeys(target) {
+        get$1(version);
+        var own_keys = Reflect.ownKeys(target).filter((key3) => {
+          var source3 = sources.get(key3);
+          return source3 === void 0 || observed_value(source3) !== UNINITIALIZED;
+        });
+        for (var [key2, source2] of sources) {
+          if (observed_value(source2) !== UNINITIALIZED && !(key2 in target)) {
+            own_keys.push(key2);
+          }
+        }
+        return own_keys;
+      },
+      setPrototypeOf() {
+        state_prototype_fixed();
+      }
+    }
+  );
+}
+function get_proxied_value(value) {
+  try {
+    if (value !== null && typeof value === "object" && STATE_SYMBOL in value) {
+      return value[STATE_SYMBOL];
+    }
+  } catch {
+  }
+  return value;
+}
+function is(a, b) {
+  return Object.is(get_proxied_value(a), get_proxied_value(b));
+}
+let current_renderer = null;
+var $window;
+var $document;
+var first_child_getter = invalid_bundler_config;
+var next_sibling_getter = invalid_bundler_config;
+function init_operations() {
+  if ($window !== void 0) {
+    return;
+  }
+  $window = window;
+  $document = document;
+  var element_prototype = Element.prototype;
+  var node_prototype = Node.prototype;
+  var text_prototype = Text.prototype;
+  first_child_getter = get_descriptor(node_prototype, "firstChild").get;
+  next_sibling_getter = get_descriptor(node_prototype, "nextSibling").get;
+  if (is_extensible(element_prototype)) {
+    element_prototype[CLASS_CACHE] = void 0;
+    element_prototype[ATTRIBUTES_CACHE] = null;
+    element_prototype[STYLE_CACHE] = void 0;
+    element_prototype.__e = void 0;
+  }
+  if (is_extensible(text_prototype)) {
+    text_prototype[TEXT_CACHE] = void 0;
+  }
+}
+function create_text(value) {
+  return document.createTextNode(value);
+}
+function create_hydration_text() {
+  return document.createTextNode("");
+}
+function create_anchor() {
+  return document.createTextNode("");
+}
+// @__NO_SIDE_EFFECTS__
+function get_first_child(node) {
+  return (
+    /** @type {TemplateNode | null} */
+    first_child_getter.call(node)
+  );
+}
+// @__NO_SIDE_EFFECTS__
+function get_next_sibling(node) {
+  return (
+    /** @type {TemplateNode | null} */
+    next_sibling_getter.call(node)
+  );
+}
+function child(node, is_text) {
+  if (!hydrating) {
+    return /* @__PURE__ */ get_first_child(node);
+  }
+  var child2 = /* @__PURE__ */ get_first_child(hydrate_node);
+  if (child2 === null) {
+    child2 = /** @type {TemplateNode} */
+    append_child(hydrate_node, create_hydration_text());
+  } else if (is_text && node_type(child2) !== TEXT_NODE) {
+    var text2 = create_hydration_text();
+    insert_before(child2, text2);
+    set_hydrate_node(text2);
+    return text2;
+  }
+  if (is_text) {
+    merge_text_nodes(
+      /** @type {Text} */
+      child2
+    );
+  }
+  set_hydrate_node(child2);
+  return child2;
+}
+function first_child(node, is_text = false) {
+  if (!hydrating) {
+    var first = /* @__PURE__ */ get_first_child(node);
+    if (is_comment(first) && get_node_value(first) === "") return /* @__PURE__ */ get_next_sibling(first);
+    return first;
+  }
+  if (is_text) {
+    if (node_type(hydrate_node) !== TEXT_NODE) {
+      var text2 = create_hydration_text();
+      if (hydrate_node) insert_before(hydrate_node, text2);
+      set_hydrate_node(text2);
+      return text2;
+    }
+    merge_text_nodes(
+      /** @type {Text} */
+      hydrate_node
+    );
+  }
+  return hydrate_node;
+}
+function only_child(node, is_text = false) {
+  if (!hydrating) {
+    return /* @__PURE__ */ get_first_child(node);
+  }
+  var first = child(node, is_text);
+  reset(node);
+  return first;
+}
+function sibling(node, count = 1, is_text = false) {
+  let next_sibling = hydrating ? hydrate_node : node;
+  var last_sibling;
+  while (count--) {
+    last_sibling = next_sibling;
+    next_sibling = /** @type {TemplateNode} */
+    /* @__PURE__ */ get_next_sibling(next_sibling);
+  }
+  if (!hydrating) {
+    return next_sibling;
+  }
+  if (is_text) {
+    if (node_type(next_sibling) !== TEXT_NODE) {
+      var text2 = create_hydration_text();
+      if (next_sibling === null) {
+        if (last_sibling) insert_after(last_sibling, text2);
+      } else {
+        insert_before(next_sibling, text2);
+      }
+      set_hydrate_node(text2);
+      return text2;
+    }
+    merge_text_nodes(
+      /** @type {Text} */
+      next_sibling
+    );
+  }
+  set_hydrate_node(next_sibling);
+  return next_sibling;
+}
+function clear_text_content(node) {
+  node.textContent = "";
+}
+function should_defer_append() {
+  if (eager_block_writes === null) return false;
+  var flags2 = (
+    /** @type {Effect} */
+    active_effect.f
+  );
+  return (flags2 & REACTION_RAN) !== 0;
+}
+function create_element(tag, namespace, is2) {
+  if (namespace == null || namespace === NAMESPACE_HTML) {
+    return (
+      /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
+      is2 ? document.createElement(tag, { is: is2 }) : document.createElement(tag)
+    );
+  }
+  return (
+    /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
+    is2 ? document.createElementNS(namespace, tag, { is: is2 }) : document.createElementNS(namespace, tag)
+  );
+}
+function create_fragment() {
+  return document.createDocumentFragment();
+}
+function create_comment(data = "") {
+  return document.createComment(data);
+}
+function set_attribute$1(element, key2, value = "") {
+  if (key2.startsWith("xlink:")) {
+    element.setAttributeNS("http://www.w3.org/1999/xlink", key2, value);
+    return;
+  }
+  return element.setAttribute(key2, value);
+}
+function merge_text_nodes(text2) {
+  if (
+    /** @type {string} */
+    text2.nodeValue.length < 65536
+  ) {
+    return;
+  }
+  let next2 = text2.nextSibling;
+  while (next2 !== null && node_type(next2) === TEXT_NODE) {
+    next2.remove();
+    text2.nodeValue += /** @type {string} */
+    next2.nodeValue;
+    next2 = text2.nextSibling;
+  }
+}
+function is_comment(node) {
+  return node instanceof Comment;
+}
+function node_type(node) {
+  if (node == null) return void 0;
+  return node.nodeType;
+}
+function node_name(node) {
+  return node.nodeName;
+}
+function get_last_child(node) {
+  return (
+    /** @type {TemplateNode | null} */
+    node.lastChild
+  );
+}
+function get_parent_node(node) {
+  return (
+    /** @type {TemplateNode | null} */
+    node.parentNode
+  );
+}
+function append_child(parent, child2) {
+  return parent.appendChild(child2);
+}
+function insert_before(ref_node, new_node) {
+  ref_node.before(new_node);
+}
+function insert_after(ref_node, new_node) {
+  ref_node.after(new_node);
+}
+function remove_node(node) {
+  node.remove();
+}
+function remove_child(parent, child2) {
+  return (
+    /** @type {ChildNode} */
+    parent.removeChild(child2)
+  );
+}
+function set_node_value(node, value) {
+  node.nodeValue = value;
+}
+function get_node_value(node) {
+  return node.nodeValue;
+}
+function set_element_value(element, value) {
+  element.value = value ?? "";
+}
+function set_element_checked(element, checked) {
+  element.checked = checked;
+}
+function set_element_default_value(element, value) {
+  const existing_value = element.value;
+  element.defaultValue = value;
+  element.value = existing_value;
+}
+function set_element_default_checked(element, checked) {
+  const existing_value = element.checked;
+  element.defaultChecked = checked;
+  element.checked = existing_value;
+}
+function get_attribute(element, name) {
+  return element.getAttribute(name);
+}
+function remove_attribute(element, name) {
+  element.removeAttribute(name);
+}
+function has_attribute(element, name) {
+  return element.hasAttribute(name);
+}
+function set_inner_html(element, value) {
+  element.innerHTML = value;
+}
+function import_node(node, deep) {
+  return document.importNode(node, deep);
+}
+function add_event_listener(target, type, handler, options) {
+  target.addEventListener(type, handler, options);
+}
+function remove_event_listener(target, type, handler, options) {
+  target.removeEventListener(type, handler, options);
+}
+function style_set_property(element, property, value, priority) {
+  element.style.setProperty(property, value, priority);
+}
+function style_remove_property(element, property) {
+  element.style.removeProperty(property);
+}
+function set_css_text(element, value) {
+  element.style.cssText = value;
+}
+function class_list_toggle(element, name, force) {
+  element.classList.toggle(name, force);
+}
+function handle_error(error) {
+  var effect2 = active_effect;
+  if (effect2 === null) {
+    return error;
+  }
+  if ((effect2.f & REACTION_RAN) === 0 && (effect2.f & EFFECT) === 0) {
+    throw error;
+  }
+  invoke_error_boundary(error, effect2);
+}
+function invoke_error_boundary(error, effect2) {
+  if (error === HYDRATION_ERROR) {
+    throw error;
+  }
+  if (effect2 !== null && (effect2.f & DESTROYED) !== 0) {
+    return;
+  }
+  while (effect2 !== null) {
+    if ((effect2.f & BOUNDARY_EFFECT) !== 0 && (effect2.f & (DESTROYED | DESTROYING)) === 0) {
+      if ((effect2.f & REACTION_RAN) === 0) {
+        throw error;
+      }
+      try {
+        effect2.b.error(error);
+        return;
+      } catch (e) {
+        error = e;
+      }
+    }
+    effect2 = effect2.parent;
+  }
+  throw error;
+}
+const STATUS_MASK = -7169;
+function set_signal_status(signal, status) {
+  signal.f = signal.f & STATUS_MASK | status;
+}
+function update_derived_status(derived2) {
+  if ((derived2.f & CONNECTED) !== 0 || derived2.edges === null) {
+    set_signal_status(derived2, CLEAN);
+  } else {
+    set_signal_status(derived2, MAYBE_DIRTY);
+  }
+}
 let component_context = null;
 function set_component_context(context) {
   component_context = context;
@@ -194,650 +840,1244 @@ function mark_as_component(component2 = {}) {
 function is_runes() {
   return true;
 }
-let micro_tasks = [];
-function run_micro_tasks() {
-  var tasks = micro_tasks;
-  micro_tasks = [];
-  run_all(tasks);
-}
-function queue_micro_task(fn) {
-  if (micro_tasks.length === 0 && !is_flushing_sync) {
-    var tasks = micro_tasks;
-    queueMicrotask(() => {
-      if (tasks === micro_tasks) run_micro_tasks();
-    });
-  }
-  micro_tasks.push(fn);
-}
-function flush_tasks() {
-  while (micro_tasks.length > 0) {
-    run_micro_tasks();
-  }
-}
-function derived_inert() {
+function flatten(blockers, sync, async, fn) {
+  var deriveds = sync.map(derived);
   {
-    console.warn(`https://svelte.dev/e/derived_inert`);
-  }
-}
-function hydration_mismatch(location2) {
-  {
-    console.warn(`https://svelte.dev/e/hydration_mismatch`);
-  }
-}
-function select_multiple_invalid_value() {
-  {
-    console.warn(`https://svelte.dev/e/select_multiple_invalid_value`);
-  }
-}
-function svelte_boundary_reset_noop() {
-  {
-    console.warn(`https://svelte.dev/e/svelte_boundary_reset_noop`);
-  }
-}
-let hydrating = false;
-function set_hydrating(value) {
-  hydrating = value;
-}
-let hydrate_node;
-function set_hydrate_node(node) {
-  if (node === null) {
-    hydration_mismatch();
-    throw HYDRATION_ERROR;
-  }
-  return hydrate_node = node;
-}
-function hydrate_next() {
-  return set_hydrate_node(/* @__PURE__ */ get_next_sibling(hydrate_node));
-}
-function reset(node) {
-  if (!hydrating) return;
-  if (/* @__PURE__ */ get_next_sibling(hydrate_node) !== null) {
-    hydration_mismatch();
-    throw HYDRATION_ERROR;
-  }
-  hydrate_node = node;
-}
-function next(count = 1) {
-  if (hydrating) {
-    var i = count;
-    var node = hydrate_node;
-    while (i--) {
-      node = /** @type {TemplateNode} */
-      /* @__PURE__ */ get_next_sibling(node);
-    }
-    hydrate_node = node;
-  }
-}
-function skip_nodes(remove = true) {
-  var depth = 0;
-  var node = hydrate_node;
-  while (true) {
-    if (node.nodeType === COMMENT_NODE) {
-      var data = (
-        /** @type {Comment} */
-        node.data
-      );
-      if (data === HYDRATION_END) {
-        if (depth === 0) return node;
-        depth -= 1;
-      } else if (data === HYDRATION_START || data === HYDRATION_START_ELSE || // "[1", "[2", etc. for if blocks
-      data[0] === "[" && !isNaN(Number(data.slice(1)))) {
-        depth += 1;
-      }
-    }
-    var next2 = (
-      /** @type {TemplateNode} */
-      /* @__PURE__ */ get_next_sibling(node)
-    );
-    if (remove) node.remove();
-    node = next2;
-  }
-}
-function read_hydration_instruction(node) {
-  if (!node || node.nodeType !== COMMENT_NODE) {
-    hydration_mismatch();
-    throw HYDRATION_ERROR;
-  }
-  return (
-    /** @type {Comment} */
-    node.data
-  );
-}
-function proxy(value) {
-  if (typeof value !== "object" || value === null || STATE_SYMBOL in value || COMPONENT_SYMBOL in value) {
-    return value;
-  }
-  const prototype = get_prototype_of(value);
-  if (prototype !== object_prototype && prototype !== array_prototype) {
-    return value;
-  }
-  var sources = /* @__PURE__ */ new Map();
-  var is_proxied_array = is_array(value);
-  var version = /* @__PURE__ */ state(0);
-  var parent_version = update_version;
-  var with_parent = (fn) => {
-    if (update_version === parent_version) {
-      return fn();
-    }
-    var reaction = active_reaction;
-    var version2 = update_version;
-    set_active_reaction(null);
-    set_update_version(parent_version);
-    var result = fn();
-    set_active_reaction(reaction);
-    set_update_version(version2);
-    return result;
-  };
-  if (is_proxied_array) {
-    sources.set("length", /* @__PURE__ */ state(
-      /** @type {any[]} */
-      value.length
-    ));
-  }
-  return new Proxy(
-    /** @type {any} */
-    value,
-    {
-      defineProperty(_, prop2, descriptor) {
-        if (!("value" in descriptor) || descriptor.configurable === false || descriptor.enumerable === false || descriptor.writable === false) {
-          state_descriptors_fixed();
-        }
-        var s = sources.get(prop2);
-        if (s === void 0) {
-          with_parent(() => {
-            var s2 = /* @__PURE__ */ state(descriptor.value);
-            sources.set(prop2, s2);
-            return s2;
-          });
-        } else {
-          set(s, descriptor.value, true);
-        }
-        return true;
-      },
-      deleteProperty(target, prop2) {
-        var s = sources.get(prop2);
-        if (s === void 0) {
-          if (prop2 in target) {
-            const s2 = with_parent(() => /* @__PURE__ */ state(UNINITIALIZED));
-            sources.set(prop2, s2);
-            increment(version);
-          }
-        } else {
-          set(s, UNINITIALIZED);
-          increment(version);
-        }
-        return true;
-      },
-      get(target, prop2, receiver) {
-        if (prop2 === STATE_SYMBOL) {
-          return value;
-        }
-        var s = sources.get(prop2);
-        var exists = prop2 in target;
-        if (s === void 0 && (!exists || get_descriptor(target, prop2)?.writable)) {
-          s = with_parent(() => {
-            var p = proxy(exists ? target[prop2] : UNINITIALIZED);
-            var s2 = /* @__PURE__ */ state(p);
-            return s2;
-          });
-          sources.set(prop2, s);
-        }
-        if (s !== void 0) {
-          var v = get(s);
-          return v === UNINITIALIZED ? void 0 : v;
-        }
-        return Reflect.get(target, prop2, receiver);
-      },
-      getOwnPropertyDescriptor(target, prop2) {
-        var descriptor = Reflect.getOwnPropertyDescriptor(target, prop2);
-        if (descriptor && "value" in descriptor) {
-          var s = sources.get(prop2);
-          if (s) descriptor.value = get(s);
-        } else if (descriptor === void 0) {
-          var source2 = sources.get(prop2);
-          var value2 = source2?.v;
-          if (source2 !== void 0 && value2 !== UNINITIALIZED) {
-            return {
-              enumerable: true,
-              configurable: true,
-              value: value2,
-              writable: true
-            };
-          }
-        }
-        return descriptor;
-      },
-      has(target, prop2) {
-        if (prop2 === STATE_SYMBOL) {
-          return true;
-        }
-        var s = sources.get(prop2);
-        var has = s !== void 0 && s.v !== UNINITIALIZED || Reflect.has(target, prop2);
-        if (s !== void 0 || active_effect !== null && (!has || get_descriptor(target, prop2)?.writable)) {
-          if (s === void 0) {
-            s = with_parent(() => {
-              var p = has ? proxy(target[prop2]) : UNINITIALIZED;
-              var s2 = /* @__PURE__ */ state(p);
-              return s2;
-            });
-            sources.set(prop2, s);
-          }
-          var value2 = get(s);
-          if (value2 === UNINITIALIZED) {
-            return false;
-          }
-        }
-        return has;
-      },
-      set(target, prop2, value2, receiver) {
-        var s = sources.get(prop2);
-        var has = prop2 in target;
-        if (is_proxied_array && prop2 === "length") {
-          for (var i = value2; i < /** @type {Source<number>} */
-          s.v; i += 1) {
-            var other_s = sources.get(i + "");
-            if (other_s !== void 0) {
-              set(other_s, UNINITIALIZED);
-            } else if (i in target) {
-              other_s = with_parent(() => /* @__PURE__ */ state(UNINITIALIZED));
-              sources.set(i + "", other_s);
-            }
-          }
-        }
-        if (s === void 0) {
-          if (!has || get_descriptor(target, prop2)?.writable) {
-            s = with_parent(() => /* @__PURE__ */ state(void 0));
-            set(s, proxy(value2));
-            sources.set(prop2, s);
-          }
-        } else {
-          has = s.v !== UNINITIALIZED;
-          var p = with_parent(() => proxy(value2));
-          set(s, p);
-        }
-        var descriptor = Reflect.getOwnPropertyDescriptor(target, prop2);
-        if (descriptor?.set) {
-          descriptor.set.call(receiver, value2);
-        }
-        if (!has) {
-          if (is_proxied_array && typeof prop2 === "string") {
-            var ls = (
-              /** @type {Source<number>} */
-              sources.get("length")
-            );
-            var n = Number(prop2);
-            if (Number.isInteger(n) && n >= ls.v) {
-              set(ls, n + 1);
-            }
-          }
-          increment(version);
-        }
-        return true;
-      },
-      ownKeys(target) {
-        get(version);
-        var own_keys = Reflect.ownKeys(target).filter((key3) => {
-          var source3 = sources.get(key3);
-          return source3 === void 0 || source3.v !== UNINITIALIZED;
-        });
-        for (var [key2, source2] of sources) {
-          if (source2.v !== UNINITIALIZED && !(key2 in target)) {
-            own_keys.push(key2);
-          }
-        }
-        return own_keys;
-      },
-      setPrototypeOf() {
-        state_prototype_fixed();
-      }
-    }
-  );
-}
-function get_proxied_value(value) {
-  try {
-    if (value !== null && typeof value === "object" && STATE_SYMBOL in value) {
-      return value[STATE_SYMBOL];
-    }
-  } catch {
-  }
-  return value;
-}
-function is(a, b) {
-  return Object.is(get_proxied_value(a), get_proxied_value(b));
-}
-var $window;
-var $document;
-var is_firefox;
-var first_child_getter;
-var next_sibling_getter;
-function init_operations() {
-  if ($window !== void 0) {
+    fn(deriveds);
     return;
   }
-  $window = window;
-  $document = document;
-  is_firefox = /Firefox/.test(navigator.userAgent);
-  var element_prototype = Element.prototype;
-  var node_prototype = Node.prototype;
-  var text_prototype = Text.prototype;
-  first_child_getter = get_descriptor(node_prototype, "firstChild").get;
-  next_sibling_getter = get_descriptor(node_prototype, "nextSibling").get;
-  if (is_extensible(element_prototype)) {
-    element_prototype[CLASS_CACHE] = void 0;
-    element_prototype[ATTRIBUTES_CACHE] = null;
-    element_prototype[STYLE_CACHE] = void 0;
-    element_prototype.__e = void 0;
-  }
-  if (is_extensible(text_prototype)) {
-    text_prototype[TEXT_CACHE] = void 0;
+}
+function merge_target(batch) {
+  while (batch.merged !== null) batch = batch.merged;
+  return batch;
+}
+let first_batch = null;
+let last_batch = null;
+let current_batch = null;
+let processing_batch = null;
+let teardown_context = null;
+function set_teardown_context(context) {
+  teardown_context = context;
+}
+function push_teardown_context(values) {
+  var context = teardown_context = {
+    reverted_values: new Map(teardown_context?.reverted_values),
+    derived_cache: /* @__PURE__ */ new Map(),
+    parent: teardown_context
+  };
+  for (const [source2, value] of values ?? []) context.reverted_values.set(source2, value);
+  return context;
+}
+function teardown_write(source2) {
+  for (var context = teardown_context; context !== null; context = context.parent) {
+    context.reverted_values.delete(source2);
+    context.derived_cache.clear();
   }
 }
-function create_text(value = "") {
-  return document.createTextNode(value);
-}
-// @__NO_SIDE_EFFECTS__
-function get_first_child(node) {
-  return (
-    /** @type {TemplateNode | null} */
-    first_child_getter.call(node)
-  );
-}
-// @__NO_SIDE_EFFECTS__
-function get_next_sibling(node) {
-  return (
-    /** @type {TemplateNode | null} */
-    next_sibling_getter.call(node)
-  );
-}
-function child(node, is_text) {
-  if (!hydrating) {
-    return /* @__PURE__ */ get_first_child(node);
-  }
-  var child2 = /* @__PURE__ */ get_first_child(hydrate_node);
-  if (child2 === null) {
-    child2 = hydrate_node.appendChild(create_text());
-  } else if (is_text && child2.nodeType !== TEXT_NODE) {
-    var text2 = create_text();
-    child2?.before(text2);
-    set_hydrate_node(text2);
-    return text2;
-  }
-  if (is_text) {
-    merge_text_nodes(
-      /** @type {Text} */
-      child2
-    );
-  }
-  set_hydrate_node(child2);
-  return child2;
-}
-function first_child(node, is_text = false) {
-  if (!hydrating) {
-    var first = /* @__PURE__ */ get_first_child(node);
-    if (first instanceof Comment && first.data === "") return /* @__PURE__ */ get_next_sibling(first);
-    return first;
-  }
-  if (is_text) {
-    if (hydrate_node?.nodeType !== TEXT_NODE) {
-      var text2 = create_text();
-      hydrate_node?.before(text2);
-      set_hydrate_node(text2);
-      return text2;
+let batch_values = null;
+let view_cache = null;
+let view_batch = null;
+let last_scheduled_effect = null;
+var rebases = /* @__PURE__ */ new Set();
+const pending_boundaries = /* @__PURE__ */ new Set();
+let is_flushing_sync = false;
+let collected_effects = null;
+let legacy_updates = null;
+var flush_count = 0;
+var seen = null;
+var count_deps = 0;
+let uid = 1;
+let last_processed = null;
+class Batch {
+  id = uid++;
+  /** True as soon as `#process` was called */
+  started = false;
+  linked = true;
+  /** @type {Batch | null} */
+  prev = null;
+  /** @type {Batch | null} */
+  next = null;
+  /** @type {Map<Effect, ReturnType<typeof deferred<any>>>} */
+  async_deriveds = /* @__PURE__ */ new Map();
+  /**
+   * The current values (and their versions) of any sources that are updated in this batch,
+   * including deriveds that were overridden via assignment — until it commits them (see `#commit`).
+   * Its keys are those of `this.previous`, plus the sources this batch gave their first value. `e` says whether
+   * the value is an error
+   * @type {Map<Value, BatchValue>}
+   */
+  current = /* @__PURE__ */ new Map();
+  /**
+   * The values (and their versions) of any sources that are updated in this batch _before_ those updates took place.
+   * For a derived, `assigned` says whether its value before was assigned, too (otherwise it was computed).
+   * A source that this batch gave its first value (e.g. an async expression that resolved for the first time) has
+   * no entry: there's no value from before it, so other views can't undo the write, and teardowns don't revert it.
+   * @type {Map<Value, BatchValue>}
+   */
+  previous = /* @__PURE__ */ new Map();
+  /**
+   * Results of reactions that belong to this batch rather than to the real world:
+   * deriveds evaluated in this batch's view of the world with values that are not the
+   * latest ones, and block/async effects that ran while this batch was processed.
+   * Effect records become global state when the batch commits (see `promote_record`)
+   * @type {Map<Reaction, BatchRecord> | null}
+   */
+  records = null;
+  /**
+   * Earlier batches whose changes are part of this batch's view of the world, because
+   * they intersect with it (this batch will be merged into them, see `#merge`)
+   * @type {Batch[]}
+   */
+  folded = [];
+  /**
+   * When the batch is committed (and the DOM is updated), we need to remove old branches
+   * and append new ones by calling the functions added inside (if/each/key/etc) blocks.
+   * Each callback maps to the writes that apply in the teardowns it causes, if it was added
+   * while block effects re-ran eagerly (see `eager_block_writes`)
+   * @type {Map<(batch: Batch) => void, Map<Value, BatchValue> | null>}
+   */
+  #commit_callbacks = /* @__PURE__ */ new Map();
+  /**
+   * If a fork is discarded, we need to destroy any effects that are no longer needed
+   * (see `#commit_callbacks`)
+   * @type {Map<(batch: Batch) => void, Map<Value, BatchValue> | null>}
+   */
+  #discard_callbacks = /* @__PURE__ */ new Map();
+  /**
+   * Async effects that are currently in flight
+   * @type {Map<Effect, number>}
+   */
+  #pending = /* @__PURE__ */ new Map();
+  /**
+   * Effects whose async work settled, waiting to be removed from `#pending`
+   * when this batch starts processing (so another batch flushing first doesn't
+   * treat this batch's boundary work as rendered before it flushes)
+   * @type {Effect[]}
+   */
+  #decremented = [];
+  /**
+   * A deferred that resolves when the batch is committed, used with `settled()`
+   * TODO replace with Promise.withResolvers once supported widely enough
+   * @type {{ promise: Promise<void>, resolve: (value?: any) => void, reject: (reason: unknown) => void } | null}
+   */
+  #deferred = null;
+  /**
+   * Effects to (re-)validate when this batch is processed next, and their status (DIRTY or MAYBE_DIRTY):
+   * those that were scheduled while it wasn't being processed (see {@link schedule}), and those whose run
+   * was deferred because it has pending work (see `#defer_effects`)
+   * @type {Map<Effect, number>}
+   */
+  #unprocessed = /* @__PURE__ */ new Map();
+  /**
+   * Effects that were scheduled in this batch but not yet 'resolved' into the
+   * root effects that need to be flushed. Resolving — the upwards traversal that
+   * marks the path to each effect on the shared effect tree (see #resolve) — is
+   * deferred until the batch is processed, so that the markers are created and
+   * consumed within a single traversal. Scheduling into other batches (which can
+   * happen concurrently, e.g. while a batch is committed) can therefore never
+   * observe (and be confused by) this batch's markers.
+   * May contain duplicates — deduplication happens during resolving
+   * @type {Effect[]}
+   */
+  #scheduled = [];
+  /**
+   * Branches that still exist, but will be destroyed when this batch
+   * is committed — we skip over these during `#process`
+   * @type {Set<Effect>}
+   */
+  #skipped_branches = /* @__PURE__ */ new Set();
+  /**
+   * Branches that this batch selected (see `unskip_effect`). A branch that is offscreen until
+   * it is committed (see `EFFECT_OFFSCREEN`) only exists in the views of the batches that selected it
+   * @type {Set<Effect>}
+   */
+  #unskipped_branches = /* @__PURE__ */ new Set();
+  is_fork = false;
+  /**
+   * The batch that this one was merged into, if any (see `#merge`). Its async work that is still in flight
+   * continues as part of that one
+   * @type {Batch | null}
+   */
+  merged = null;
+  /**
+   * Batches whose runs this batch aborted. Merge into them before waiting for pending work.
+   * Requests belong to this batch because a synchronous derived can abort outside traversal,
+   * before an unrelated batch is processed (e.g. a fork being committed).
+   * @type {Set<Batch>}
+   */
+  merge_requests = /* @__PURE__ */ new Set();
+  #committed = false;
+  #decrement_queued = false;
+  constructor() {
+    if (last_batch === null) {
+      first_batch = last_batch = this;
+    } else {
+      last_batch.next = this;
+      this.prev = last_batch;
     }
-    merge_text_nodes(
-      /** @type {Text} */
-      hydrate_node
-    );
+    last_batch = this;
   }
-  return hydrate_node;
-}
-function only_child(node, is_text = false) {
-  if (!hydrating) {
-    return /* @__PURE__ */ get_first_child(node);
+  #is_deferred() {
+    return false;
   }
-  var first = child(node, is_text);
-  reset(node);
-  return first;
-}
-function sibling(node, count = 1, is_text = false) {
-  let next_sibling = hydrating ? hydrate_node : node;
-  var last_sibling;
-  while (count--) {
-    last_sibling = next_sibling;
-    next_sibling = /** @type {TemplateNode} */
-    /* @__PURE__ */ get_next_sibling(next_sibling);
+  /**
+   * Whether `effect` is a branch that this batch skips, or that only exists offscreen for other batches
+   * @param {Effect} effect
+   */
+  #skips(effect2) {
+    return this.#skipped_branches.has(effect2) || (effect2.f & EFFECT_OFFSCREEN) !== 0 && !this.#unskipped_branches.has(effect2);
   }
-  if (!hydrating) {
-    return next_sibling;
+  /**
+   * Whether `effect` is inside a branch that this batch skips, i.e. doesn't exist in its view of the world
+   * @param {Effect} effect
+   */
+  is_skipped(effect2) {
+    for (var e = (
+      /** @type {Effect | null} */
+      effect2
+    ); e !== null; e = e.parent) {
+      if (this.#skips(e)) return true;
+    }
+    return false;
   }
-  if (is_text) {
-    if (next_sibling?.nodeType !== TEXT_NODE) {
-      var text2 = create_text();
-      if (next_sibling === null) {
-        last_sibling?.after(text2);
-      } else {
-        next_sibling.before(text2);
+  /**
+   * Whether async work in `effect` holds up this batch — or, with `root`, the boundary whose content `root` is.
+   * It doesn't if the effect is inside a branch that this batch skips (the branch is going to be destroyed),
+   * or inside a boundary that is pending (which shows its pending snippet in the meantime).
+   * Unlike a skipped branch, the content of a pending boundary does exist in the view of the batch: its
+   * effects are still re-validated (see `#revalidate`), they just don't keep the batch from committing
+   * @param {Effect} effect
+   * @param {Effect | null} [root]
+   */
+  is_blocked_by(effect2, root2 = null) {
+    return false;
+  }
+  /**
+   * Whether `root` (a boundary's `#main_effect`) exists and has no blocking pending async work in this batch's view
+   * @param {Effect} root
+   */
+  is_boundary_ready(root2) {
+    return true;
+  }
+  /**
+   * @param {Effect} effect
+   */
+  skip_effect(effect2) {
+    this.#skipped_branches.add(effect2);
+    this.#unskipped_branches.delete(effect2);
+  }
+  /**
+   * @param {Effect} effect
+   */
+  unskip_effect(effect2) {
+    if (this.#skipped_branches.delete(effect2) || !this.#unskipped_branches.has(effect2) && ((effect2.f & EFFECT_OFFSCREEN) !== 0 || this.folded.some((batch) => batch.#skipped_branches.has(effect2)))) {
+      this.revalidate_branch(effect2);
+    }
+    this.#unskipped_branches.add(effect2);
+  }
+  /**
+   * Like `unskip_effect`, for a branch that was just created offscreen while this batch is processed.
+   * Its effects ran in this batch's view of the world when they were created, so there's nothing to re-validate
+   * TODO can we skip revalidation in `unskip_effect` in more cases, by detecting whether things changed
+   * inside a branch while it was skipped?
+   * @param {Effect} effect
+   */
+  unskip_new_effect(effect2) {
+    this.#unskipped_branches.add(effect2);
+  }
+  /**
+   * @param {Effect} effect
+   */
+  revalidate_branch(effect2) {
+    for (var e = effect2.first; e !== null; e = e.next) {
+      var flags2 = e.f;
+      if ((flags2 & (DESTROYED | INERT)) === 0 && !this.#skips(e)) {
+        if ((flags2 & (BRANCH_EFFECT | ROOT_EFFECT | EAGER_EFFECT)) === 0 && e.fn !== null) {
+          this.schedule(e, MAYBE_DIRTY);
+        }
+        this.revalidate_branch(e);
       }
-      set_hydrate_node(text2);
-      return text2;
     }
-    merge_text_nodes(
-      /** @type {Text} */
-      next_sibling
-    );
   }
-  set_hydrate_node(next_sibling);
-  return next_sibling;
+  /**
+   * Convert the effects that were scheduled in this batch into the root effects
+   * that need to be traversed, marking the path to each effect (by clearing the
+   * `CLEAN` flag on ancestor branches) so that the traversal can find them.
+   * This happens right before traversal rather than at scheduling time, so that
+   * the markers left on the (shared) effect tree are created and consumed within
+   * a single traversal — scheduling into other batches can never observe them
+   * @returns {Effect[]}
+   */
+  #resolve() {
+    var roots = [];
+    for (const effect2 of this.#scheduled) {
+      if ((effect2.f & DESTROYED) !== 0 || (effect2.f & (DIRTY | MAYBE_DIRTY)) === 0) continue;
+      var e = effect2;
+      var covered = false;
+      while (e.parent !== null) {
+        e = e.parent;
+        var flags2 = e.f;
+        if ((flags2 & (ROOT_EFFECT | BRANCH_EFFECT)) !== 0) {
+          if ((flags2 & CLEAN) === 0) {
+            covered = true;
+            break;
+          }
+          e.f ^= CLEAN;
+        }
+      }
+      if (!covered) {
+        roots.push(e);
+      }
+    }
+    this.#scheduled = [];
+    return roots;
+  }
+  #process() {
+    var batch = this;
+    while (batch !== null) {
+      batch = batch.#process_step();
+    }
+  }
+  /**
+   * Processes this batch and returns the batch that needs to be processed next, if any
+   * @returns {Batch | null}
+   */
+  #process_step() {
+    current_batch = processing_batch = this;
+    if (this.#decremented.length > 0) {
+      for (const effect2 of this.#decremented) {
+        var count = this.#pending.get(effect2) ?? 0;
+        if (count <= 1) {
+          this.#pending.delete(effect2);
+        } else {
+          this.#pending.set(effect2, count - 1);
+        }
+      }
+      this.#decremented.length = 0;
+    }
+    teardown_context?.derived_cache.clear();
+    this.started = true;
+    last_processed = this.id;
+    if (this.#unprocessed.size > 0) {
+      for (const [e, status] of this.#unprocessed) this.#add(e, status);
+      this.#unprocessed.clear();
+    }
+    this.activate();
+    var effects = collected_effects = [];
+    var render_effects = [];
+    var updates = legacy_updates = [];
+    while (this.#scheduled.length > 0) {
+      if (flush_count++ > 1e3) {
+        this.#unlink();
+        infinite_loop_guard();
+      }
+      for (const root2 of this.#resolve()) {
+        try {
+          this.#traverse(root2, effects, render_effects);
+        } catch (e) {
+          reset_branch(root2, true);
+          if (!this.#is_deferred()) this.discard();
+          throw e;
+        }
+      }
+      if (this.#scheduled.length > 0) {
+        for (const effect2 of render_effects) this.#scheduled.push(effect2);
+        for (const effect2 of effects) this.#scheduled.push(effect2);
+        render_effects.length = 0;
+        effects.length = 0;
+      }
+    }
+    current_batch = null;
+    if (updates.length > 0) {
+      var batch = Batch.ensure();
+      for (const e of updates) {
+        if ((e.f & CLEAN) === 0) batch.schedule(e, MAYBE_DIRTY);
+      }
+    }
+    collected_effects = null;
+    legacy_updates = null;
+    if (this.merge_requests.size > 0) {
+      const sorted = Array.from(this.merge_requests, merge_target).filter((batch2) => batch2 !== this && batch2.linked && !batch2.is_fork).sort((a, b) => a.id - b.id);
+      this.merge_requests.clear();
+      if (sorted.length > 0) {
+        this.#defer_effects(render_effects);
+        this.#defer_effects(effects);
+        var target = this;
+        var i = sorted.length;
+        while (i--) {
+          var earlier = sorted[i];
+          if (earlier === target) continue;
+          earlier.#merge(target);
+          target = earlier;
+        }
+        return target;
+      }
+    }
+    if (this.#is_deferred()) {
+      this.#defer_effects(render_effects);
+      this.#defer_effects(effects);
+      for (const e of this.#skipped_branches) {
+        reset_branch(e);
+      }
+      if (updates.length > 0) {
+        return (
+          /** @type {Batch} */
+          /** @type {unknown} */
+          current_batch
+        );
+      }
+      return null;
+    }
+    const earlier_batch = this.#find_earlier_batch();
+    if (earlier_batch) {
+      this.#defer_effects(render_effects);
+      this.#defer_effects(effects);
+      earlier_batch.#merge(this);
+      return earlier_batch;
+    }
+    this.#release_records(true);
+    this.#run_callbacks(this.#commit_callbacks);
+    var was_flushing_effects = is_flushing_effects;
+    var previous_captured_writes = captured_writes;
+    try {
+      is_flushing_effects = true;
+      var earlier_writes = flush_queued_effects(render_effects);
+      if (custom_renderers_flag && before_effects !== null) ;
+      flush_queued_effects(effects, earlier_writes);
+    } finally {
+      is_flushing_effects = was_flushing_effects;
+      captured_writes = previous_captured_writes;
+    }
+    this.#deferred?.resolve();
+    var next_batch = (
+      /** @type {Batch | null} */
+      /** @type {unknown} */
+      current_batch
+    );
+    if (this.#pending.size === 0 && (this.#scheduled.length === 0 || next_batch !== null)) {
+      this.#unlink();
+    }
+    if (next_batch !== null) {
+      if (teardown_context !== null) {
+        for (const [source2, snapshot] of teardown_context.reverted_values) {
+          if (next_batch.previous.get(source2)?.wv !== snapshot.wv) {
+            teardown_context.reverted_values.delete(source2);
+          }
+        }
+      }
+    }
+    return next_batch;
+  }
+  /**
+   * Schedule the reactions that (transitively) depend on `sources` for re-validation in this batch.
+   * They are marked MAYBE_DIRTY, which means that they are only re-run if the exact versions
+   * of their dependencies differ from the ones they last saw (in this batch's view of the world)
+   * @param {Iterable<Source>} sources
+   */
+  #revalidate(sources) {
+    return;
+  }
+  /**
+   * Traverse the effect tree, executing effects or stashing
+   * them for later execution as appropriate
+   * @param {Effect} root
+   * @param {Effect[]} effects
+   * @param {Effect[]} render_effects
+   */
+  #traverse(root2, effects, render_effects) {
+    root2.f ^= CLEAN;
+    var effect2 = root2.first;
+    while (effect2 !== null) {
+      var flags2 = effect2.f;
+      var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
+      var is_skippable_branch = is_branch && (flags2 & CLEAN) !== 0;
+      var skip = is_skippable_branch || (flags2 & (INERT | EAGER_EFFECT)) !== 0 || this.#skips(effect2);
+      if (!skip && effect2.fn !== null) {
+        if (is_branch) {
+          effect2.f ^= CLEAN;
+        } else if ((flags2 & EFFECT) !== 0) {
+          effects.push(effect2);
+        } else if (is_dirty(effect2)) {
+          update_effect(effect2);
+        }
+        var child2 = effect2.first;
+        if (child2 !== null) {
+          effect2 = child2;
+          continue;
+        }
+      }
+      while (effect2 !== null) {
+        var next2 = effect2.next;
+        if (next2 !== null) {
+          effect2 = next2;
+          break;
+        }
+        effect2 = effect2.parent;
+      }
+    }
+  }
+  #find_earlier_batch() {
+    for (var batch = this.prev; batch !== null; batch = batch.prev) {
+      if (!batch.is_fork && this.#intersects(batch)) return batch;
+    }
+    return null;
+  }
+  /** @param {Batch} batch */
+  #intersects(batch) {
+    for (const source2 of this.current.keys()) {
+      if (batch.current.has(source2)) return true;
+    }
+    return false;
+  }
+  /**
+   * Take over the writes of a later batch that depends on this one, because it finished first
+   * or aborted one of this batch's runs.
+   * Values it produced (async results, deriveds) remain valid; block effects select their
+   * branches again for this batch, if needed (their selections are keyed by batch)
+   * @param {Batch} batch
+   */
+  #merge(batch) {
+    for (const target of batch.merge_requests) this.merge_requests.add(target);
+    batch.merge_requests.clear();
+    for (const [source2, entry] of batch.current) {
+      if (!this.previous.has(source2)) {
+        const previous = batch.previous.get(source2);
+        if (previous) this.previous.set(source2, previous);
+      }
+      this.current.set(source2, entry);
+    }
+    for (const [effect2, deferred2] of batch.async_deriveds) {
+      const d = this.async_deriveds.get(effect2);
+      if (d && d !== deferred2) deferred2.promise.then(d.resolve, d.reject);
+      this.async_deriveds.set(effect2, deferred2);
+    }
+    for (const [reaction, record] of batch.records ?? []) {
+      if ((reaction.f & BLOCK_EFFECT) === 0) {
+        this.records?.get(reaction);
+        (this.records ??= /* @__PURE__ */ new Map()).set(reaction, record);
+        batch.records?.delete(reaction);
+      }
+    }
+    batch.async_deriveds.clear();
+    if (batch.#pending.size > 0) {
+      for (const [effect2, count] of batch.#pending) {
+        this.#pending.set(effect2, (this.#pending.get(effect2) ?? 0) + count);
+      }
+      batch.#pending.clear();
+    }
+    if (batch.#decremented.length > 0) {
+      for (const effect2 of batch.#decremented) {
+        this.#decremented.push(effect2);
+      }
+      batch.#decremented.length = 0;
+    }
+    if (batch.#unprocessed.size > 0) {
+      for (const [effect2, status] of batch.#unprocessed) {
+        this.#add_dirty_effect(effect2, status);
+      }
+      batch.#unprocessed.clear();
+    }
+    const discard = () => batch.discard();
+    this.oncommit(discard);
+    this.ondiscard(discard);
+    batch.merged = this;
+    batch.#unlink();
+  }
+  /**
+   * Note that `effect` needs to be (re-)validated, without downgrading a DIRTY effect to MAYBE_DIRTY
+   * @param {Effect} effect
+   * @param {number} status DIRTY or MAYBE_DIRTY
+   */
+  #add_dirty_effect(effect2, status) {
+    if (status === DIRTY || this.#unprocessed.get(effect2) !== DIRTY) {
+      this.#unprocessed.set(effect2, status);
+    }
+  }
+  /**
+   * @param {Effect[]} effects
+   */
+  #defer_effects(effects) {
+    for (var i = 0; i < effects.length; i += 1) {
+      var effect2 = effects[i];
+      var status = effect2.f & (DIRTY | MAYBE_DIRTY);
+      if (status !== 0) {
+        this.#add_dirty_effect(effect2, effect2.dv === null ? MAYBE_DIRTY : status);
+        set_signal_status(effect2, CLEAN);
+      }
+    }
+  }
+  /**
+   * Associate a change to a given source with the current
+   * batch, noting its previous and current values (and versions).
+   * The source itself is only updated if this is its latest value, i.e. unless this
+   * is a fork (whose writes only exist in its own view of the world) or a later batch
+   * already wrote to it (e.g. because an async expression resolved in an earlier batch).
+   * @param {Value} source
+   * @param {any} value
+   * @param {boolean} same whether the value equals the real one (it can, if this batch sees another one, see
+   * `internal_set`) — in which case the source isn't updated, and the value gets the same version
+   * @param {boolean} [error] whether the value is an error (thrown when read, see `runtime.js#get`)
+   * @param {Effect[] | null} [updated_during_traversal]
+   */
+  capture(source2, value, same, error = false, updated_during_traversal = null) {
+    var previous = this.previous.get(source2);
+    var later = later_writer(this, source2);
+    if (previous === void 0) {
+      previous = later?.previous.get(source2);
+      if (previous === void 0 && (source2.v !== UNINITIALIZED || (source2.f & (DERIVED | ASYNC)) === 0)) {
+        previous = {
+          v: source2.v,
+          wv: source2.wv,
+          e: (source2.f & ERROR_VALUE) !== 0,
+          assigned: (source2.f & ASSIGNED) !== 0
+        };
+      }
+      if (previous !== void 0) this.previous.set(source2, previous);
+    }
+    if (is_destroying_effect) {
+      teardown_write(source2);
+    } else if (previous !== void 0) {
+      teardown_context?.reverted_values.set(source2, previous);
+      teardown_context?.derived_cache.clear();
+    }
+    var entry = {
+      v: value,
+      wv: same ? source2.wv : increment_write_version(),
+      e: error,
+      // a write to a derived is an assignment
+      assigned: (source2.f & DERIVED) !== 0,
+      async: (source2.f & ASYNC) !== 0
+    };
+    this.current.set(source2, entry);
+    if (is_flushing_effects) {
+      (captured_writes ??= /* @__PURE__ */ new Set()).add(source2);
+    }
+    batch_values?.set(source2, entry);
+    if (same) invalidate_derived_checks();
+    view_cache?.delete(
+      /** @type {Derived} */
+      source2
+    );
+    if (!this.is_fork && later !== null) later.previous.set(source2, entry);
+    if (!this.is_fork && !same && later === null) {
+      apply(source2, entry);
+    }
+    if (!same) {
+      seen = null;
+      count_deps = 0;
+      this.mark(source2, DIRTY, updated_during_traversal);
+      seen = null;
+    }
+  }
+  deactivate() {
+    current_batch = processing_batch = batch_values = view_cache = view_batch = null;
+  }
+  flush() {
+    var context = push_teardown_context(this.previous);
+    try {
+      this.#process();
+      if (rebases.size > 0) {
+        for (const batch of rebases) {
+          rebases.delete(batch);
+          if (batch.linked && !batch.#decrement_queued) {
+            batch.#process();
+          }
+        }
+      }
+    } finally {
+      flush_count = 0;
+      last_scheduled_effect = null;
+      collected_effects = null;
+      legacy_updates = null;
+      teardown_context = context.parent;
+      this.deactivate();
+    }
+  }
+  discard() {
+    this.#run_callbacks(this.#discard_callbacks);
+    for (const deferred2 of this.async_deriveds.values()) {
+      deferred2.reject(OBSOLETE);
+    }
+    this.#unlink();
+    this.#deferred?.resolve();
+  }
+  #commit() {
+    return;
+  }
+  /**
+   * Make this batch's writes the real world, part of every other batch's view (see `#commit`).
+   * If it has pending work it stays linked, coming first from now on (see `#move_to_front`)
+   */
+  commit_writes() {
+    return;
+  }
+  /**
+   * @param {Effect} effect
+   */
+  increment(effect2) {
+    return;
+  }
+  /**
+   * @param {Effect} effect
+   */
+  decrement(effect2) {
+    return;
+  }
+  /** @param {(batch: Batch) => void} fn */
+  oncommit(fn) {
+    this.#commit_callbacks.set(fn, eager_block_writes?.size ? eager_block_writes : null);
+  }
+  /** @param {(batch: Batch) => void} fn */
+  ondiscard(fn) {
+    this.#discard_callbacks.set(fn, eager_block_writes?.size ? eager_block_writes : null);
+  }
+  /**
+   * Runs the commit/discard callbacks.
+   * A callback that was added while block effects re-ran eagerly detaches the branches that such a run
+   * deselected (see `flush_queued_effects`). The teardowns it causes see the writes that applied in the
+   * run's view, like they would have during the run: of the values that the current teardown context
+   * reverts, the writes of the effects that ran before the one whose writes caused the run are restored.
+   * Callbacks run untracked, because a batch can commit while an effect runs (e.g. one that calls `flushSync`)
+   * @param {Map<(batch: Batch) => void, Map<Value, BatchValue> | null>} callbacks
+   */
+  #run_callbacks(callbacks) {
+    untrack(() => {
+      for (const [fn, writes] of callbacks) {
+        if (writes === null) {
+          fn(this);
+          continue;
+        }
+        var context = push_teardown_context();
+        for (const [source2, write] of writes) {
+          if (context.reverted_values.has(source2)) context.reverted_values.set(source2, write);
+        }
+        try {
+          fn(this);
+        } finally {
+          teardown_context = context.parent;
+        }
+      }
+    });
+    callbacks.clear();
+  }
+  settled() {
+    return (this.#deferred ??= deferred()).promise;
+  }
+  static ensure() {
+    if (current_batch === null) {
+      const batch = current_batch = new Batch();
+      if (processing_batch === null && !is_flushing_sync) {
+        queue_micro_task(() => {
+          if (!batch.started) {
+            batch.flush();
+          }
+        });
+      }
+    }
+    return current_batch;
+  }
+  /**
+   * Make this the current batch, and its view of the world the active one
+   */
+  activate() {
+    current_batch = this;
+    view_batch = this;
+    if (last_processed !== this.id) last_processed = null;
+    {
+      batch_values = view_cache = null;
+      return;
+    }
+  }
+  /**
+   * The record of `reaction` in this batch's view of the world, i.e. that of this batch
+   * or of the (earlier) batches whose changes it includes, if any
+   * @param {Reaction} reaction
+   * @returns {BatchRecord | undefined}
+   */
+  get_record(reaction) {
+    var record = this.records?.get(reaction);
+    var i = this.folded.length;
+    while (record === void 0 && i--) {
+      record = this.folded[i].records?.get(reaction);
+    }
+    return record;
+  }
+  /**
+   * @param {Value} signal
+   * @param {number} status should be DIRTY or MAYBE_DIRTY
+   * @param {Effect[] | null} [updated_during_traversal]
+   * @returns {void}
+   */
+  mark(signal, status, updated_during_traversal = null) {
+    var reactions = signal.reactions;
+    if (reactions === null) return;
+    var length = reactions.length;
+    count_deps += length;
+    if (count_deps > 1e5 && seen === null) seen = /* @__PURE__ */ new Set();
+    if (seen !== null) {
+      if (seen.has(signal)) return;
+      seen.add(signal);
+    }
+    for (var i = 0; i < length; i++) {
+      var reaction = reactions[i];
+      var flags2 = reaction.f;
+      var not_dirty = (flags2 & DIRTY) === 0;
+      if ((flags2 & DERIVED) !== 0) {
+        if (not_dirty) {
+          set_signal_status(reaction, status);
+        }
+        var derived2 = (
+          /** @type {Derived} */
+          reaction
+        );
+        view_cache?.delete(derived2);
+        this.mark(derived2, MAYBE_DIRTY, updated_during_traversal);
+      } else if (not_dirty) {
+        var effect2 = (
+          /** @type {Effect} */
+          reaction
+        );
+        if ((flags2 & BLOCK_EFFECT) !== 0 && eager_block_effects !== null) {
+          set_signal_status(effect2, status);
+          eager_block_effects.add(effect2);
+        }
+        if (updated_during_traversal !== null) {
+          set_signal_status(effect2, status);
+          updated_during_traversal.push(effect2);
+        } else {
+          this.schedule(effect2, status);
+        }
+      }
+    }
+  }
+  /**
+   * Schedule `effect` to be (re-)validated when this batch is processed. Its status only applies right
+   * away if this is the batch that the current flush processes (next), or if a reaction is running (which
+   * may have read what changed). Otherwise, whether an effect is dirty depends on this batch's view of the
+   * world, so other batches (which may be processed first) mustn't see it: it is kept with this batch until
+   * it is processed, and then checked against the exact versions of its dependencies (i.e. MAYBE_DIRTY)
+   * @param {Effect} effect
+   * @param {number} status DIRTY or MAYBE_DIRTY
+   */
+  schedule(effect2, status) {
+    last_scheduled_effect = effect2;
+    if (view_batch !== null && view_batch !== this && effect2 !== active_reaction) {
+      this.#add_dirty_effect(
+        effect2,
+        (effect2.f & REACTION_IS_UPDATING) !== 0 ? status : MAYBE_DIRTY
+      );
+      return;
+    }
+    if (processing_batch !== this && active_reaction === null) {
+      if (this.prev !== null || this.next !== null || this.is_fork) {
+        this.#add_dirty_effect(effect2, MAYBE_DIRTY);
+        return;
+      }
+      status = MAYBE_DIRTY;
+    }
+    this.#add(effect2, status);
+  }
+  /**
+   * @param {Effect} effect
+   * @param {number} status
+   */
+  #add(effect2, status) {
+    if ((effect2.f & DIRTY) === 0) {
+      set_signal_status(effect2, status);
+    }
+    this.#scheduled.push(effect2);
+  }
+  /** @param {boolean} commit whether the effects' runs become global state */
+  #release_records(commit = false) {
+    var records = this.records;
+    if (records === null) return;
+    this.records = null;
+    for (const [reaction, record] of records) {
+      if ((reaction.f & (DERIVED | DESTROYED)) === 0) {
+        var replaced = (reaction.f & ASYNC) !== 0 && is_outdated(record) && !is_outdated(reaction);
+        if (commit && !replaced) {
+          promote_record(reaction, record);
+          if ((reaction.f & ASYNC) !== 0) {
+            for (let b = first_batch; b !== null; b = b.next) {
+              if (b !== this && !b.records?.has(reaction)) {
+                b.async_deriveds.get(
+                  /** @type {Effect} */
+                  reaction
+                )?.reject(OBSOLETE);
+              }
+            }
+          }
+        }
+        prune_edges(reaction);
+      }
+    }
+  }
+  /**
+   * A batch that committed while work inside a pending boundary was in flight stays linked, so that the results
+   * arrive in it. Its writes are the real world now, part of every other batch's view, so it comes first from now
+   * on: This ensures logic about who sees what values in intersects/merge/etc work correctly.
+   */
+  #move_to_front() {
+    return;
+  }
+  #unlink() {
+    if (!this.linked) return;
+    var prev = this.prev;
+    var next2 = this.next;
+    if (prev === null) {
+      first_batch = next2;
+    } else {
+      prev.next = next2;
+    }
+    if (next2 === null) {
+      last_batch = prev;
+    } else {
+      next2.prev = prev;
+    }
+    this.linked = false;
+    this.#release_records();
+  }
 }
-function clear_text_content(node) {
-  node.textContent = "";
+let before_effects = null;
+function flushSync(fn) {
+  var was_flushing_sync = is_flushing_sync;
+  var previous_view_batch = view_batch !== current_batch ? view_batch : null;
+  is_flushing_sync = true;
+  try {
+    var result;
+    if (fn) ;
+    while (true) {
+      flush_tasks();
+      if (current_batch === null) {
+        return (
+          /** @type {T} */
+          result
+        );
+      }
+      current_batch.flush();
+    }
+  } finally {
+    is_flushing_sync = was_flushing_sync;
+    view_batch = previous_view_batch;
+  }
 }
-function should_defer_append() {
+function infinite_loop_guard() {
+  try {
+    effect_update_depth_exceeded();
+  } catch (error) {
+    invoke_error_boundary(error, last_scheduled_effect);
+  }
+}
+var is_flushing_effects = false;
+var captured_writes = null;
+let eager_block_effects = null;
+let eager_block_writes = null;
+function defer_if_pending(effect2) {
+  if ((effect2.f & (EFFECT | REACTION_RAN)) !== EFFECT) return false;
+  for (var boundary = effect2.b; boundary !== null; boundary = boundary.parent) {
+    if (boundary.is_pending) {
+      boundary.defer_effect(effect2);
+      return true;
+    }
+  }
   return false;
 }
-function create_element(tag, namespace, is2) {
-  if (namespace == null || namespace === NAMESPACE_HTML) {
-    return (
-      /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
-      is2 ? document.createElement(tag, { is: is2 }) : document.createElement(tag)
-    );
-  }
-  return (
-    /** @type {T extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[T] : Element} */
-    is2 ? document.createElementNS(namespace, tag, { is: is2 }) : document.createElementNS(namespace, tag)
-  );
-}
-function merge_text_nodes(text2) {
-  if (
-    /** @type {string} */
-    text2.nodeValue.length < 65536
-  ) {
-    return;
-  }
-  let next2 = text2.nextSibling;
-  while (next2 !== null && next2.nodeType === TEXT_NODE) {
-    next2.remove();
-    text2.nodeValue += /** @type {string} */
-    next2.nodeValue;
-    next2 = text2.nextSibling;
-  }
-}
-function handle_error(error) {
-  var effect2 = active_effect;
-  if (effect2 === null) {
-    active_reaction.f |= ERROR_VALUE;
-    return error;
-  }
-  if ((effect2.f & REACTION_RAN) === 0 && (effect2.f & EFFECT) === 0) {
-    throw error;
-  }
-  invoke_error_boundary(error, effect2);
-}
-function invoke_error_boundary(error, effect2) {
-  if (effect2 !== null && (effect2.f & DESTROYED) !== 0) {
-    return;
-  }
-  while (effect2 !== null) {
-    if ((effect2.f & BOUNDARY_EFFECT) !== 0 && (effect2.f & (DESTROYED | DESTROYING)) === 0) {
-      if ((effect2.f & REACTION_RAN) === 0) {
-        throw error;
+function flush_queued_effects(effects, earlier_writes = null) {
+  var length = effects.length;
+  if (length === 0) return earlier_writes;
+  var i = 0;
+  while (i < length) {
+    var effect2 = effects[i++];
+    if ((effect2.f & (DESTROYED | INERT)) === 0 && // don't run if already marked for destruction in the next batch
+    // (this can happen if an effect writes a value which e.g. makes an if block falsy)
+    !current_batch?.is_skipped(effect2) && !defer_if_pending(effect2) && is_dirty(effect2)) {
+      eager_block_effects = /* @__PURE__ */ new Set();
+      var version = write_version;
+      update_effect(effect2);
+      if (effect2.edges === null && effect2.first === null && effect2.nodes === null && effect2.teardown === null && effect2.ac === null) {
+        unlink_effect(effect2);
       }
-      try {
-        effect2.b.error(error);
-        return;
-      } catch (e) {
-        error = e;
-      }
-    }
-    effect2 = effect2.parent;
-  }
-  throw error;
-}
-const STATUS_MASK = -7169;
-function set_signal_status(signal, status) {
-  signal.f = signal.f & STATUS_MASK | status;
-}
-function update_derived_status(derived2) {
-  if ((derived2.f & CONNECTED) !== 0 || derived2.deps === null) {
-    set_signal_status(derived2, CLEAN);
-  } else {
-    set_signal_status(derived2, MAYBE_DIRTY);
-  }
-}
-function clear_marked(deps) {
-  if (deps === null) return;
-  for (const dep of deps) {
-    if ((dep.f & DERIVED) === 0 || (dep.f & WAS_MARKED) === 0) {
-      continue;
-    }
-    dep.f ^= WAS_MARKED;
-    clear_marked(
-      /** @type {Derived} */
-      dep.deps
-    );
-  }
-}
-function defer_effect(effect2, dirty_effects, maybe_dirty_effects) {
-  if ((effect2.f & DIRTY) !== 0) {
-    dirty_effects.add(effect2);
-  } else if ((effect2.f & MAYBE_DIRTY) !== 0) {
-    maybe_dirty_effects.add(effect2);
-  }
-  clear_marked(effect2.deps);
-  set_signal_status(effect2, CLEAN);
-}
-function subscribe_to_store(store2, run, invalidate) {
-  if (store2 == null) {
-    run(void 0);
-    return noop;
-  }
-  const unsub = untrack(
-    () => store2.subscribe(
-      run,
-      // @ts-expect-error
-      invalidate
-    )
-  );
-  return unsub.unsubscribe ? () => unsub.unsubscribe() : unsub;
-}
-const subscriber_queue = [];
-function writable(value, start = noop) {
-  let stop = null;
-  const subscribers = /* @__PURE__ */ new Set();
-  function set2(new_value) {
-    if (safe_not_equal(value, new_value)) {
-      value = new_value;
-      if (stop) {
-        const run_queue = !subscriber_queue.length;
-        for (const subscriber of subscribers) {
-          subscriber[1]();
-          subscriber_queue.push(subscriber, value);
-        }
-        if (run_queue) {
-          for (let i = 0; i < subscriber_queue.length; i += 2) {
-            subscriber_queue[i][0](subscriber_queue[i + 1]);
+      if (eager_block_effects?.size > 0) {
+        var previous_teardown_context = teardown_context;
+        if (earlier_writes !== null) push_teardown_context(earlier_writes);
+        var previous_eager_block_writes = eager_block_writes;
+        eager_block_writes = new Map(earlier_writes);
+        try {
+          for (const e of eager_block_effects) {
+            if ((e.f & (DESTROYED | INERT)) !== 0 || current_batch?.is_skipped(e)) continue;
+            const ordered_effects = [e];
+            let ancestor = e.parent;
+            while (ancestor !== null) {
+              if (eager_block_effects.has(ancestor)) {
+                eager_block_effects.delete(ancestor);
+                ordered_effects.push(ancestor);
+              }
+              ancestor = ancestor.parent;
+            }
+            for (let j = ordered_effects.length - 1; j >= 0; j--) {
+              const e2 = ordered_effects[j];
+              if ((e2.f & (DESTROYED | INERT)) !== 0 || current_batch?.is_skipped(e2)) continue;
+              update_effect(e2);
+            }
           }
-          subscriber_queue.length = 0;
+        } finally {
+          eager_block_writes = previous_eager_block_writes;
+          eager_block_effects?.clear();
+          teardown_context = previous_teardown_context;
+        }
+      }
+      if (write_version !== version && current_batch !== null && captured_writes !== null) {
+        for (const value of captured_writes) {
+          var write = current_batch.current.get(value);
+          if (write !== void 0 && write.wv > version) {
+            (earlier_writes ??= /* @__PURE__ */ new Map()).set(value, write);
+          }
         }
       }
     }
+    captured_writes?.clear();
   }
-  function update(fn) {
-    set2(fn(
-      /** @type {T} */
-      value
-    ));
-  }
-  function subscribe(run, invalidate = noop) {
-    const subscriber = [run, invalidate];
-    subscribers.add(subscriber);
-    if (subscribers.size === 1) {
-      stop = start(set2, update) || noop;
-    }
-    run(
-      /** @type {T} */
-      value
-    );
-    return () => {
-      subscribers.delete(subscriber);
-      if (subscribers.size === 0 && stop) {
-        stop();
-        stop = null;
-      }
-    };
-  }
-  return { set: set2, update, subscribe };
+  eager_block_effects = null;
+  return earlier_writes;
 }
-function get$1(store2) {
-  let value;
-  subscribe_to_store(store2, (_) => value = _)();
+function later_writer(batch, source2) {
+  var later = batch.next;
+  while (later !== null && (later.is_fork || !later.current.has(source2))) {
+    later = later.next;
+  }
+  return later;
+}
+function apply(source2, entry) {
+  invalidate_derived_checks();
+  source2.v = entry.v;
+  source2.wv = entry.wv;
+  source2.f = entry.e ? source2.f | ERROR_VALUE : source2.f & ~ERROR_VALUE;
+  if ((source2.f & DERIVED) !== 0) {
+    source2.f |= ASSIGNED;
+    update_derived_status(
+      /** @type {Derived} */
+      source2
+    );
+  }
+}
+function reset_branch(effect2, force = false) {
+  if (!force && (effect2.f & BRANCH_EFFECT) !== 0 && (effect2.f & CLEAN) !== 0) {
+    return;
+  }
+  set_signal_status(effect2, CLEAN);
+  var e = effect2.first;
+  while (e !== null) {
+    reset_branch(e, force);
+    e = e.next;
+  }
+}
+function source(v, stack) {
+  var signal = {
+    f: 0,
+    v,
+    reactions: null,
+    equals,
+    rv: 0,
+    wv: 0
+  };
+  return signal;
+}
+// @__NO_SIDE_EFFECTS__
+function state(v, stack) {
+  const s = source(v);
+  push_reaction_value(s);
+  return s;
+}
+// @__NO_SIDE_EFFECTS__
+function mutable_source(initial_value, immutable = false, trackable = true) {
+  const s = source(initial_value);
+  if (!immutable) {
+    s.equals = safe_equals;
+  }
+  return s;
+}
+function check_mutation(source2) {
+  if (active_reaction !== null && // since we are untracking the function inside `$inspect.with` we need to add this check
+  // to ensure we error if state is set inside an inspect effect
+  (!untracking || (active_reaction.f & EAGER_EFFECT) !== 0) && is_runes() && (active_reaction.f & (DERIVED | BLOCK_EFFECT | ASYNC | EAGER_EFFECT)) !== 0 && (current_sources === null || !current_sources.has(source2))) {
+    state_unsafe_mutation();
+  }
+}
+function set(source2, value, should_proxy = false) {
+  check_mutation(source2);
+  return unchecked_set(source2, value, should_proxy);
+}
+function unchecked_set(source2, value, should_proxy = false) {
+  let new_value = should_proxy ? proxy(value) : value;
+  return internal_set(source2, new_value, legacy_updates);
+}
+function internal_set(source2, value, updated_during_traversal = null) {
+  var same = source2.equals(value) && (source2.f & ERROR_VALUE) === 0;
+  var entry = batch_values?.get(source2);
+  if (!same || entry !== void 0 && (entry.e || !source2.equals.call(entry, value))) {
+    var batch = Batch.ensure();
+    if ((source2.f & (DERIVED | DIRTY | ASSIGNED)) === (DERIVED | DIRTY)) {
+      execute_derived(
+        /** @type {Derived} */
+        source2
+      );
+    }
+    batch.capture(source2, value, same, false, updated_during_traversal);
+    if (active_effect !== null && (active_effect.f & CLEAN) !== 0 && (active_effect.f & (BRANCH_EFFECT | ROOT_EFFECT)) === 0) {
+      if (untracked_writes === null) {
+        set_untracked_writes([source2]);
+      } else {
+        untracked_writes.push(source2);
+      }
+    }
+  } else if (is_destroying_effect) {
+    teardown_write(source2);
+  }
   return value;
 }
-let IS_UNMOUNTED = /* @__PURE__ */ Symbol("unmounted");
-function store_get(store2, store_name, stores) {
-  const entry = stores[store_name] ??= {
-    store: null,
-    source: /* @__PURE__ */ mutable_source(void 0),
-    unsubscribe: noop
+function unchecked_increment(source2) {
+  unchecked_set(source2, source2.v + 1);
+}
+// @__NO_SIDE_EFFECTS__
+function derived(fn) {
+  var flags2 = DERIVED | DIRTY;
+  if (active_effect !== null) {
+    active_effect.f |= EFFECT_PRESERVED;
+  }
+  const signal = {
+    ctx: component_context,
+    deps: null,
+    dv: null,
+    edges: null,
+    effects: null,
+    equals,
+    f: flags2,
+    fn,
+    reactions: null,
+    rv: 0,
+    v: (
+      /** @type {V} */
+      UNINITIALIZED
+    ),
+    wv: 0,
+    parent: active_effect,
+    ac: null
   };
-  if (entry.store !== store2 && !(IS_UNMOUNTED in stores)) {
-    entry.unsubscribe();
-    entry.store = store2 ?? null;
-    if (store2 == null) {
-      entry.source.v = void 0;
-      entry.unsubscribe = noop;
-    } else {
-      var is_synchronous_callback = true;
-      entry.unsubscribe = subscribe_to_store(store2, (v) => {
-        if (is_synchronous_callback) {
-          entry.source.v = v;
-        } else {
-          set(entry.source, v);
-        }
-      });
-      is_synchronous_callback = false;
+  return signal;
+}
+const OBSOLETE = /* @__PURE__ */ Symbol("obsolete");
+// @__NO_SIDE_EFFECTS__
+function user_derived(fn) {
+  const d = /* @__PURE__ */ derived(fn);
+  push_reaction_value(d);
+  return d;
+}
+function destroy_derived_effects(derived2) {
+  var effects = derived2.effects;
+  if (effects !== null) {
+    derived2.effects = null;
+    for (var i = 0; i < effects.length; i += 1) {
+      destroy_effect(
+        /** @type {Effect} */
+        effects[i]
+      );
     }
   }
-  if (store2 && IS_UNMOUNTED in stores) {
-    return get$1(store2);
-  }
-  return get(entry.source);
 }
-function setup_stores() {
-  const stores = {};
-  function cleanup() {
-    teardown(() => {
-      for (var store_name in stores) {
-        const ref = stores[store_name];
-        ref.unsubscribe();
-      }
-      define_property(stores, IS_UNMOUNTED, {
-        enumerable: false,
-        value: true
-      });
-    });
+function execute_derived(derived2) {
+  var prev_active_effect = active_effect;
+  var parent = derived2.parent;
+  if (!is_destroying_effect && parent !== null && derived2.v !== UNINITIALIZED && // if it was never evaluated before, it's guaranteed to fail downstream, so we try to execute instead
+  (parent.f & (DESTROYED | INERT)) !== 0) {
+    derived_inert();
+    update_derived_status(derived2);
+    return derived2.v;
   }
-  return [stores, cleanup];
+  set_active_effect(parent);
+  try {
+    destroy_derived_effects(derived2);
+    return update_reaction(derived2);
+  } finally {
+    set_active_effect(prev_active_effect);
+  }
+}
+function update_derived(signal) {
+  var derived2 = (
+    /** @type {Derived} */
+    signal
+  );
+  if (!is_dirty(derived2)) return;
+  var records = view_batch?.records;
+  var record = records?.get(derived2);
+  if (record !== void 0 && is_current(record.deps, record.dv)) {
+    records.delete(derived2);
+    promote_record(derived2, record);
+  } else {
+    execute_derived(derived2);
+  }
+}
+function get_view(derived2) {
+  var cache = (
+    /** @type {Map<Derived, Derived | DerivedRecord | BatchValue>} */
+    view_cache
+  );
+  var entry = cache.get(derived2);
+  if (entry !== void 0) return entry;
+  if (derived_checks !== null && (derived2.f & CONNECTED) === 0) {
+    entry = get_view_check(derived2);
+    if (entry !== void 0) return entry;
+  }
+  var checks_version = derived_checks_version;
+  var batch = (
+    /** @type {Batch} */
+    view_batch
+  );
+  var written = (
+    /** @type {Map<Value, BatchValue>} */
+    batch_values.get(derived2)
+  );
+  var held = written ?? derived2;
+  var assigned = written === void 0 ? (derived2.f & ASSIGNED) !== 0 : written.assigned;
+  var record = (
+    /** @type {DerivedRecord | undefined} */
+    batch.get_record(derived2)
+  );
+  if (assigned && !changed_since((record ?? derived2).deps, held.wv)) {
+    entry = held;
+  } else if (record !== void 0 && is_current(record.deps, record.dv)) {
+    entry = record;
+  } else if (written === void 0 && !assigned && derived2.dv !== null && is_current(derived2.deps, derived2.dv)) {
+    entry = derived2;
+  } else {
+    execute_derived(derived2);
+    entry = /** @type {DerivedRecord | undefined} */
+    batch.records?.get(derived2) ?? derived2;
+  }
+  if ((derived2.f & CONNECTED) !== 0) {
+    cache.set(derived2, entry);
+  } else if (derived_checks !== null) {
+    set_view_check(derived2, entry, checks_version);
+  }
+  return entry;
+}
+function freeze_derived_effects(derived2) {
+  if (derived2.effects === null) return;
+  for (const e of derived2.effects) {
+    if (e.teardown || (e.f & HAS_ABORT_CONTROLLER) !== 0) {
+      e.teardown?.();
+      if (e.fn !== null) e.teardown = noop;
+      remove_reactions(e);
+      destroy_effect_children(e);
+    }
+  }
+}
+function unfreeze_derived_effects(derived2) {
+  if (derived2.effects === null) return;
+  for (const e of derived2.effects) {
+    if (e.teardown && e.fn !== null) {
+      update_effect(e);
+    }
+  }
 }
 function autofocus(dom, value) {
   if (value) {
@@ -854,7 +2094,8 @@ let listening_to_form_reset = false;
 function add_form_reset_listener() {
   if (!listening_to_form_reset) {
     listening_to_form_reset = true;
-    document.addEventListener(
+    add_event_listener(
+      document,
       "reset",
       (evt) => {
         Promise.resolve().then(() => {
@@ -902,1210 +2143,13 @@ function listen_to_event_and_reset_event(element, event2, handler, on_reset = ha
   }
   add_form_reset_listener();
 }
-function flatten(blockers, sync, async, fn) {
-  const d = derived;
-  var pending = blockers.filter((b) => !b.settled);
-  var deriveds = sync.map(d);
-  if (async.length === 0 && pending.length === 0) {
-    fn(deriveds);
-    return;
-  }
-  var parent = (
-    /** @type {Effect} */
-    active_effect
-  );
-  var restore = capture();
-  var blocker_promise = pending.length === 1 ? pending[0].promise : pending.length > 1 ? Promise.all(pending.map((b) => b.promise)) : null;
-  function finish(async2) {
-    if ((parent.f & DESTROYED) !== 0) {
-      return;
-    }
-    restore();
-    try {
-      fn([...deriveds, ...async2]);
-    } catch (error) {
-      invoke_error_boundary(error, parent);
-    }
-    unset_context();
-  }
-  var decrement_pending = increment_pending();
-  if (async.length === 0) {
-    blocker_promise.then(() => finish([])).finally(decrement_pending);
-    return;
-  }
-  function run() {
-    Promise.all(async.map((expression) => /* @__PURE__ */ async_derived(expression))).then(finish).catch((error) => invoke_error_boundary(error, parent)).finally(decrement_pending);
-  }
-  if (blocker_promise) {
-    blocker_promise.then(() => {
-      restore();
-      run();
-      unset_context();
-    });
-  } else {
-    run();
-  }
-}
-function capture() {
-  var previous_effect = (
-    /** @type {Effect} */
-    active_effect
-  );
-  var previous_reaction = active_reaction;
-  var previous_component_context = component_context;
-  var previous_batch2 = (
-    /** @type {Batch} */
-    current_batch
-  );
-  return function restore(activate_batch = true) {
-    set_active_effect(previous_effect);
-    set_active_reaction(previous_reaction);
-    set_component_context(previous_component_context);
-    if (activate_batch && (previous_effect.f & DESTROYED) === 0) {
-      previous_batch2?.activate();
-      previous_batch2?.apply();
-    }
-  };
-}
-function unset_context(deactivate_batch = true) {
-  set_active_effect(null);
-  set_active_reaction(null);
-  set_component_context(null);
-  if (deactivate_batch) current_batch?.deactivate();
-}
-function increment_pending() {
-  var effect2 = (
-    /** @type {Effect} */
-    active_effect
-  );
-  var boundary2 = effect2.b;
-  var batch = (
-    /** @type {Batch} */
-    current_batch
-  );
-  var blocking = !!boundary2?.is_rendered();
-  boundary2?.update_pending_count(1, batch);
-  batch.increment(blocking, effect2);
-  return () => {
-    boundary2?.update_pending_count(-1, batch);
-    batch.decrement(blocking, effect2);
-  };
-}
-// @__NO_SIDE_EFFECTS__
-function derived(fn) {
-  var flags2 = DERIVED | DIRTY;
-  if (active_effect !== null) {
-    active_effect.f |= EFFECT_PRESERVED;
-  }
-  const signal = {
-    ctx: component_context,
-    deps: null,
-    effects: null,
-    equals,
-    f: flags2,
-    fn,
-    reactions: null,
-    rv: 0,
-    v: (
-      /** @type {V} */
-      UNINITIALIZED
-    ),
-    wv: 0,
-    parent: active_effect,
-    ac: null
-  };
-  return signal;
-}
-const OBSOLETE = /* @__PURE__ */ Symbol("obsolete");
-// @__NO_SIDE_EFFECTS__
-function async_derived(fn, label, location2) {
-  let parent = (
-    /** @type {Effect | null} */
-    active_effect
-  );
-  if (parent === null) {
-    async_derived_orphan();
-  }
-  var promise = (
-    /** @type {Promise<V>} */
-    /** @type {unknown} */
-    void 0
-  );
-  var signal = source(
-    /** @type {V} */
-    UNINITIALIZED
-  );
-  var should_suspend = !active_reaction;
-  var deferreds = /* @__PURE__ */ new Set();
-  async_effect(() => {
-    var effect2 = (
-      /** @type {Effect} */
-      active_effect
-    );
-    var d = deferred();
-    promise = d.promise;
-    try {
-      Promise.resolve(fn()).then(d.resolve, (e) => {
-        if (e !== STALE_REACTION) d.reject(e);
-      }).finally(unset_context);
-    } catch (error) {
-      d.reject(error);
-      unset_context();
-    }
-    var batch = (
-      /** @type {Batch} */
-      current_batch
-    );
-    if (should_suspend) {
-      if ((effect2.f & REACTION_RAN) !== 0) {
-        var decrement_pending = increment_pending();
-      }
-      if (
-        // boundary can be null if the async derived is inside an $effect.root not connected to the component render tree
-        parent.b?.is_rendered()
-      ) {
-        batch.async_deriveds.get(effect2)?.reject(OBSOLETE);
-      } else {
-        for (const d2 of deferreds.values()) {
-          d2.reject(OBSOLETE);
-        }
-      }
-      deferreds.add(d);
-      batch.async_deriveds.set(effect2, d);
-    }
-    const handler = (value, error = void 0) => {
-      decrement_pending?.();
-      deferreds.delete(d);
-      if (error === OBSOLETE) return;
-      batch.activate();
-      if (error) {
-        signal.f |= ERROR_VALUE;
-        internal_set(signal, error);
-      } else {
-        if ((signal.f & ERROR_VALUE) !== 0) {
-          signal.f ^= ERROR_VALUE;
-        }
-        internal_set(signal, value);
-      }
-      batch.deactivate();
-    };
-    d.promise.then(handler, (e) => handler(null, e || "unknown"));
-  });
-  teardown(() => {
-    for (const d of deferreds) {
-      d.reject(OBSOLETE);
-    }
-  });
-  return new Promise((fulfil) => {
-    function next2(p) {
-      function go() {
-        if (p === promise) {
-          fulfil(signal);
-        } else {
-          next2(promise);
-        }
-      }
-      p.then(go, go);
-    }
-    next2(promise);
-  });
-}
-// @__NO_SIDE_EFFECTS__
-function user_derived(fn) {
-  const d = /* @__PURE__ */ derived(fn);
-  push_reaction_value(d);
-  return d;
-}
-function destroy_derived_effects(derived2) {
-  var effects = derived2.effects;
-  if (effects !== null) {
-    derived2.effects = null;
-    for (var i = 0; i < effects.length; i += 1) {
-      destroy_effect(
-        /** @type {Effect} */
-        effects[i]
-      );
-    }
-  }
-}
-function execute_derived(derived2) {
-  var value;
-  var prev_active_effect = active_effect;
-  var parent = derived2.parent;
-  if (!is_destroying_effect && parent !== null && derived2.v !== UNINITIALIZED && // if it was never evaluated before, it's guaranteed to fail downstream, so we try to execute instead
-  (parent.f & (DESTROYED | INERT)) !== 0) {
-    derived_inert();
-    return derived2.v;
-  }
-  set_active_effect(parent);
-  {
-    try {
-      derived2.f &= ~WAS_MARKED;
-      destroy_derived_effects(derived2);
-      value = update_reaction(derived2);
-    } finally {
-      set_active_effect(prev_active_effect);
-    }
-  }
-  return value;
-}
-function update_derived(derived2) {
-  var value = execute_derived(derived2);
-  if (!derived2.equals(value)) {
-    derived2.wv = increment_write_version();
-    if (!current_batch?.is_fork || derived2.deps === null) {
-      if (current_batch !== null) {
-        current_batch.capture(derived2, value, true);
-        previous_batch?.capture(derived2, value, true);
-      } else {
-        derived2.v = value;
-      }
-      if (derived2.deps === null) {
-        set_signal_status(derived2, CLEAN);
-        return;
-      }
-    }
-  }
-  if (is_destroying_effect) {
-    return;
-  }
-  if (batch_values !== null) {
-    if (effect_tracking() || current_batch?.is_fork) {
-      batch_values.set(derived2, value);
-    }
-  } else {
-    update_derived_status(derived2);
-  }
-}
-function freeze_derived_effects(derived2) {
-  if (derived2.effects === null) return;
-  for (const e of derived2.effects) {
-    if (e.teardown || e.ac) {
-      e.teardown?.();
-      if (e.ac !== null) {
-        without_reactive_context(() => {
-          e.ac.abort(STALE_REACTION);
-          e.ac = null;
-        });
-      }
-      if (e.fn !== null) e.teardown = noop;
-      remove_reactions(e, 0);
-      destroy_effect_children(e);
-    }
-  }
-}
-function unfreeze_derived_effects(derived2) {
-  if (derived2.effects === null) return;
-  for (const e of derived2.effects) {
-    if (e.teardown && e.fn !== null) {
-      update_effect(e);
-    }
-  }
-}
-let first_batch = null;
-let last_batch = null;
-let current_batch = null;
-let previous_batch = null;
-let batch_values = null;
-let last_scheduled_effect = null;
-let is_flushing_sync = false;
-let is_processing = false;
-let collected_effects = null;
-let legacy_updates = null;
-var flush_count = 0;
-var source_stacks = /* @__PURE__ */ new Set();
-let uid = 1;
-class Batch {
-  id = uid++;
-  /** True as soon as `#process` was called */
-  #started = false;
-  linked = true;
-  /** @type {Batch | null} */
-  #prev = null;
-  /** @type {Batch | null} */
-  #next = null;
-  /** @type {Map<Effect, ReturnType<typeof deferred<any>>>} */
-  async_deriveds = /* @__PURE__ */ new Map();
-  /**
-   * The current values of any signals that are updated in this batch.
-   * Tuple format: [value, is_derived] (note: is_derived is false for deriveds, too, if they were overridden via assignment)
-   * They keys of this map are identical to `this.#previous`
-   * @type {Map<Value, [any, boolean]>}
-   */
-  current = /* @__PURE__ */ new Map();
-  /**
-   * The values of any signals (sources and deriveds) that are updated in this batch _before_ those updates took place.
-   * They keys of this map are identical to `this.#current`
-   * @type {Map<Value, any>}
-   */
-  previous = /* @__PURE__ */ new Map();
-  /**
-   * When the batch is committed (and the DOM is updated), we need to remove old branches
-   * and append new ones by calling the functions added inside (if/each/key/etc) blocks
-   * @type {Set<(batch: Batch) => void>}
-   */
-  #commit_callbacks = /* @__PURE__ */ new Set();
-  /**
-   * If a fork is discarded, we need to destroy any effects that are no longer needed
-   * @type {Set<(batch: Batch) => void>}
-   */
-  #discard_callbacks = /* @__PURE__ */ new Set();
-  /**
-   * The number of async effects that are currently in flight
-   */
-  #pending = 0;
-  /**
-   * Async effects that are currently in flight, _not_ inside a pending boundary
-   * @type {Map<Effect, number>}
-   */
-  #blocking_pending = /* @__PURE__ */ new Map();
-  /**
-   * A deferred that resolves when the batch is committed, used with `settled()`
-   * TODO replace with Promise.withResolvers once supported widely enough
-   * @type {{ promise: Promise<void>, resolve: (value?: any) => void, reject: (reason: unknown) => void } | null}
-   */
-  #deferred = null;
-  /**
-   * The root effects that need to be flushed
-   * @type {Effect[]}
-   */
-  #roots = [];
-  /**
-   * Effects created while this batch was active.
-   * @type {Effect[]}
-   */
-  #new_effects = [];
-  /**
-   * Deferred effects (which run after async work has completed) that are DIRTY
-   * @type {Set<Effect>}
-   */
-  #dirty_effects = /* @__PURE__ */ new Set();
-  /**
-   * Deferred effects that are MAYBE_DIRTY
-   * @type {Set<Effect>}
-   */
-  #maybe_dirty_effects = /* @__PURE__ */ new Set();
-  /**
-   * A map of branches that still exist, but will be destroyed when this batch
-   * is committed — we skip over these during `process`.
-   * The value contains child effects that were dirty/maybe_dirty before being reset,
-   * so they can be rescheduled if the branch survives.
-   * @type {Map<Effect, { d: Effect[], m: Effect[] }>}
-   */
-  #skipped_branches = /* @__PURE__ */ new Map();
-  /**
-   * Inverse of #skipped_branches which we need to tell prior batches to unskip them when committing
-   * @type {Set<Effect>}
-   */
-  #unskipped_branches = /* @__PURE__ */ new Set();
-  is_fork = false;
-  #decrement_queued = false;
-  constructor() {
-    if (last_batch === null) {
-      first_batch = last_batch = this;
-    } else {
-      last_batch.#next = this;
-      this.#prev = last_batch;
-    }
-    last_batch = this;
-  }
-  #is_deferred() {
-    if (this.is_fork) return true;
-    for (const effect2 of this.#blocking_pending.keys()) {
-      var e = effect2;
-      var skipped = false;
-      while (e.parent !== null) {
-        if (this.#skipped_branches.has(e)) {
-          skipped = true;
-          break;
-        }
-        e = e.parent;
-      }
-      if (!skipped) {
-        return true;
-      }
-    }
-    return false;
-  }
-  /**
-   * Add an effect to the #skipped_branches map and reset its children
-   * @param {Effect} effect
-   */
-  skip_effect(effect2) {
-    if (!this.#skipped_branches.has(effect2)) {
-      this.#skipped_branches.set(effect2, { d: [], m: [] });
-    }
-    this.#unskipped_branches.delete(effect2);
-  }
-  /**
-   * Remove an effect from the #skipped_branches map and reschedule
-   * any tracked dirty/maybe_dirty child effects
-   * @param {Effect} effect
-   * @param {(e: Effect) => void} callback
-   */
-  unskip_effect(effect2, callback = (e) => this.schedule(e)) {
-    var tracked = this.#skipped_branches.get(effect2);
-    if (tracked) {
-      this.#skipped_branches.delete(effect2);
-      for (var e of tracked.d) {
-        set_signal_status(e, DIRTY);
-        callback(e);
-      }
-      for (e of tracked.m) {
-        set_signal_status(e, MAYBE_DIRTY);
-        callback(e);
-      }
-    }
-    this.#unskipped_branches.add(effect2);
-  }
-  #process() {
-    this.#started = true;
-    if (flush_count++ > 1e3) {
-      this.#unlink();
-      infinite_loop_guard();
-    }
-    for (const e of this.#dirty_effects) {
-      this.#maybe_dirty_effects.delete(e);
-      set_signal_status(e, DIRTY);
-      this.schedule(e);
-    }
-    for (const e of this.#maybe_dirty_effects) {
-      set_signal_status(e, MAYBE_DIRTY);
-      this.schedule(e);
-    }
-    const roots = this.#roots;
-    this.#roots = [];
-    this.apply();
-    var effects = collected_effects = [];
-    var render_effects = [];
-    var updates = legacy_updates = [];
-    for (const root2 of roots) {
-      try {
-        this.#traverse(root2, effects, render_effects);
-      } catch (e) {
-        reset_all(root2);
-        if (!this.#is_deferred()) this.discard();
-        throw e;
-      }
-    }
-    current_batch = null;
-    if (updates.length > 0) {
-      var batch = Batch.ensure();
-      for (const e of updates) {
-        batch.schedule(e);
-      }
-    }
-    collected_effects = null;
-    legacy_updates = null;
-    if (this.#is_deferred()) {
-      this.#defer_effects(render_effects);
-      this.#defer_effects(effects);
-      for (const [e, t] of this.#skipped_branches) {
-        reset_branch(e, t);
-      }
-      if (updates.length > 0) {
-        /** @type {unknown} */
-        current_batch.#process();
-      }
-      return;
-    }
-    const earlier_batch = this.#find_earlier_batch();
-    if (earlier_batch) {
-      this.#defer_effects(render_effects);
-      this.#defer_effects(effects);
-      earlier_batch.#merge(this);
-      return;
-    }
-    this.#dirty_effects.clear();
-    this.#maybe_dirty_effects.clear();
-    for (const fn of this.#commit_callbacks) fn(this);
-    this.#commit_callbacks.clear();
-    previous_batch = this;
-    flush_queued_effects(render_effects);
-    flush_queued_effects(effects);
-    previous_batch = null;
-    this.#deferred?.resolve();
-    var next_batch = (
-      /** @type {Batch | null} */
-      /** @type {unknown} */
-      current_batch
-    );
-    if (this.#pending === 0 && (this.#roots.length === 0 || next_batch !== null)) {
-      this.#unlink();
-    }
-    if (this.#roots.length > 0) {
-      if (next_batch !== null) {
-        const batch2 = next_batch;
-        batch2.#roots.push(...this.#roots.filter((r2) => !batch2.#roots.includes(r2)));
-      } else {
-        next_batch = this;
-      }
-    }
-    if (next_batch !== null) {
-      old_values.clear();
-      next_batch.#process();
-    }
-  }
-  /**
-   * Traverse the effect tree, executing effects or stashing
-   * them for later execution as appropriate
-   * @param {Effect} root
-   * @param {Effect[]} effects
-   * @param {Effect[]} render_effects
-   */
-  #traverse(root2, effects, render_effects) {
-    root2.f ^= CLEAN;
-    var effect2 = root2.first;
-    while (effect2 !== null) {
-      var flags2 = effect2.f;
-      var is_branch = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) !== 0;
-      var is_skippable_branch = is_branch && (flags2 & CLEAN) !== 0;
-      var skip = is_skippable_branch || (flags2 & INERT) !== 0 || this.#skipped_branches.has(effect2);
-      if (!skip && effect2.fn !== null) {
-        if (is_branch) {
-          effect2.f ^= CLEAN;
-        } else if ((flags2 & EFFECT) !== 0) {
-          effects.push(effect2);
-        } else if (is_dirty(effect2)) {
-          if ((flags2 & BLOCK_EFFECT) !== 0) this.#maybe_dirty_effects.add(effect2);
-          update_effect(effect2);
-        }
-        var child2 = effect2.first;
-        if (child2 !== null) {
-          effect2 = child2;
-          continue;
-        }
-      }
-      while (effect2 !== null) {
-        var next2 = effect2.next;
-        if (next2 !== null) {
-          effect2 = next2;
-          break;
-        }
-        effect2 = effect2.parent;
-      }
-    }
-  }
-  #find_earlier_batch() {
-    var batch = this.#prev;
-    while (batch !== null) {
-      if (!batch.is_fork) {
-        for (const [value, [, is_derived]] of this.current) {
-          if (batch.current.has(value) && !is_derived) {
-            return batch;
-          }
-        }
-      }
-      batch = batch.#prev;
-    }
-    return null;
-  }
-  /**
-   * @param {Batch} batch
-   */
-  #merge(batch) {
-    for (const [source2, value] of batch.current) {
-      if (!this.previous.has(source2) && batch.previous.has(source2)) {
-        this.previous.set(source2, batch.previous.get(source2));
-      }
-      this.current.set(source2, value);
-    }
-    for (const [effect2, deferred2] of batch.async_deriveds) {
-      const d = this.async_deriveds.get(effect2);
-      if (d) deferred2.promise.then(d.resolve).catch(d.reject);
-    }
-    batch.async_deriveds.clear();
-    this.transfer_effects(batch.#dirty_effects, batch.#maybe_dirty_effects);
-    const mark = (value) => {
-      var reactions = value.reactions;
-      if (reactions === null) return;
-      if ((value.f & DERIVED) !== 0 && (value.f & (DIRTY | MAYBE_DIRTY)) === 0) {
-        return;
-      }
-      for (const reaction of reactions) {
-        var flags2 = reaction.f;
-        if ((flags2 & DERIVED) !== 0) {
-          mark(
-            /** @type {Derived} */
-            reaction
-          );
-        } else {
-          var effect2 = (
-            /** @type {Effect} */
-            reaction
-          );
-          if (flags2 & (ASYNC | BLOCK_EFFECT) && !this.async_deriveds.has(effect2)) {
-            this.#maybe_dirty_effects.delete(effect2);
-            set_signal_status(effect2, DIRTY);
-            this.schedule(effect2);
-          }
-        }
-      }
-    };
-    for (const source2 of this.current.keys()) {
-      mark(source2);
-    }
-    this.oncommit(() => batch.discard());
-    batch.#unlink();
-    current_batch = this;
-    this.#process();
-  }
-  /**
-   * @param {Effect[]} effects
-   */
-  #defer_effects(effects) {
-    for (var i = 0; i < effects.length; i += 1) {
-      defer_effect(effects[i], this.#dirty_effects, this.#maybe_dirty_effects);
-    }
-  }
-  /**
-   * Associate a change to a given source with the current
-   * batch, noting its previous and current values
-   * @param {Value} source
-   * @param {any} value
-   * @param {boolean} [is_derived]
-   */
-  capture(source2, value, is_derived = false) {
-    if (source2.v !== UNINITIALIZED && !this.previous.has(source2)) {
-      this.previous.set(source2, source2.v);
-    }
-    if ((source2.f & ERROR_VALUE) === 0) {
-      this.current.set(source2, [value, is_derived]);
-      batch_values?.set(source2, value);
-    }
-    if (!this.is_fork) {
-      source2.v = value;
-    }
-  }
-  activate() {
-    current_batch = this;
-  }
-  deactivate() {
-    current_batch = null;
-    batch_values = null;
-  }
-  flush() {
-    try {
-      if (DEV) ;
-      is_processing = true;
-      current_batch = this;
-      this.#process();
-    } finally {
-      flush_count = 0;
-      last_scheduled_effect = null;
-      collected_effects = null;
-      legacy_updates = null;
-      is_processing = false;
-      current_batch = null;
-      batch_values = null;
-      old_values.clear();
-    }
-  }
-  discard() {
-    for (const fn of this.#discard_callbacks) fn(this);
-    this.#discard_callbacks.clear();
-    for (const deferred2 of this.async_deriveds.values()) {
-      deferred2.reject(OBSOLETE);
-    }
-    this.#unlink();
-    this.#deferred?.resolve();
-  }
-  /**
-   * @param {Effect} effect
-   */
-  register_created_effect(effect2) {
-    this.#new_effects.push(effect2);
-  }
-  #commit() {
-    for (let batch = first_batch; batch !== null; batch = batch.#next) {
-      var is_earlier = batch.id < this.id;
-      var sources = [];
-      for (const [source3, [value, is_derived]] of this.current) {
-        if (batch.current.has(source3)) {
-          var batch_value = (
-            /** @type {[any, boolean]} */
-            batch.current.get(source3)[0]
-          );
-          if (is_earlier && value !== batch_value) {
-            batch.current.set(source3, [value, is_derived]);
-          } else {
-            continue;
-          }
-        }
-        sources.push(source3);
-      }
-      if (is_earlier) {
-        for (const [effect2, deferred2] of this.async_deriveds) {
-          const d = batch.async_deriveds.get(effect2);
-          if (d) deferred2.promise.then(d.resolve).catch(d.reject);
-        }
-      }
-      var current = [...batch.current.keys()].filter(
-        (source3) => !/** @type {[any, boolean]} */
-        batch.current.get(source3)[1]
-      );
-      if (!batch.#started || current.length === 0) continue;
-      var others = current.filter((source3) => !this.current.has(source3));
-      if (others.length === 0) {
-        if (is_earlier) {
-          batch.discard();
-        }
-      } else if (sources.length > 0) {
-        if (is_earlier) {
-          for (const unskipped of this.#unskipped_branches) {
-            batch.unskip_effect(unskipped, (e) => {
-              if ((e.f & (BLOCK_EFFECT | ASYNC)) !== 0) {
-                batch.schedule(e);
-              } else {
-                batch.#defer_effects([e]);
-              }
-            });
-          }
-        }
-        batch.activate();
-        var marked = /* @__PURE__ */ new Set();
-        var checked = /* @__PURE__ */ new Map();
-        for (var source2 of sources) {
-          mark_effects(source2, others, marked, checked);
-        }
-        checked = /* @__PURE__ */ new Map();
-        var current_unequal = [...batch.current].filter(([c, v1]) => {
-          const v2 = this.current.get(c);
-          if (!v2) return true;
-          return v2[0] !== v1[0] || v2[1] !== v1[1];
-        }).map(([c]) => c);
-        if (current_unequal.length > 0) {
-          for (const effect2 of this.#new_effects) {
-            if ((effect2.f & (DESTROYED | INERT | EAGER_EFFECT)) === 0 && depends_on(effect2, current_unequal, checked)) {
-              if ((effect2.f & (ASYNC | BLOCK_EFFECT)) !== 0) {
-                set_signal_status(effect2, DIRTY);
-                batch.schedule(effect2);
-              } else {
-                batch.#dirty_effects.add(effect2);
-              }
-            }
-          }
-        }
-        if (batch.#roots.length > 0 && !batch.#decrement_queued) {
-          batch.apply();
-          for (var root2 of batch.#roots) {
-            batch.#traverse(root2, [], []);
-          }
-          batch.#roots = [];
-        }
-        batch.deactivate();
-      }
-    }
-  }
-  /**
-   * @param {boolean} blocking
-   * @param {Effect} effect
-   */
-  increment(blocking, effect2) {
-    this.#pending += 1;
-    if (blocking) {
-      let blocking_pending_count = this.#blocking_pending.get(effect2) ?? 0;
-      this.#blocking_pending.set(effect2, blocking_pending_count + 1);
-    }
-  }
-  /**
-   * @param {boolean} blocking
-   * @param {Effect} effect
-   */
-  decrement(blocking, effect2) {
-    this.#pending -= 1;
-    if (blocking) {
-      let blocking_pending_count = this.#blocking_pending.get(effect2) ?? 0;
-      if (blocking_pending_count === 1) {
-        this.#blocking_pending.delete(effect2);
-      } else {
-        this.#blocking_pending.set(effect2, blocking_pending_count - 1);
-      }
-    }
-    if (this.#decrement_queued) return;
-    this.#decrement_queued = true;
-    queue_micro_task(() => {
-      this.#decrement_queued = false;
-      if (this.linked) {
-        this.flush();
-      }
-    });
-  }
-  /**
-   * @param {Set<Effect>} dirty_effects
-   * @param {Set<Effect>} maybe_dirty_effects
-   */
-  transfer_effects(dirty_effects, maybe_dirty_effects) {
-    for (const e of dirty_effects) {
-      this.#dirty_effects.add(e);
-    }
-    for (const e of maybe_dirty_effects) {
-      this.#maybe_dirty_effects.add(e);
-    }
-    dirty_effects.clear();
-    maybe_dirty_effects.clear();
-  }
-  /** @param {(batch: Batch) => void} fn */
-  oncommit(fn) {
-    this.#commit_callbacks.add(fn);
-  }
-  /** @param {(batch: Batch) => void} fn */
-  ondiscard(fn) {
-    this.#discard_callbacks.add(fn);
-  }
-  settled() {
-    return (this.#deferred ??= deferred()).promise;
-  }
-  static ensure() {
-    if (current_batch === null) {
-      const batch = current_batch = new Batch();
-      if (!is_processing && !is_flushing_sync) {
-        queue_micro_task(() => {
-          if (!batch.#started) {
-            batch.flush();
-          }
-        });
-      }
-    }
-    return current_batch;
-  }
-  apply() {
-    {
-      batch_values = null;
-      return;
-    }
-  }
-  /**
-   *
-   * @param {Effect} effect
-   */
-  schedule(effect2) {
-    last_scheduled_effect = effect2;
-    if (effect2.b?.is_pending && (effect2.f & (EFFECT | RENDER_EFFECT | MANAGED_EFFECT)) !== 0 && (effect2.f & REACTION_RAN) === 0) {
-      effect2.b.defer_effect(effect2);
-      return;
-    }
-    var e = effect2;
-    while (e.parent !== null) {
-      e = e.parent;
-      var flags2 = e.f;
-      if (collected_effects !== null && e === active_effect) {
-        if ((active_reaction === null || (active_reaction.f & DERIVED) === 0) && true) {
-          return;
-        }
-      }
-      if ((flags2 & (ROOT_EFFECT | BRANCH_EFFECT)) !== 0) {
-        if ((flags2 & CLEAN) === 0) {
-          return;
-        }
-        e.f ^= CLEAN;
-      }
-    }
-    this.#roots.push(e);
-  }
-  #unlink() {
-    if (!this.linked) return;
-    var prev = this.#prev;
-    var next2 = this.#next;
-    if (prev === null) {
-      first_batch = next2;
-    } else {
-      prev.#next = next2;
-    }
-    if (next2 === null) {
-      last_batch = prev;
-    } else {
-      next2.#prev = prev;
-    }
-    this.linked = false;
-  }
-}
-function flushSync(fn) {
-  var was_flushing_sync = is_flushing_sync;
-  is_flushing_sync = true;
-  try {
-    var result;
-    if (fn) ;
-    while (true) {
-      flush_tasks();
-      if (current_batch === null) {
-        return (
-          /** @type {T} */
-          result
-        );
-      }
-      current_batch.flush();
-    }
-  } finally {
-    is_flushing_sync = was_flushing_sync;
-  }
-}
-function infinite_loop_guard() {
-  try {
-    effect_update_depth_exceeded();
-  } catch (error) {
-    invoke_error_boundary(error, last_scheduled_effect);
-  }
-}
-let eager_block_effects = null;
-function flush_queued_effects(effects) {
-  var length = effects.length;
-  if (length === 0) return;
-  var i = 0;
-  while (i < length) {
-    var effect2 = effects[i++];
-    if ((effect2.f & (DESTROYED | INERT)) === 0 && is_dirty(effect2)) {
-      eager_block_effects = /* @__PURE__ */ new Set();
-      update_effect(effect2);
-      if (effect2.deps === null && effect2.first === null && effect2.nodes === null && effect2.teardown === null && effect2.ac === null) {
-        unlink_effect(effect2);
-      }
-      if (eager_block_effects?.size > 0) {
-        old_values.clear();
-        for (const e of eager_block_effects) {
-          if ((e.f & (DESTROYED | INERT)) !== 0) continue;
-          const ordered_effects = [e];
-          let ancestor = e.parent;
-          while (ancestor !== null) {
-            if (eager_block_effects.has(ancestor)) {
-              eager_block_effects.delete(ancestor);
-              ordered_effects.push(ancestor);
-            }
-            ancestor = ancestor.parent;
-          }
-          for (let j = ordered_effects.length - 1; j >= 0; j--) {
-            const e2 = ordered_effects[j];
-            if ((e2.f & (DESTROYED | INERT)) !== 0) continue;
-            update_effect(e2);
-          }
-        }
-        eager_block_effects.clear();
-      }
-    }
-  }
-  eager_block_effects = null;
-}
-function mark_effects(value, sources, marked, checked) {
-  if (marked.has(value)) return;
-  marked.add(value);
-  if (value.reactions !== null) {
-    for (const reaction of value.reactions) {
-      const flags2 = reaction.f;
-      if ((flags2 & DERIVED) !== 0) {
-        mark_effects(
-          /** @type {Derived} */
-          reaction,
-          sources,
-          marked,
-          checked
-        );
-      } else if ((flags2 & (ASYNC | BLOCK_EFFECT)) !== 0 && (flags2 & DIRTY) === 0 && depends_on(reaction, sources, checked)) {
-        set_signal_status(reaction, DIRTY);
-        schedule_effect(
-          /** @type {Effect} */
-          reaction
-        );
-      }
-    }
-  }
-}
-function depends_on(reaction, sources, checked) {
-  const depends = checked.get(reaction);
-  if (depends !== void 0) return depends;
-  if (reaction.deps !== null) {
-    for (const dep of reaction.deps) {
-      if (includes.call(sources, dep)) {
-        return true;
-      }
-      if ((dep.f & DERIVED) !== 0 && depends_on(
-        /** @type {Derived} */
-        dep,
-        sources,
-        checked
-      )) {
-        checked.set(
-          /** @type {Derived} */
-          dep,
-          true
-        );
-        return true;
-      }
-    }
-  }
-  checked.set(reaction, false);
-  return false;
-}
-function schedule_effect(effect2) {
-  current_batch.schedule(effect2);
-}
-function reset_branch(effect2, tracked) {
-  if ((effect2.f & BRANCH_EFFECT) !== 0 && (effect2.f & CLEAN) !== 0) {
-    return;
-  }
-  if ((effect2.f & DIRTY) !== 0) {
-    tracked.d.push(effect2);
-  } else if ((effect2.f & MAYBE_DIRTY) !== 0) {
-    tracked.m.push(effect2);
-  }
-  set_signal_status(effect2, CLEAN);
-  var e = effect2.first;
-  while (e !== null) {
-    reset_branch(e, tracked);
-    e = e.next;
-  }
-}
-function reset_all(effect2) {
-  set_signal_status(effect2, CLEAN);
-  var e = effect2.first;
-  while (e !== null) {
-    reset_all(e);
-    e = e.next;
-  }
-}
-let eager_effects = /* @__PURE__ */ new Set();
-const old_values = /* @__PURE__ */ new Map();
-let eager_effects_deferred = false;
-function source(v, stack) {
-  var signal = {
-    f: 0,
-    // TODO ideally we could skip this altogether, but it causes type errors
-    v,
-    reactions: null,
-    equals,
-    rv: 0,
-    wv: 0
-  };
-  return signal;
-}
-// @__NO_SIDE_EFFECTS__
-function state(v, stack) {
-  const s = source(v);
-  push_reaction_value(s);
-  return s;
-}
-// @__NO_SIDE_EFFECTS__
-function mutable_source(initial_value, immutable = false, trackable = true) {
-  const s = source(initial_value);
-  if (!immutable) {
-    s.equals = safe_equals;
-  }
-  return s;
-}
-function set(source2, value, should_proxy = false) {
-  if (active_reaction !== null && // since we are untracking the function inside `$inspect.with` we need to add this check
-  // to ensure we error if state is set inside an inspect effect
-  (!untracking || (active_reaction.f & EAGER_EFFECT) !== 0) && is_runes() && (active_reaction.f & (DERIVED | BLOCK_EFFECT | ASYNC | EAGER_EFFECT)) !== 0 && (current_sources === null || !current_sources.has(source2))) {
-    state_unsafe_mutation();
-  }
-  let new_value = should_proxy ? proxy(value) : value;
-  return internal_set(source2, new_value, legacy_updates);
-}
-function internal_set(source2, value, updated_during_traversal = null) {
-  if (!source2.equals(value)) {
-    if (is_destroying_effect) {
-      old_values.set(source2, value);
-    } else if (!old_values.has(source2)) {
-      old_values.set(source2, source2.v);
-    }
-    var batch = Batch.ensure();
-    batch.capture(source2, value);
-    if ((source2.f & DERIVED) !== 0) {
-      const derived2 = (
-        /** @type {Derived} */
-        source2
-      );
-      if ((source2.f & DIRTY) !== 0) {
-        execute_derived(derived2);
-      }
-      if (batch_values === null) {
-        update_derived_status(derived2);
-      }
-    }
-    source2.wv = increment_write_version();
-    mark_reactions(source2, DIRTY, updated_during_traversal);
-    if (active_effect !== null && (active_effect.f & CLEAN) !== 0 && (active_effect.f & (BRANCH_EFFECT | ROOT_EFFECT)) === 0) {
-      if (untracked_writes === null) {
-        set_untracked_writes([source2]);
-      } else {
-        untracked_writes.push(source2);
-      }
-    }
-    if (!batch.is_fork && eager_effects.size > 0 && !eager_effects_deferred) {
-      flush_eager_effects();
-    }
-  }
-  return value;
-}
-function flush_eager_effects() {
-  eager_effects_deferred = false;
-  for (const effect2 of eager_effects) {
-    if ((effect2.f & CLEAN) !== 0) {
-      set_signal_status(effect2, MAYBE_DIRTY);
-    }
-    let dirty;
-    try {
-      dirty = is_dirty(effect2);
-    } catch {
-      dirty = true;
-    }
-    if (dirty) {
-      update_effect(effect2);
-    }
-  }
-  eager_effects.clear();
-}
-function increment(source2) {
-  set(source2, source2.v + 1);
-}
-function mark_reactions(signal, status, updated_during_traversal) {
-  var reactions = signal.reactions;
-  if (reactions === null) return;
-  var length = reactions.length;
-  for (var i = 0; i < length; i++) {
-    var reaction = reactions[i];
-    var flags2 = reaction.f;
-    var not_dirty = (flags2 & DIRTY) === 0;
-    if (not_dirty) {
-      set_signal_status(reaction, status);
-    }
-    if ((flags2 & EAGER_EFFECT) !== 0) {
-      eager_effects.add(
-        /** @type {Effect} */
-        reaction
-      );
-    } else if ((flags2 & DERIVED) !== 0) {
-      var derived2 = (
-        /** @type {Derived} */
-        reaction
-      );
-      batch_values?.delete(derived2);
-      if ((flags2 & WAS_MARKED) === 0) {
-        if (flags2 & CONNECTED && (active_effect === null || (active_effect.f & REACTION_IS_UPDATING) === 0)) {
-          reaction.f |= WAS_MARKED;
-        }
-        mark_reactions(derived2, MAYBE_DIRTY, updated_during_traversal);
-      }
-    } else if (not_dirty) {
-      var effect2 = (
-        /** @type {Effect} */
-        reaction
-      );
-      if ((flags2 & BLOCK_EFFECT) !== 0 && eager_block_effects !== null) {
-        eager_block_effects.add(effect2);
-      }
-      if (updated_during_traversal !== null) {
-        updated_during_traversal.push(effect2);
-      } else {
-        schedule_effect(effect2);
-      }
-    }
-  }
-}
-let is_updating_effect = false;
 let is_destroying_effect = false;
-function set_is_destroying_effect(value) {
+let teardown_version = 0;
+function set_is_destroying_effect(value, version = write_version) {
   is_destroying_effect = value;
+  teardown_version = version;
 }
+let teardown_run = { v: void 0, wv: 0, e: false, assigned: false };
 let active_reaction = null;
 let untracking = false;
 function set_active_reaction(reaction) {
@@ -2117,12 +2161,13 @@ function set_active_effect(effect2) {
 }
 let current_sources = null;
 function push_reaction_value(value) {
-  if (active_reaction !== null && true) {
+  if (active_reaction !== null && ((active_reaction.f & REACTION_IS_UPDATING) !== 0 || (active_reaction.f & DERIVED) !== 0)) {
     (current_sources ??= /* @__PURE__ */ new Set()).add(value);
   }
 }
 let new_deps = null;
 let skipped_deps = 0;
+let view_read_versions = null;
 let untracked_writes = null;
 function set_untracked_writes(value) {
   untracked_writes = value;
@@ -2133,77 +2178,202 @@ let update_version = read_version;
 function set_update_version(value) {
   update_version = value;
 }
-function increment_write_version() {
+let checked_deps = 0;
+let derived_checks = null;
+let derived_checks_version = 0;
+function invalidate_derived_checks() {
+  if (checked_deps !== 0) {
+    derived_checks?.clear();
+    derived_checks_version++;
+  }
+}
+function end_derived_checks() {
+  checked_deps = 0;
+  derived_checks = null;
+}
+function get_view_check(derived2) {
+  if (derived_checks === null) return;
+  var check = derived_checks.get(derived2);
+  if (check && check.entry.wv === check.wv) return check.entry;
+}
+function set_view_check(derived2, entry, version) {
+  if (derived_checks !== null && version === derived_checks_version) {
+    derived_checks.set(derived2, { entry, wv: entry.wv });
+  }
+}
+function increment_write_version(is_derived = false) {
+  if (!is_derived) invalidate_derived_checks();
   return ++write_version;
 }
-function is_dirty(reaction) {
-  var flags2 = reaction.f;
-  if ((flags2 & DIRTY) !== 0) {
-    return true;
+function version_of(signal) {
+  if (batch_values === null) {
+    update_derived(signal);
+    return signal.wv;
   }
-  if (flags2 & DERIVED) {
-    reaction.f &= ~WAS_MARKED;
+  if ((signal.f & DERIVED) !== 0) {
+    return get_view(
+      /** @type {Derived} */
+      signal
+    ).wv;
   }
-  if ((flags2 & MAYBE_DIRTY) !== 0) {
-    var dependencies = (
-      /** @type {Value[]} */
-      reaction.deps
-    );
-    var length = dependencies.length;
-    for (var i = 0; i < length; i++) {
-      var dependency = dependencies[i];
-      if (is_dirty(
+  return (batch_values.get(signal) ?? signal).wv;
+}
+function is_current(deps, dv) {
+  if (deps !== null) {
+    if (checked_deps !== 0 && batch_values !== null) {
+      checked_deps += dv.length;
+      if (checked_deps > 1e5) derived_checks ??= /* @__PURE__ */ new Map();
+    }
+    for (var i = 0; i < dv.length; i++) {
+      if (version_of(deps[i]) !== dv[i]) return false;
+    }
+  }
+  return true;
+}
+function changed_since(deps, wv, unchanged = null) {
+  if (deps !== null) {
+    for (var i = 0; i < deps.length; i++) {
+      var dep = deps[i];
+      if ((dep.f & DERIVED) === 0) {
+        if (version_of(dep) > wv) return true;
+        continue;
+      }
+      var run = (
         /** @type {Derived} */
-        dependency
-      )) {
+        dep
+      );
+      if (batch_values === null) {
         update_derived(
           /** @type {Derived} */
-          dependency
+          dep
+        );
+      } else {
+        run = get_view(
+          /** @type {Derived} */
+          dep
         );
       }
-      if (dependency.wv > reaction.wv) {
-        return true;
+      if (run.wv > wv) {
+        var assigned = run === dep ? (dep.f & ASSIGNED) !== 0 : !("dv" in run);
+        if (assigned) return true;
+        if (unchanged === null) {
+          unchanged = /* @__PURE__ */ new Set();
+        } else if (unchanged.has(run)) {
+          continue;
+        }
+        if (changed_since(
+          /** @type {DerivedRecord} */
+          run.deps,
+          wv,
+          unchanged
+        )) {
+          return true;
+        }
+        unchanged.add(run);
       }
-    }
-    if ((flags2 & CONNECTED) !== 0 && // During time traveling we don't want to reset the status so that
-    // traversal of the graph in the other batches still happens
-    batch_values === null) {
-      set_signal_status(reaction, CLEAN);
     }
   }
   return false;
 }
-function schedule_possible_effect_self_invalidation(signal, effect2, root2 = true) {
-  var reactions = signal.reactions;
+function run_of(reaction) {
+  return (reaction.f & (BLOCK_EFFECT | ASYNC)) !== 0 && view_batch?.get_record(reaction) || reaction;
+}
+function is_dirty(reaction) {
+  var flags2 = reaction.f;
+  if ((flags2 & (DIRTY | MAYBE_DIRTY)) === 0) {
+    return false;
+  }
+  if ((flags2 & ASSIGNED) !== 0) {
+    if (changed_since(reaction.deps, reaction.wv)) return true;
+  } else if ((flags2 & DIRTY) !== 0) {
+    return true;
+  } else {
+    var run = run_of(reaction);
+    var deps = run.deps;
+    var dv = run.dv;
+    if (dv === null) return true;
+    if (batch_values === null) {
+      var checking = checked_deps !== 0;
+      var checks_version = derived_checks_version;
+      if (checking) {
+        checked_deps += dv.length;
+        if (checked_deps > 1e5) {
+          derived_checks ??= /* @__PURE__ */ new Map();
+          if ((flags2 & CONNECTED) === 0 && derived_checks.get(
+            /** @type {Derived} */
+            reaction
+          ) === null) {
+            return false;
+          }
+        }
+      }
+      for (var i = 0, length = dv.length; i < length; i++) {
+        var dependency = (
+          /** @type {Value[]} */
+          deps[i]
+        );
+        update_derived(dependency);
+        if (dependency.wv !== dv[i]) return true;
+      }
+      if (checking && (flags2 & (CONNECTED | DERIVED)) === DERIVED && checks_version === derived_checks_version) {
+        derived_checks?.set(
+          /** @type {Derived} */
+          reaction,
+          null
+        );
+      }
+    } else if (!is_current(deps, dv)) {
+      return true;
+    }
+  }
+  if ((flags2 & CONNECTED) !== 0) {
+    set_signal_status(reaction, CLEAN);
+  }
+  return false;
+}
+function schedule_possible_effect_self_invalidation(value, effect2, seen2) {
+  var reactions = value.reactions;
   if (reactions === null) return;
-  if (current_sources !== null && current_sources.has(signal)) {
+  if (current_sources !== null && current_sources.has(value)) {
     return;
   }
   for (var i = 0; i < reactions.length; i++) {
     var reaction = reactions[i];
     if ((reaction.f & DERIVED) !== 0) {
-      schedule_possible_effect_self_invalidation(
+      var derived2 = (
         /** @type {Derived} */
-        reaction,
-        effect2,
-        false
-      );
-    } else if (effect2 === reaction) {
-      if (root2) {
-        set_signal_status(reaction, DIRTY);
-      } else if ((reaction.f & CLEAN) !== 0) {
-        set_signal_status(reaction, MAYBE_DIRTY);
-      }
-      schedule_effect(
-        /** @type {Effect} */
         reaction
       );
+      seen2 ??= /* @__PURE__ */ new Set();
+      if (seen2.has(derived2)) continue;
+      seen2.add(derived2);
+      schedule_possible_effect_self_invalidation(derived2, effect2, seen2);
+    } else if (effect2 === reaction) {
+      var batch = (
+        /** @type {Batch} */
+        current_batch
+      );
+      batch.schedule(effect2, seen2 === void 0 ? DIRTY : MAYBE_DIRTY);
     }
   }
+}
+let abort_controller = null;
+function is_outdated({ deps, dv }) {
+  return dv === null || dv.some((version, i) => (
+    /** @type {Value[]} */
+    deps[i].wv !== version
+  ));
+}
+function is_recorded_effect(flags2) {
+  if ((flags2 & ASYNC) === 0 && (flags2 & (BLOCK_EFFECT | REACTION_RAN)) !== (BLOCK_EFFECT | REACTION_RAN)) {
+    return false;
+  }
+  return view_batch !== null && view_batch === current_batch;
 }
 function update_reaction(reaction) {
   var previous_deps = new_deps;
   var previous_skipped_deps = skipped_deps;
+  var previous_view_read_versions = view_read_versions;
   var previous_untracked_writes = untracked_writes;
   var previous_reaction = active_reaction;
   var previous_sources = current_sources;
@@ -2214,18 +2384,15 @@ function update_reaction(reaction) {
   new_deps = /** @type {null | Value[]} */
   null;
   skipped_deps = 0;
+  view_read_versions = null;
   untracked_writes = null;
   active_reaction = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) === 0 ? reaction : null;
   current_sources = null;
   set_component_context(reaction.ctx);
   untracking = false;
   update_version = ++read_version;
-  if (reaction.ac !== null) {
-    without_reactive_context(() => {
-      reaction.ac.abort(STALE_REACTION);
-    });
-    reaction.ac = null;
-  }
+  var previous_abort_controller = abort_controller;
+  abort_controller = null;
   try {
     reaction.f |= REACTION_IS_UPDATING;
     var fn = (
@@ -2234,8 +2401,9 @@ function update_reaction(reaction) {
     );
     var result = fn();
     reaction.f |= REACTION_RAN;
-    var deps = update_dependencies(reaction);
-    if (is_runes() && untracked_writes !== null && !untracking && deps !== null && (reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0) {
+    update_dependencies(reaction, flags2, result, false);
+    if (is_runes() && untracked_writes !== null && !untracking && // bail out if the effect didn't read anything
+    (new_deps !== null || skipped_deps > 0) && (reaction.f & (DERIVED | MAYBE_DIRTY | DIRTY)) === 0) {
       for (var i = 0; i < /** @type {Source[]} */
       untracked_writes.length; i++) {
         schedule_possible_effect_self_invalidation(
@@ -2266,51 +2434,295 @@ function update_reaction(reaction) {
         }
       }
     }
-    if ((reaction.f & ERROR_VALUE) !== 0) {
-      reaction.f ^= ERROR_VALUE;
-    }
     return result;
   } catch (error) {
-    update_dependencies(reaction);
-    return handle_error(error);
+    var value = error;
+    try {
+      value = handle_error(error);
+    } finally {
+      update_dependencies(reaction, flags2, value, value === error);
+    }
+    return value;
   } finally {
+    abort_controller?.signal;
     reaction.f ^= REACTION_IS_UPDATING;
     new_deps = previous_deps;
     skipped_deps = previous_skipped_deps;
+    view_read_versions = previous_view_read_versions;
     untracked_writes = previous_untracked_writes;
     active_reaction = previous_reaction;
     current_sources = previous_sources;
     set_component_context(previous_component_context);
     untracking = previous_untracking;
     update_version = previous_update_version;
+    abort_controller = previous_abort_controller;
   }
 }
-function update_dependencies(reaction) {
+function update_dependencies(reaction, flags2, value, error) {
   var deps = reaction.deps;
-  var is_fork = current_batch?.is_fork;
-  if (new_deps !== null) {
-    var i;
-    if (!is_fork) {
-      remove_reactions(reaction, skipped_deps);
-    }
-    if (deps !== null && skipped_deps > 0) {
-      deps.length = skipped_deps + new_deps.length;
-      for (i = 0; i < new_deps.length; i++) {
-        deps[skipped_deps + i] = new_deps[i];
-      }
-    } else {
-      reaction.deps = deps = new_deps;
-    }
-    if (effect_tracking() && (reaction.f & CONNECTED) !== 0) {
-      for (i = skipped_deps; i < deps.length; i++) {
-        (deps[i].reactions ??= []).push(reaction);
-      }
-    }
-  } else if (!is_fork && deps !== null && skipped_deps < deps.length) {
-    remove_reactions(reaction, skipped_deps);
-    deps.length = skipped_deps;
+  var length = skipped_deps + (new_deps === null ? 0 : new_deps.length);
+  var dv = reaction.dv;
+  if ((reaction.f & DESTROYED) !== 0) {
+    return;
   }
-  return deps;
+  if ((flags2 & DERIVED) !== 0 && is_destroying_effect) {
+    var wv = 0;
+    for (var j = 0; j < length; j++) {
+      var dep = j < skipped_deps ? (
+        /** @type {Value[]} */
+        deps[j]
+      ) : (
+        /** @type {Value[]} */
+        new_deps[j - skipped_deps]
+      );
+      wv = Math.max(wv, teardown_version_of(dep));
+    }
+    teardown_run = {
+      v: value,
+      wv,
+      e: error,
+      assigned: (flags2 & ASSIGNED) !== 0
+    };
+    return;
+  }
+  if ((flags2 & DERIVED) !== 0 && batch_values === null && first_batch !== null && first_batch.next !== null) {
+    keep_global_run(
+      /** @type {Derived} */
+      reaction,
+      flags2
+    );
+  }
+  if (new_deps === null && batch_values === null && dv !== null && length === deps?.length && reaction.edges === deps && (flags2 & (BLOCK_EFFECT | ASYNC)) === 0) {
+    for (var i = 0; i < length; i++) dv[i] = deps[i].wv;
+    if (dv.length !== length) dv.length = length;
+    if ((flags2 & DERIVED) !== 0) set_derived_value(
+      /** @type {Derived} */
+      reaction,
+      value,
+      error
+    );
+    return;
+  }
+  update_record(reaction, flags2, length, value, error);
+}
+function set_derived_value(derived2, value, error) {
+  var flags2 = derived2.f & ~ASSIGNED;
+  if (error || (flags2 & ERROR_VALUE) !== 0 || !derived2.equals(value)) {
+    derived2.v = value;
+    derived2.wv = increment_write_version(true);
+    flags2 = error ? flags2 | ERROR_VALUE : flags2 & ~ERROR_VALUE;
+  }
+  derived2.f = flags2;
+  update_derived_status(derived2);
+}
+function update_record(reaction, flags2, length, value, error) {
+  var should_record = is_recorded_effect(flags2);
+  if (batch_values !== null && (flags2 & DERIVED) !== 0) {
+    var written = batch_values.get(
+      /** @type {Derived} */
+      reaction
+    );
+    if (written !== void 0 && written.wv !== /** @type {Derived} */
+    reaction.wv) {
+      should_record = true;
+    }
+  }
+  var deps = reaction.deps;
+  var read = deps;
+  if (new_deps !== null || skipped_deps !== deps?.length) {
+    read = skipped_deps === 0 ? new_deps : (
+      /** @type {Value[]} */
+      deps.slice(0, skipped_deps).concat(new_deps ?? [])
+    );
+  }
+  var dv = !should_record && batch_values === null && reaction.dv !== null ? reaction.dv : [];
+  for (var i = 0; i < length; i++) {
+    var dep = (
+      /** @type {Value[]} */
+      read[i]
+    );
+    dv[i] = seen_version(dep);
+    if (batch_values !== null && (flags2 & DERIVED) !== 0 && (dv[i] !== dep.wv || (dep.f & (DERIVED | CLEAN)) === DERIVED)) {
+      should_record = true;
+    }
+  }
+  if (dv.length !== length) dv.length = length;
+  if (!should_record && batch_values !== null && (flags2 & DERIVED) !== 0) {
+    keep_global_run(
+      /** @type {Derived} */
+      reaction,
+      flags2
+    );
+  }
+  var keep = should_record || has_batch_record(reaction);
+  var tracking = effect_tracking() && (reaction.f & CONNECTED) !== 0;
+  var edges = reaction.edges;
+  if (should_record && edges !== null) {
+    if (new_deps !== null) {
+      reaction.edges = edges = edges.slice();
+      for (dep of new_deps) {
+        if (!includes.call(edges, dep)) {
+          edges.push(dep);
+          if (tracking) (dep.reactions ??= []).push(reaction);
+        }
+      }
+    }
+  } else if (!keep && edges === deps) {
+    if (edges !== null) {
+      for (i = skipped_deps; i < edges.length; i++) remove_reaction(reaction, edges[i]);
+    }
+    if (tracking && new_deps !== null) {
+      for (dep of new_deps) (dep.reactions ??= []).push(reaction);
+    }
+    reaction.edges = read;
+  } else {
+    var added = new Set(read);
+    if (keep) {
+      for (var b = first_batch; b !== null; b = b.next) {
+        for (dep of b.records?.get(reaction)?.deps ?? []) added.add(dep);
+      }
+    }
+    var next2 = keep ? Array.from(added) : read;
+    for (dep of edges ?? []) {
+      if (!added.delete(dep)) remove_reaction(reaction, dep);
+    }
+    if (tracking) {
+      for (dep of added) (dep.reactions ??= []).push(reaction);
+    }
+    reaction.edges = next2;
+  }
+  if (should_record) {
+    var batch = (
+      /** @type {Batch} */
+      view_batch
+    );
+    (batch.records ??= /* @__PURE__ */ new Map()).set(
+      reaction,
+      (flags2 & DERIVED) !== 0 ? {
+        deps: read,
+        dv,
+        v: value,
+        e: error,
+        wv: derived_version(
+          /** @type {Derived} */
+          reaction,
+          batch,
+          value,
+          error
+        ),
+        ac: abort_controller
+      } : { deps: read, dv, ac: abort_controller }
+    );
+  } else {
+    reaction.deps = read;
+    reaction.dv = dv;
+    if ((flags2 & DERIVED) !== 0) {
+      set_derived_value(
+        /** @type {Derived} */
+        reaction,
+        value,
+        error
+      );
+      view_batch?.records?.delete(reaction);
+    }
+  }
+}
+function keep_global_run(derived2, flags2) {
+  var dv = derived2.dv;
+  if (
+    // no valid run, or one that doesn't depend on anything — which is only run again if it was invalidated
+    dv === null || dv.length === 0 || // an assigned value isn't a run, see `get_view`
+    (flags2 & ASSIGNED) !== 0
+  ) {
+    return;
+  }
+  var record;
+  for (var batch = first_batch; batch !== null; batch = batch.next) {
+    if (batch !== view_batch && !batch.records?.has(derived2)) {
+      {
+        record ??= {
+          deps: derived2.deps,
+          dv: dv.slice(),
+          v: derived2.v,
+          wv: derived2.wv,
+          e: (flags2 & ERROR_VALUE) !== 0
+        };
+        (batch.records ??= /* @__PURE__ */ new Map()).set(derived2, record);
+      }
+    }
+  }
+}
+function seen_version(signal) {
+  if (batch_values === null) return signal.wv;
+  if ((signal.f & DERIVED) !== 0) {
+    var cache = (
+      /** @type {Map<Derived, Derived | DerivedRecord | BatchValue>} */
+      view_cache
+    );
+    var cached = cache.get(
+      /** @type {Derived} */
+      signal
+    );
+    if (cached !== void 0) return cached.wv;
+    return view_read_versions?.get(
+      /** @type {Derived} */
+      signal
+    ) ?? -1;
+  }
+  return (batch_values.get(signal) ?? signal).wv;
+}
+function derived_version(derived2, batch, value, error) {
+  if (!error) {
+    var previous = (
+      /** @type {DerivedRecord | undefined} */
+      batch.get_record(derived2)
+    );
+    if (previous !== void 0 && !previous.e && derived2.equals.call(previous, value)) {
+      return previous.wv;
+    }
+    if ((derived2.f & ERROR_VALUE) === 0 && derived2.equals(value)) return derived2.wv;
+  }
+  return increment_write_version(true);
+}
+function promote_record(reaction, record) {
+  reaction.deps = record.deps;
+  reaction.dv = (reaction.f & DERIVED) !== 0 ? record.dv.slice() : record.dv;
+  if ((reaction.f & DERIVED) !== 0) {
+    var derived2 = (
+      /** @type {Derived} */
+      reaction
+    );
+    derived2.v = record.v;
+    derived2.wv = /** @type {number} */
+    record.wv;
+    derived2.f = (record.e ? derived2.f | ERROR_VALUE : derived2.f & ~ERROR_VALUE) & ~ASSIGNED;
+    update_derived_status(derived2);
+  }
+  reaction.ac = record.ac ?? null;
+  record.ac = null;
+}
+function has_batch_record(reaction) {
+  for (var batch = first_batch; batch !== null; batch = batch.next) {
+    if (batch.records?.has(reaction)) return true;
+  }
+  return false;
+}
+function prune_edges(effect2) {
+  var edges = effect2.edges;
+  var deps = effect2.deps;
+  if (edges === deps || has_batch_record(effect2)) return;
+  for (
+    var dep of
+    /** @type {Value[]} */
+    edges
+  ) {
+    if (deps === null || !includes.call(deps, dep)) remove_reaction(effect2, dep);
+  }
+  effect2.edges = deps;
+}
+function add_reaction(signal, reaction) {
+  var reactions = signal.reactions ??= [];
+  if (!includes.call(reactions, reaction)) reactions.push(reaction);
 }
 function remove_reaction(signal, dependency) {
   let reactions = dependency.reactions;
@@ -2336,26 +2748,19 @@ function remove_reaction(signal, dependency) {
     );
     if ((derived2.f & CONNECTED) !== 0) {
       derived2.f ^= CONNECTED;
-      derived2.f &= ~WAS_MARKED;
+      view_cache?.delete(derived2);
     }
     if (derived2.v !== UNINITIALIZED) {
       update_derived_status(derived2);
     }
-    if (derived2.ac !== null) {
-      without_reactive_context(() => {
-        derived2.ac.abort(STALE_REACTION);
-        derived2.ac = null;
-        set_signal_status(derived2, DIRTY);
-      });
-    }
     freeze_derived_effects(derived2);
-    remove_reactions(derived2, 0);
+    remove_reactions(derived2);
   }
 }
-function remove_reactions(signal, start_index) {
-  var dependencies = signal.deps;
+function remove_reactions(signal) {
+  var dependencies = signal.edges;
   if (dependencies === null) return;
-  for (var i = start_index; i < dependencies.length; i++) {
+  for (var i = 0; i < dependencies.length; i++) {
     remove_reaction(signal, dependencies[i]);
   }
 }
@@ -2366,9 +2771,7 @@ function update_effect(effect2) {
   }
   set_signal_status(effect2, CLEAN);
   var previous_effect = active_effect;
-  var was_updating_effect = is_updating_effect;
   active_effect = effect2;
-  is_updating_effect = (flags2 & (BRANCH_EFFECT | ROOT_EFFECT)) === 0;
   try {
     if ((flags2 & (BLOCK_EFFECT | MANAGED_EFFECT)) !== 0) {
       destroy_block_effect_children(effect2);
@@ -2380,9 +2783,8 @@ function update_effect(effect2) {
     effect2.teardown = typeof teardown2 === "function" ? teardown2 : null;
     effect2.wv = write_version;
     var dep;
-    if (DEV && tracing_mode_flag && (effect2.f & DIRTY) !== 0 && effect2.deps !== null) ;
+    if (DEV && tracing_mode_flag && (effect2.f & DIRTY) !== 0 && effect2.edges !== null) ;
   } finally {
-    is_updating_effect = was_updating_effect;
     active_effect = previous_effect;
   }
 }
@@ -2390,12 +2792,15 @@ async function tick() {
   await Promise.resolve();
   flushSync();
 }
-function get(signal) {
+function get$1(signal) {
   var flags2 = signal.f;
   var is_derived = (flags2 & DERIVED) !== 0;
+  var should_connect = false;
+  var late_reader = null;
   if (active_reaction !== null && !untracking) {
     var destroyed = active_effect !== null && (active_effect.f & DESTROYED) !== 0;
     if (!destroyed && (current_sources === null || !current_sources.has(signal))) {
+      should_connect = is_derived && (signal.f & CONNECTED) === 0 && (active_reaction.f & CONNECTED) !== 0;
       var deps = active_reaction.deps;
       if ((active_reaction.f & REACTION_IS_UPDATING) !== 0) {
         if (signal.rv < read_version) {
@@ -2409,61 +2814,84 @@ function get(signal) {
           }
         }
       } else {
-        active_reaction.deps ??= [];
-        if (!includes.call(active_reaction.deps, signal)) {
-          active_reaction.deps.push(signal);
+        late_reader = active_reaction;
+        var edges = active_reaction.edges;
+        if (edges === null || !includes.call(edges, signal)) {
+          active_reaction.edges = edges === null ? [signal] : [...edges, signal];
         }
-        var reactions = signal.reactions;
-        if (reactions === null) {
-          signal.reactions = [active_reaction];
-        } else if (!includes.call(reactions, active_reaction)) {
-          reactions.push(active_reaction);
-        }
+        add_reaction(signal, active_reaction);
       }
     }
   }
-  if (is_destroying_effect && old_values.has(signal)) {
-    return old_values.get(signal);
+  if (is_destroying_effect) {
+    var held = teardown_view(signal);
+    if (held !== void 0) {
+      if (held.e) throw held.v;
+      return held.v;
+    }
   }
+  var view;
   if (is_derived) {
     var derived2 = (
       /** @type {Derived} */
       signal
     );
-    if (is_destroying_effect) {
-      var value = derived2.v;
-      if ((derived2.f & CLEAN) === 0 && derived2.reactions !== null || depends_on_old_values(derived2)) {
-        value = execute_derived(derived2);
-      }
-      old_values.set(derived2, value);
-      return value;
-    }
-    var should_connect = (derived2.f & CONNECTED) === 0 && !untracking && active_reaction !== null && (is_updating_effect || (active_reaction.f & CONNECTED) !== 0);
     var is_new = (derived2.f & REACTION_RAN) === 0;
-    if (is_dirty(derived2)) {
-      if (should_connect) {
-        derived2.f |= CONNECTED;
+    if (should_connect) {
+      derived2.f |= CONNECTED;
+    }
+    if ((flags2 & CONNECTED) === 0 && !is_new && checked_deps === 0) {
+      checked_deps = 1;
+      try {
+        if (batch_values === null) {
+          update_derived(derived2);
+        } else {
+          view = get_view(derived2);
+        }
+      } finally {
+        end_derived_checks();
       }
+    } else if (batch_values === null) {
       update_derived(derived2);
+    } else {
+      view = get_view(derived2);
+    }
+    if (view !== void 0 && (derived2.f & CONNECTED) === 0 && active_reaction !== null && !untracking && (active_reaction.f & REACTION_IS_UPDATING) !== 0) {
+      var seen2 = (view_read_versions ??= /* @__PURE__ */ new Map()).get(derived2);
+      view_read_versions.set(derived2, seen2 === void 0 || seen2 === view.wv ? view.wv : -1);
     }
     if (should_connect && !is_new) {
       unfreeze_derived_effects(derived2);
       reconnect(derived2);
     }
+  } else if (batch_values !== null) {
+    view = batch_values.get(signal);
   }
-  if (batch_values?.has(signal)) {
-    return batch_values.get(signal);
+  if (late_reader !== null) {
+    record_late_read(late_reader, signal, view === void 0 ? signal.wv : view.wv);
+  }
+  if (view !== void 0 && view !== signal) {
+    if (view.e) throw view.v;
+    return view.v;
   }
   if ((signal.f & ERROR_VALUE) !== 0) {
     throw signal.v;
   }
   return signal.v;
 }
+function record_late_read(reaction, signal, version) {
+  var run = run_of(reaction);
+  var deps = run.deps;
+  if (run.dv !== null && (deps === null || !includes.call(deps, signal))) {
+    run.deps = deps === null ? [signal] : [...deps, signal];
+    run.dv.push(version);
+  }
+}
 function reconnect(derived2) {
   derived2.f |= CONNECTED;
-  if (derived2.deps === null) return;
-  for (const dep of derived2.deps) {
-    (dep.reactions ??= []).push(derived2);
+  if (derived2.edges === null) return;
+  for (const dep of derived2.edges) {
+    add_reaction(dep, derived2);
     if ((dep.f & DERIVED) !== 0 && (dep.f & CONNECTED) === 0) {
       unfreeze_derived_effects(
         /** @type {Derived} */
@@ -2476,21 +2904,46 @@ function reconnect(derived2) {
     }
   }
 }
-function depends_on_old_values(derived2) {
-  if (derived2.v === UNINITIALIZED) return true;
-  if (derived2.deps === null) return false;
-  for (const dep of derived2.deps) {
-    if (old_values.has(dep)) {
-      return true;
-    }
-    if ((dep.f & DERIVED) !== 0 && depends_on_old_values(
-      /** @type {Derived} */
-      dep
-    )) {
-      return true;
+function teardown_view(signal) {
+  var written = signal.wv > teardown_version ? void 0 : teardown_context?.reverted_values.get(signal);
+  if ((signal.f & DERIVED) === 0) return written;
+  var derived2 = (
+    /** @type {Derived} */
+    signal
+  );
+  var cache = (teardown_context ?? push_teardown_context()).derived_cache;
+  var record = cache.get(derived2);
+  if (record !== void 0) return record;
+  var held = written ?? batch_values?.get(derived2);
+  var assigned = held === void 0 ? (derived2.f & ASSIGNED) !== 0 : held.assigned;
+  var dv = held === void 0 && !assigned ? derived2.dv : null;
+  var deps = derived2.deps ?? [];
+  var holds = assigned || dv !== null;
+  var length = dv?.length ?? deps.length;
+  held ??= {
+    v: derived2.v,
+    wv: derived2.wv,
+    e: (derived2.f & ERROR_VALUE) !== 0,
+    assigned: (derived2.f & ASSIGNED) !== 0
+  };
+  for (var i = 0; holds && i < length; i++) {
+    var version = teardown_version_of(deps[i]);
+    holds = dv === null ? version <= held.wv : version === dv[i];
+  }
+  if (holds) {
+    record = held;
+  } else {
+    execute_derived(derived2);
+    record = teardown_run;
+    if (held.wv < record.wv && !held.e && !record.e && derived2.equals.call(held, record.v)) {
+      record.wv = held.wv;
     }
   }
-  return false;
+  cache.set(derived2, record);
+  return record;
+}
+function teardown_version_of(signal) {
+  return (teardown_view(signal) ?? batch_values?.get(signal) ?? signal).wv;
 }
 function untrack(fn) {
   var previous_untracking = untracking;
@@ -2530,6 +2983,8 @@ function create_effect(type, fn) {
   var effect2 = {
     ctx: component_context,
     deps: null,
+    dv: null,
+    edges: null,
     nodes: null,
     f: type | DIRTY | CONNECTED,
     first: null,
@@ -2541,15 +2996,15 @@ function create_effect(type, fn) {
     prev: null,
     teardown: null,
     wv: 0,
-    ac: null
+    ac: null,
+    r: current_renderer
   };
-  current_batch?.register_created_effect(effect2);
   var e = effect2;
   if ((type & EFFECT) !== 0) {
     if (collected_effects !== null) {
       collected_effects.push(effect2);
     } else {
-      Batch.ensure().schedule(effect2);
+      Batch.ensure().schedule(effect2, DIRTY);
     }
   } else if (fn !== null) {
     try {
@@ -2558,7 +3013,7 @@ function create_effect(type, fn) {
       destroy_effect(effect2);
       throw e2;
     }
-    if (e.deps === null && e.teardown === null && e.nodes === null && e.first === e.last && // either `null`, or a singular child
+    if (e.edges === null && e.teardown === null && e.nodes === null && e.first === e.last && // either `null`, or a singular child
     (e.f & EFFECT_PRESERVED) === 0) {
       e = e.first;
       if ((type & BLOCK_EFFECT) !== 0 && (type & EFFECT_TRANSPARENT) !== 0 && e !== null) {
@@ -2637,16 +3092,13 @@ function component_root(fn) {
 function effect(fn) {
   return create_effect(EFFECT, fn);
 }
-function async_effect(fn) {
-  return create_effect(ASYNC | EFFECT_PRESERVED, fn);
-}
 function render_effect(fn, flags2 = 0) {
   return create_effect(RENDER_EFFECT | flags2, fn);
 }
 function template_effect(fn, sync = [], async = [], blockers = []) {
   flatten(blockers, sync, async, (values) => {
     create_effect(RENDER_EFFECT, () => {
-      fn(...values.map(get));
+      fn(...values.map(get$1));
     });
   });
 }
@@ -2665,6 +3117,8 @@ function execute_effect_teardown(effect2) {
   var teardown2 = effect2.teardown;
   if (teardown2 !== null) {
     const previously_destroying_effect = is_destroying_effect;
+    const previous_teardown_version = teardown_version;
+    const previous_teardown_context = teardown_context;
     const previous_reaction = active_reaction;
     set_is_destroying_effect(true);
     set_active_reaction(null);
@@ -2673,7 +3127,8 @@ function execute_effect_teardown(effect2) {
     } catch (error) {
       invoke_error_boundary(error, effect2.parent);
     } finally {
-      set_is_destroying_effect(previously_destroying_effect);
+      set_is_destroying_effect(previously_destroying_effect, previous_teardown_version);
+      set_teardown_context(previous_teardown_context);
       set_active_reaction(previous_reaction);
     }
   }
@@ -2682,12 +3137,6 @@ function destroy_effect_children(signal, remove_dom = false) {
   var effect2 = signal.first;
   signal.first = signal.last = null;
   while (effect2 !== null) {
-    const controller = effect2.ac;
-    if (controller !== null) {
-      without_reactive_context(() => {
-        controller.abort(STALE_REACTION);
-      });
-    }
     var next2 = effect2.next;
     if ((effect2.f & ROOT_EFFECT) !== 0) {
       effect2.parent = null;
@@ -2709,36 +3158,42 @@ function destroy_block_effect_children(signal) {
 }
 function destroy_effect(effect2, remove_dom = true) {
   var removed = false;
-  if ((remove_dom || (effect2.f & HEAD_EFFECT) !== 0) && effect2.nodes !== null && effect2.nodes.end !== null) {
-    remove_effect_dom(
-      effect2.nodes.start,
-      /** @type {TemplateNode} */
-      effect2.nodes.end
-    );
-    removed = true;
-  }
-  effect2.f |= DESTROYING;
-  destroy_effect_children(effect2, remove_dom && !removed);
-  remove_reactions(effect2, 0);
-  var transitions = effect2.nodes && effect2.nodes.t;
-  if (transitions !== null) {
-    for (const transition of transitions) {
-      transition.stop();
+  try {
+    if ((remove_dom || (effect2.f & HEAD_EFFECT) !== 0) && effect2.nodes !== null && effect2.nodes.end !== null) {
+      remove_effect_dom(
+        effect2.nodes.start,
+        /** @type {TemplateNode} */
+        effect2.nodes.end
+      );
+      removed = true;
     }
+    effect2.f |= DESTROYING;
+    destroy_effect_children(effect2, remove_dom && !removed);
+    remove_reactions(effect2);
+    var transitions = effect2.nodes && effect2.nodes.t;
+    if (transitions !== null) {
+      for (const transition of transitions) {
+        transition.stop();
+      }
+    }
+    execute_effect_teardown(effect2);
+  } finally {
   }
-  execute_effect_teardown(effect2);
   effect2.f ^= DESTROYING;
   effect2.f |= DESTROYED;
   var parent = effect2.parent;
   if (parent !== null && parent.first !== null) {
     unlink_effect(effect2);
   }
-  effect2.next = effect2.prev = effect2.teardown = effect2.ctx = effect2.deps = effect2.fn = effect2.nodes = effect2.ac = effect2.b = null;
+  effect2.next = effect2.prev = effect2.teardown = effect2.ctx = effect2.deps = effect2.dv = effect2.edges = effect2.fn = effect2.nodes = effect2.ac = effect2.b = effect2.r = null;
 }
 function remove_effect_dom(node, end) {
   while (node !== null) {
     var next2 = node === end ? null : /* @__PURE__ */ get_next_sibling(node);
-    node.remove();
+    remove_node(
+      /** @type {ChildNode} */
+      node
+    );
     node = next2;
   }
 }
@@ -2763,7 +3218,21 @@ function pause_effect(effect2, callback, destroy = true) {
   };
   var remaining = transitions.length;
   if (remaining > 0) {
-    var check = () => --remaining || fn();
+    var context = teardown_context;
+    var check = () => {
+      if (!--remaining) {
+        var previous_context = teardown_context;
+        try {
+          if (context) {
+            context.derived_cache.clear();
+            set_teardown_context(context);
+          }
+          fn();
+        } finally {
+          if (context) set_teardown_context(previous_context);
+        }
+      }
+    };
     for (var transition of transitions) {
       transition.out(check);
     }
@@ -2803,9 +3272,9 @@ function resume_children(effect2, local) {
   if ((effect2.f & PAUSED) !== 0) return;
   if ((effect2.f & INERT) === 0) return;
   effect2.f ^= INERT;
-  if ((effect2.f & CLEAN) === 0) {
-    set_signal_status(effect2, DIRTY);
-    Batch.ensure().schedule(effect2);
+  var needs_reveal = async_mode_flag;
+  if ((effect2.f & CLEAN) === 0 || needs_reveal) {
+    Batch.ensure().schedule(effect2, MAYBE_DIRTY);
   }
   var child2 = effect2.first;
   while (child2 !== null) {
@@ -2825,54 +3294,98 @@ function resume_children(effect2, local) {
 }
 function move_effect(effect2, fragment) {
   if (!effect2.nodes) return;
-  var node = effect2.nodes.start;
-  var end = effect2.nodes.end;
-  while (node !== null) {
-    var next2 = node === end ? null : /* @__PURE__ */ get_next_sibling(node);
-    fragment.append(node);
-    node = next2;
+  try {
+    var node = effect2.nodes.start;
+    var end = effect2.nodes.end;
+    while (node !== null) {
+      var next2 = node === end ? null : /* @__PURE__ */ get_next_sibling(node);
+      append_child(fragment, node);
+      node = next2;
+    }
+  } finally {
   }
 }
-function createSubscriber(start) {
-  let subscribers = 0;
-  let version = source(0);
-  let stop;
-  return () => {
-    if (effect_tracking()) {
-      get(version);
-      render_effect(() => {
-        if (subscribers === 0) {
-          stop = untrack(() => start(() => increment(version)));
+function subscribe_to_store(store2, run, invalidate) {
+  if (store2 == null) {
+    run(void 0);
+    return noop;
+  }
+  const unsub = untrack(
+    () => store2.subscribe(
+      run,
+      // @ts-expect-error
+      invalidate
+    )
+  );
+  return unsub.unsubscribe ? () => unsub.unsubscribe() : unsub;
+}
+const subscriber_queue = [];
+function writable(value, start = noop) {
+  let stop = null;
+  const subscribers = /* @__PURE__ */ new Set();
+  function set2(new_value) {
+    if (safe_not_equal(value, new_value)) {
+      value = new_value;
+      if (stop) {
+        const run_queue = !subscriber_queue.length;
+        for (const subscriber of subscribers) {
+          subscriber[1]();
+          subscriber_queue.push(subscriber, value);
         }
-        subscribers += 1;
-        return () => {
-          queue_micro_task(() => {
-            subscribers -= 1;
-            if (subscribers === 0) {
-              stop?.();
-              stop = void 0;
-              increment(version);
-            }
-          });
-        };
-      });
+        if (run_queue) {
+          for (let i = 0; i < subscriber_queue.length; i += 2) {
+            subscriber_queue[i][0](subscriber_queue[i + 1]);
+          }
+          subscriber_queue.length = 0;
+        }
+      }
     }
-  };
+  }
+  function update(fn) {
+    set2(fn(
+      /** @type {T} */
+      value
+    ));
+  }
+  function subscribe(run, invalidate = noop) {
+    const subscriber = [run, invalidate];
+    subscribers.add(subscriber);
+    if (subscribers.size === 1) {
+      stop = start(set2, update) || noop;
+    }
+    run(
+      /** @type {T} */
+      value
+    );
+    return () => {
+      subscribers.delete(subscriber);
+      if (subscribers.size === 0 && stop) {
+        stop();
+        stop = null;
+      }
+    };
+  }
+  return { set: set2, update, subscribe };
+}
+function get(store2) {
+  let value;
+  subscribe_to_store(store2, (_) => value = _)();
+  return value;
 }
 function store(defaultValue) {
   const scope = {
     get: (name) => {
-      return get$1(scope.store)[name];
+      return get(scope.store)[name];
     },
     set: (name, value) => {
       if (typeof name === "string") {
-        Object.assign(get$1(scope.store), {
+        Object.assign(get(scope.store), {
           [name]: value
         });
       } else {
-        Object.assign(get$1(scope.store), name);
+        Object.assign(get(scope.store), name);
       }
-      scope.store.set(get$1(scope.store));
+      scope.store.set(get(scope.store));
     },
     store: writable(defaultValue)
   };
@@ -2908,42 +3421,99 @@ const i18n = {
   waitAlert: "Verifying... please wait."
 };
 globalThis.$altcha.i18n.set("en", i18n);
+init_operations();
 const PUBLIC_VERSION = "5";
 if (typeof window !== "undefined") {
-  ((window.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add(PUBLIC_VERSION);
+  ((globalThis.__svelte ??= {}).v ??= /* @__PURE__ */ new Set()).add(PUBLIC_VERSION);
+}
+function is_capture_event(name) {
+  return name.endsWith("capture") && name !== "gotpointercapture" && name !== "lostpointercapture";
+}
+const DELEGATED_EVENTS = [
+  "beforeinput",
+  "click",
+  "change",
+  "dblclick",
+  "contextmenu",
+  "focusin",
+  "focusout",
+  "input",
+  "keydown",
+  "keyup",
+  "mousedown",
+  "mousemove",
+  "mouseout",
+  "mouseover",
+  "mouseup",
+  "pointerdown",
+  "pointermove",
+  "pointerout",
+  "pointerover",
+  "pointerup",
+  "touchend",
+  "touchmove",
+  "touchstart"
+];
+function can_delegate_event(event_name) {
+  return DELEGATED_EVENTS.includes(event_name);
+}
+const ATTRIBUTE_ALIASES = {
+  // no `class: 'className'` because we handle that separately
+  formnovalidate: "formNoValidate",
+  ismap: "isMap",
+  nomodule: "noModule",
+  playsinline: "playsInline",
+  readonly: "readOnly",
+  defaultvalue: "defaultValue",
+  defaultchecked: "defaultChecked",
+  srcobject: "srcObject",
+  novalidate: "noValidate",
+  allowfullscreen: "allowFullscreen",
+  disablepictureinpicture: "disablePictureInPicture",
+  disableremoteplayback: "disableRemotePlayback"
+};
+function normalize_attribute(name) {
+  name = name.toLowerCase();
+  return ATTRIBUTE_ALIASES[name] ?? name;
+}
+const PASSIVE_EVENTS = ["touchstart", "touchmove"];
+function is_passive_event(name) {
+  return PASSIVE_EVENTS.includes(name);
 }
 const event_symbol = /* @__PURE__ */ Symbol("events");
+const propagation_stopped_at = /* @__PURE__ */ Symbol("propagation stopped at");
 const all_registered_events = /* @__PURE__ */ new Set();
 const root_event_handles = /* @__PURE__ */ new Set();
 function create_event(event_name, dom, handler, options = {}) {
-  function target_handler(event2) {
+  function target_handler(...args) {
+    var event2 = (
+      /** @type {Event} */
+      args[0]
+    );
     if (!options.capture) {
       handle_event_propagation.call(dom, event2);
     }
-    if (!event2.cancelBubble) {
+    if (options.capture || event2[propagation_stopped_at] !== dom) {
       return without_reactive_context(() => {
         return handler?.call(this, event2);
       });
     }
   }
-  if (event_name.startsWith("pointer") || event_name.startsWith("touch") || event_name === "wheel") {
-    queue_micro_task(() => {
-      dom.addEventListener(event_name, target_handler, options);
-    });
-  } else {
-    dom.addEventListener(event_name, target_handler, options);
-  }
+  add_event_listener(dom, event_name, target_handler, options);
   return target_handler;
 }
-function event(event_name, dom, handler, capture2, passive) {
-  var options = { capture: capture2, passive };
+function event(event_name, dom, handler, capture, passive) {
+  var options = { capture, passive };
   var target_handler = create_event(event_name, dom, handler, options);
-  if (dom === document.body || // @ts-ignore
-  dom === window || // @ts-ignore
-  dom === document || // Firefox has quirky behavior, it can happen that we still get "canplay" events when the element is already removed
-  dom instanceof HTMLMediaElement) {
+  if (
+    // if there's a renderer we will never add to body, window or document.
+    dom === document.body || // @ts-ignore
+    dom === window || // @ts-ignore
+    dom === document || // Firefox has quirky behavior, it can happen that we still get "canplay" events when the element is already removed
+    dom instanceof HTMLMediaElement
+  ) {
     teardown(() => {
-      dom.removeEventListener(event_name, target_handler, options);
+      remove_event_listener(dom, event_name, target_handler, options);
     });
   }
 }
@@ -2958,10 +3528,67 @@ function delegate(events) {
     fn(events);
   }
 }
+const delegated_listeners = /* @__PURE__ */ new Map();
+function listen_to_delegated_events(target) {
+  var registered_events = /* @__PURE__ */ new Set();
+  var event_handle = (events) => {
+    for (var i = 0; i < events.length; i++) {
+      var event_name = events[i];
+      if (registered_events.has(event_name)) continue;
+      registered_events.add(event_name);
+      var passive = is_passive_event(event_name);
+      for (const node of [target, document]) {
+        var counts = delegated_listeners.get(node);
+        if (counts === void 0) {
+          counts = /* @__PURE__ */ new Map();
+          delegated_listeners.set(node, counts);
+        }
+        var count = counts.get(event_name);
+        if (count === void 0) {
+          node.addEventListener(event_name, handle_event_propagation, { passive });
+          counts.set(event_name, 1);
+        } else {
+          counts.set(event_name, count + 1);
+        }
+      }
+    }
+  };
+  event_handle(array_from(all_registered_events));
+  root_event_handles.add(event_handle);
+  return () => {
+    for (var event_name of registered_events) {
+      for (const node of [target, document]) {
+        var counts = (
+          /** @type {Map<string, number>} */
+          delegated_listeners.get(node)
+        );
+        var count = (
+          /** @type {number} */
+          counts.get(event_name)
+        );
+        if (--count == 0) {
+          node.removeEventListener(event_name, handle_event_propagation);
+          counts.delete(event_name);
+          if (counts.size === 0) {
+            delegated_listeners.delete(node);
+          }
+        } else {
+          counts.set(event_name, count);
+        }
+      }
+    }
+    root_event_handles.delete(event_handle);
+  };
+}
 let last_propagated_event = null;
 let last_propagated_event_clear_scheduled = false;
 function handle_event_propagation(event2) {
   var handler_element = this;
+  var was_stopped = event2.cancelBubble;
+  if (was_stopped && event2[propagation_stopped_at] === handler_element) return;
+  if (!was_stopped) {
+    delete event2[propagation_stopped_at];
+  }
   var owner_document = (
     /** @type {Node} */
     handler_element.ownerDocument
@@ -3030,7 +3657,12 @@ function handle_event_propagation(event2) {
           throw_error = error;
         }
       }
-      if (event2.cancelBubble) break;
+      if (event2.cancelBubble) {
+        if (!was_stopped) {
+          event2[propagation_stopped_at] = handler_element;
+        }
+        break;
+      }
       path_idx++;
       current_target = path_idx < path.length ? (
         /** @type {Element} */
@@ -3046,6 +3678,7 @@ function handle_event_propagation(event2) {
       throw throw_error;
     }
   } finally {
+    current_target = null;
     event2[event_symbol] = handler_element;
     delete event2.currentTarget;
     set_active_reaction(previous_reaction);
@@ -3069,7 +3702,7 @@ function create_trusted_html(html2) {
 }
 function create_fragment_from_html(html2) {
   var elem = create_element("template");
-  elem.innerHTML = create_trusted_html(html2.replaceAll("<!>", "<!---->"));
+  set_inner_html(elem, create_trusted_html(html2.replaceAll("<!>", "<!---->")));
   return elem.content;
 }
 function assign_nodes(start, end) {
@@ -3084,7 +3717,6 @@ function assign_nodes(start, end) {
 // @__NO_SIDE_EFFECTS__
 function from_html(content, flags2) {
   var is_fragment = (flags2 & TEMPLATE_FRAGMENT) !== 0;
-  var use_import_node = (flags2 & TEMPLATE_USE_IMPORT_NODE) !== 0;
   var node;
   var has_start = !content.startsWith("<!>");
   return () => {
@@ -3099,7 +3731,7 @@ function from_html(content, flags2) {
     }
     var clone = (
       /** @type {TemplateNode} */
-      use_import_node || is_firefox ? document.importNode(node, true) : node.cloneNode(true)
+      import_node(node, true)
     );
     if (is_fragment) {
       var start = (
@@ -3108,7 +3740,7 @@ function from_html(content, flags2) {
       );
       var end = (
         /** @type {TemplateNode} */
-        clone.lastChild
+        get_last_child(clone)
       );
       assign_nodes(start, end);
     } else {
@@ -3143,7 +3775,7 @@ function from_namespace(content, flags2, ns = "svg") {
     }
     var clone = (
       /** @type {TemplateNode} */
-      node.cloneNode(true)
+      import_node(node, true)
     );
     {
       assign_nodes(clone, clone);
@@ -3162,8 +3794,8 @@ function text(value = "") {
     return t;
   }
   var node = hydrate_node;
-  if (node.nodeType !== TEXT_NODE) {
-    node.before(node = create_text());
+  if (node_type(node) !== TEXT_NODE) {
+    insert_before(node, node = create_hydration_text());
     set_hydrate_node(node);
   } else {
     merge_text_nodes(
@@ -3179,10 +3811,11 @@ function comment() {
     assign_nodes(hydrate_node, null);
     return hydrate_node;
   }
-  var frag = document.createDocumentFragment();
-  var start = document.createComment("");
-  var anchor = create_text();
-  frag.append(start, anchor);
+  var frag = create_fragment();
+  var start = create_comment("");
+  var anchor = create_anchor();
+  append_child(frag, start);
+  append_child(frag, anchor);
   assign_nodes(start, anchor);
   return frag;
 }
@@ -3201,69 +3834,13 @@ function append(anchor, dom) {
   if (anchor === null) {
     return;
   }
-  anchor.before(
+  insert_before(
+    anchor,
     /** @type {Node} */
     dom
   );
 }
-function is_capture_event(name) {
-  return name.endsWith("capture") && name !== "gotpointercapture" && name !== "lostpointercapture";
-}
-const DELEGATED_EVENTS = [
-  "beforeinput",
-  "click",
-  "change",
-  "dblclick",
-  "contextmenu",
-  "focusin",
-  "focusout",
-  "input",
-  "keydown",
-  "keyup",
-  "mousedown",
-  "mousemove",
-  "mouseout",
-  "mouseover",
-  "mouseup",
-  "pointerdown",
-  "pointermove",
-  "pointerout",
-  "pointerover",
-  "pointerup",
-  "touchend",
-  "touchmove",
-  "touchstart"
-];
-function can_delegate_event(event_name) {
-  return DELEGATED_EVENTS.includes(event_name);
-}
-const ATTRIBUTE_ALIASES = {
-  // no `class: 'className'` because we handle that separately
-  formnovalidate: "formNoValidate",
-  ismap: "isMap",
-  nomodule: "noModule",
-  playsinline: "playsInline",
-  readonly: "readOnly",
-  defaultvalue: "defaultValue",
-  defaultchecked: "defaultChecked",
-  srcobject: "srcObject",
-  novalidate: "noValidate",
-  allowfullscreen: "allowFullscreen",
-  disablepictureinpicture: "disablePictureInPicture",
-  disableremoteplayback: "disableRemotePlayback"
-};
-function normalize_attribute(name) {
-  name = name.toLowerCase();
-  return ATTRIBUTE_ALIASES[name] ?? name;
-}
-const PASSIVE_EVENTS = ["touchstart", "touchmove"];
-function is_passive_event(name) {
-  return PASSIVE_EVENTS.includes(name);
-}
 var flags = EFFECT_TRANSPARENT | EFFECT_PRESERVED;
-function boundary(node, props, children, transform_error) {
-  new Boundary(node, props, children, transform_error);
-}
 class Boundary {
   /** @type {Boundary | null} */
   parent;
@@ -3292,27 +3869,31 @@ class Boundary {
   #failed_effect = null;
   /** @type {DocumentFragment | null} */
   #offscreen_fragment = null;
-  #local_pending_count = 0;
-  #pending_count = 0;
+  /**
+   * The number of pending async deriveds/expressions. Public so that `pending()` can
+   * create the `effect_pending` source with the current count
+   */
+  local_pending_count = 0;
   #pending_count_update_queued = false;
-  /** @type {Set<Effect>} */
-  #dirty_effects = /* @__PURE__ */ new Set();
-  /** @type {Set<Effect>} */
-  #maybe_dirty_effects = /* @__PURE__ */ new Set();
+  /**
+   * User effects created inside this boundary. They will run when the boundary is revealed
+   * @type {Effect[]}
+   */
+  #effects = [];
   /**
    * A source containing the number of pending async deriveds/expressions.
    * Only created if `$effect.pending()` is used inside the boundary,
    * otherwise updating the source results in needless `Batch.ensure()`
-   * calls followed by no-op flushes
+   * calls followed by no-op flushes. Created and cleared by `pending()` (outside the class, so
+   * that `createSubscriber` is tree-shaken when `$effect.pending()` is unused)
    * @type {Source<number> | null}
    */
-  #effect_pending = null;
-  #effect_pending_subscriber = createSubscriber(() => {
-    this.#effect_pending = source(this.#local_pending_count);
-    return () => {
-      this.#effect_pending = null;
-    };
-  });
+  effect_pending = null;
+  /**
+   * Subscribes the current reaction to `effect_pending`. Created by `pending()` on first use
+   * @type {(() => void) | null}
+   */
+  effect_pending_subscriber = null;
   /**
    * @param {TemplateNode} node
    * @param {BoundaryProps} props
@@ -3336,18 +3917,15 @@ class Boundary {
     this.transform_error = transform_error ?? this.parent?.transform_error ?? ((e) => e);
     this.#effect = block(() => {
       if (hydrating) {
-        const comment2 = (
-          /** @type {Comment} */
+        const comment_data = read_hydration_instruction(
+          /** @type {TemplateNode} */
           this.#hydrate_open
         );
         hydrate_next();
-        const server_rendered_pending = comment2.data === HYDRATION_START_ELSE;
-        const server_rendered_failed = comment2.data.startsWith(HYDRATION_START_FAILED);
+        const server_rendered_failed = comment_data.startsWith(HYDRATION_START_FAILED);
         if (server_rendered_failed) {
-          const serialized_error = JSON.parse(comment2.data.slice(HYDRATION_START_FAILED.length));
+          const serialized_error = JSON.parse(comment_data.slice(HYDRATION_START_FAILED.length));
           this.#hydrate_failed_content(serialized_error);
-        } else if (server_rendered_pending) {
-          this.#hydrate_pending_content();
         } else {
           this.#hydrate_resolved_content();
         }
@@ -3360,9 +3938,11 @@ class Boundary {
     }
   }
   #hydrate_resolved_content() {
+    var was_hydrating = hydrating;
     try {
       this.#main_effect = branch(() => this.#children(this.#anchor));
     } catch (error) {
+      if (was_hydrating) set_hydrating(true);
       this.error(error);
     }
   }
@@ -3392,6 +3972,7 @@ class Boundary {
     var did_reset = false;
     var calling_on_error = false;
     const reset2 = () => {
+      if (this.#is_destroyed()) return;
       if (did_reset) {
         svelte_boundary_reset_noop();
         return;
@@ -3410,6 +3991,7 @@ class Boundary {
       });
     };
     const invoke_onerror = () => {
+      if (this.#is_destroyed()) return;
       try {
         calling_on_error = true;
         this.#props.onerror?.(error, reset2);
@@ -3420,103 +4002,33 @@ class Boundary {
     };
     return { reset: reset2, invoke_onerror };
   }
+  #is_destroyed() {
+    return (this.#effect.f & (DESTROYED | DESTROYING)) !== 0;
+  }
   #hydrate_pending_content() {
-    const pending = this.#props.pending;
-    if (!pending) return;
-    this.is_pending = true;
-    this.#pending_effect = branch(() => pending(this.#anchor));
-    queue_micro_task(() => {
-      var fragment = this.#offscreen_fragment = document.createDocumentFragment();
-      var anchor = create_text();
-      var handled = false;
-      fragment.append(anchor);
-      this.#main_effect = this.#run(() => {
-        try {
-          return branch(() => this.#children(anchor));
-        } catch (error) {
-          try {
-            this.error(error);
-            handled = true;
-          } catch (error2) {
-            invoke_error_boundary(error2, this.#effect.parent);
-          }
-          return null;
-        }
-      });
-      if (this.#main_effect === null) {
-        this.#offscreen_fragment = null;
-        if (handled) this.#resolve(
-          /** @type {Batch} */
-          current_batch
-        );
-        return;
-      }
-      if (this.#pending_count === 0) {
-        this.#anchor.before(fragment);
-        this.#offscreen_fragment = null;
-        pause_effect(
-          /** @type {Effect} */
-          this.#pending_effect,
-          () => {
-            this.#pending_effect = null;
-          }
-        );
-        this.#resolve(
-          /** @type {Batch} */
-          current_batch
-        );
-      }
-    });
+    this.#props.pending;
+    return;
   }
   #render() {
     try {
-      this.is_pending = this.has_pending_snippet();
-      this.#pending_count = 0;
-      this.#local_pending_count = 0;
+      this.local_pending_count = 0;
       this.#main_effect = branch(() => {
         this.#children(this.#anchor);
       });
-      if (this.#pending_count > 0) {
-        var fragment = this.#offscreen_fragment = document.createDocumentFragment();
-        move_effect(this.#main_effect, fragment);
-        const pending = (
-          /** @type {(anchor: Node) => void} */
-          this.#props.pending
-        );
-        this.#pending_effect = branch(() => pending(this.#anchor));
-      } else {
-        this.#resolve(
-          /** @type {Batch} */
-          current_batch
-        );
-      }
+      const pending = async_mode_flag ? this.#props.pending : void 0;
+      var batch = Batch.ensure();
+      var fragment;
+      if (pending && !this.is_ready(batch)) ;
     } catch (error) {
       this.error(error);
     }
-  }
-  /**
-   * @param {Batch} batch
-   */
-  #resolve(batch) {
-    this.is_pending = false;
-    batch.transfer_effects(this.#dirty_effects, this.#maybe_dirty_effects);
   }
   /**
    * Defer an effect inside a pending boundary until the boundary resolves
    * @param {Effect} effect
    */
   defer_effect(effect2) {
-    defer_effect(effect2, this.#dirty_effects, this.#maybe_dirty_effects);
-  }
-  /**
-   * Returns `false` if the effect exists inside a boundary whose pending snippet is shown
-   * @returns {boolean}
-   */
-  is_rendered() {
-    return !this.is_pending && (!this.parent || this.parent.is_rendered());
-  }
-  has_pending_snippet() {
-    return !!this.#props.pending;
+    this.#effects.push(effect2);
   }
   /**
    * @template T
@@ -3539,171 +4051,82 @@ class Boundary {
     }
   }
   /**
-   * Updates the pending count associated with the currently visible pending snippet,
-   * if any, such that we can replace the snippet with content once work is done
-   * @param {1 | -1} d
    * @param {Batch} batch
    */
-  #update_pending_count(d, batch) {
-    if (!this.has_pending_snippet()) {
-      if (this.parent) {
-        this.parent.#update_pending_count(d, batch);
-      }
-      return;
+  is_ready(batch) {
+    return batch.is_boundary_ready(
+      /** @type {Effect} */
+      this.#main_effect
+    );
+  }
+  reveal() {
+    this.is_pending = false;
+    if (this.#pending_effect) {
+      pause_effect(this.#pending_effect, () => {
+        this.#pending_effect = null;
+      });
     }
-    this.#pending_count += d;
-    if (this.#pending_count === 0) {
-      this.#resolve(batch);
-      if (this.#pending_effect) {
-        pause_effect(this.#pending_effect, () => {
-          this.#pending_effect = null;
-        });
-      }
-      if (this.#offscreen_fragment) {
-        this.#anchor.before(this.#offscreen_fragment);
+    if (this.#offscreen_fragment) {
+      try {
+        insert_before(this.#anchor, this.#offscreen_fragment);
         this.#offscreen_fragment = null;
+      } finally {
       }
     }
   }
   /**
-   * Update the source that powers `$effect.pending()` inside this boundary,
-   * and controls when the current `pending` snippet (if any) is removed.
+   * @param {Effect[]} queue
+   */
+  queue_effects(queue) {
+    for (const effect2 of this.#effects) {
+      set_signal_status(effect2, DIRTY);
+      queue.push(effect2);
+    }
+    this.#effects.length = 0;
+  }
+  /**
+   * Update the source that powers `$effect.pending()` inside this boundary.
    * Do not call from inside the class
    * @param {1 | -1} d
-   * @param {Batch} batch
    */
-  update_pending_count(d, batch) {
-    this.#update_pending_count(d, batch);
-    this.#local_pending_count += d;
-    if (!this.#effect_pending || this.#pending_count_update_queued) return;
-    this.#pending_count_update_queued = true;
-    queue_micro_task(() => {
-      this.#pending_count_update_queued = false;
-      if (this.#effect_pending) {
-        internal_set(this.#effect_pending, this.#local_pending_count);
-      }
-    });
-  }
-  get_effect_pending() {
-    this.#effect_pending_subscriber();
-    return get(
-      /** @type {Source<number>} */
-      this.#effect_pending
-    );
+  update_effect_pending(d) {
+    return;
   }
   /** @param {unknown} error */
   error(error) {
-    if (!this.#props.onerror && !this.#props.failed) {
+    if (error === HYDRATION_ERROR) {
       throw error;
     }
-    if (current_batch?.is_fork) {
-      if (this.#main_effect) current_batch.skip_effect(this.#main_effect);
-      if (this.#pending_effect) current_batch.skip_effect(this.#pending_effect);
-      if (this.#failed_effect) current_batch.skip_effect(this.#failed_effect);
-      current_batch.oncommit(() => {
-        this.#handle_error(error);
-      });
-    } else {
-      this.#handle_error(error);
+    {
+      throw error;
     }
   }
   /**
    * @param {unknown} error
    */
   #handle_error(error) {
-    if (this.#main_effect) {
-      destroy_effect(this.#main_effect);
-      this.#main_effect = null;
-    }
-    if (this.#pending_effect) {
-      destroy_effect(this.#pending_effect);
-      this.#pending_effect = null;
-    }
-    if (this.#failed_effect) {
-      destroy_effect(this.#failed_effect);
-      this.#failed_effect = null;
-    }
-    if (hydrating) {
-      set_hydrate_node(
-        /** @type {TemplateNode} */
-        this.#hydrate_open
-      );
-      next();
-      set_hydrate_node(skip_nodes());
-    }
-    let failed = this.#props.failed;
-    const handle_error_result = (transformed_error) => {
-      const { reset: reset2, invoke_onerror } = this.#create_reset(transformed_error);
-      invoke_onerror();
-      if (failed) {
-        this.#failed_effect = this.#run(() => {
-          try {
-            return branch(() => {
-              var effect2 = (
-                /** @type {Effect} */
-                active_effect
-              );
-              effect2.b = this;
-              effect2.f |= BOUNDARY_EFFECT;
-              failed(
-                this.#anchor,
-                () => transformed_error,
-                () => reset2
-              );
-            });
-          } catch (error2) {
-            invoke_error_boundary(
-              error2,
-              /** @type {Effect} */
-              this.#effect.parent
-            );
-            return null;
-          }
-        });
-      }
-    };
-    queue_micro_task(() => {
-      var result;
-      try {
-        result = this.transform_error(error);
-      } catch (e) {
-        invoke_error_boundary(e, this.#effect && this.#effect.parent);
-        return;
-      }
-      if (result !== null && typeof result === "object" && typeof /** @type {any} */
-      result.then === "function") {
-        result.then(
-          handle_error_result,
-          /** @param {unknown} e */
-          (e) => invoke_error_boundary(e, this.#effect && this.#effect.parent)
-        );
-      } else {
-        handle_error_result(result);
-      }
-    });
+    return;
   }
 }
 function set_text(text2, value) {
   var str = value == null ? "" : typeof value === "object" ? `${value}` : value;
   if (str !== /** @type {any} */
-  (text2[TEXT_CACHE] ??= text2.nodeValue)) {
+  (text2[TEXT_CACHE] ??= get_node_value(text2))) {
     text2[TEXT_CACHE] = str;
-    text2.nodeValue = `${str}`;
+    set_node_value(text2, `${str}`);
   }
 }
 function mount(component2, options) {
   return _mount(component2, options);
 }
 function hydrate(component2, options) {
-  init_operations();
   options.intro = options.intro ?? false;
   const target = options.target;
   const was_hydrating = hydrating;
   const previous_hydrate_node = hydrate_node;
   try {
     var anchor = /* @__PURE__ */ get_first_child(target);
-    while (anchor && (anchor.nodeType !== COMMENT_NODE || /** @type {Comment} */
-    anchor.data !== HYDRATION_START)) {
+    while (anchor && (node_type(anchor) !== COMMENT_NODE || get_node_value(anchor) !== HYDRATION_START)) {
       anchor = /* @__PURE__ */ get_next_sibling(anchor);
     }
     if (!anchor) {
@@ -3715,6 +4138,7 @@ function hydrate(component2, options) {
       anchor
     );
     const instance = _mount(component2, { ...options, anchor });
+    if (async_mode_flag && current_batch !== null) ;
     set_hydrating(false);
     return (
       /**  @type {Exports} */
@@ -3730,7 +4154,6 @@ function hydrate(component2, options) {
     if (options.recover === false) {
       hydration_failed();
     }
-    init_operations();
     clear_text_content(target);
     set_hydrating(false);
     return mount(component2, options);
@@ -3739,13 +4162,19 @@ function hydrate(component2, options) {
     set_hydrate_node(previous_hydrate_node);
   }
 }
-const listeners = /* @__PURE__ */ new Map();
-function _mount(Component, { target, anchor, props = {}, events, context, intro = true, transformError }) {
-  init_operations();
+function _mount(Component, options) {
+  return _mount_inner(Component, options);
+}
+function _mount_inner(Component, { target, anchor, props = {}, events, context, intro = true, transformError, renderer }) {
   var component2 = void 0;
   var unmount2 = component_root(() => {
-    var anchor_node = anchor ?? target.appendChild(create_text());
-    boundary(
+    var anchor_node = anchor ?? /** @type {Text} */
+    append_child(
+      /** @type {Node} */
+      target,
+      create_anchor()
+    );
+    new Boundary(
       /** @type {TemplateNode} */
       anchor_node,
       {
@@ -3772,8 +4201,7 @@ function _mount(Component, { target, anchor, props = {}, events, context, intro 
         component2 = Component(anchor_node2, props) || mark_as_component();
         if (hydrating) {
           active_effect.nodes.end = hydrate_node;
-          if (hydrate_node === null || hydrate_node.nodeType !== COMMENT_NODE || /** @type {Comment} */
-          hydrate_node.data !== HYDRATION_END) {
+          if (hydrate_node === null || node_type(hydrate_node) !== COMMENT_NODE || get_node_value(hydrate_node) !== HYDRATION_END) {
             hydration_mismatch();
             throw HYDRATION_ERROR;
           }
@@ -3782,56 +4210,22 @@ function _mount(Component, { target, anchor, props = {}, events, context, intro 
       },
       transformError
     );
-    var registered_events = /* @__PURE__ */ new Set();
-    var event_handle = (events2) => {
-      for (var i = 0; i < events2.length; i++) {
-        var event_name = events2[i];
-        if (registered_events.has(event_name)) continue;
-        registered_events.add(event_name);
-        var passive = is_passive_event(event_name);
-        for (const node of [target, document]) {
-          var counts = listeners.get(node);
-          if (counts === void 0) {
-            counts = /* @__PURE__ */ new Map();
-            listeners.set(node, counts);
-          }
-          var count = counts.get(event_name);
-          if (count === void 0) {
-            node.addEventListener(event_name, handle_event_propagation, { passive });
-            counts.set(event_name, 1);
-          } else {
-            counts.set(event_name, count + 1);
-          }
-        }
-      }
-    };
-    event_handle(array_from(all_registered_events));
-    root_event_handles.add(event_handle);
+    var stop_listening = renderer ? null : listen_to_delegated_events(
+      /** @type {EventTarget} */
+      target
+    );
     return () => {
-      for (var event_name of registered_events) {
-        for (const node of [target, document]) {
-          var counts = (
-            /** @type {Map<string, number>} */
-            listeners.get(node)
-          );
-          var count = (
-            /** @type {number} */
-            counts.get(event_name)
-          );
-          if (--count == 0) {
-            node.removeEventListener(event_name, handle_event_propagation);
-            counts.delete(event_name);
-            if (counts.size === 0) {
-              listeners.delete(node);
-            }
-          } else {
-            counts.set(event_name, count);
-          }
-        }
-      }
-      root_event_handles.delete(event_handle);
+      stop_listening?.();
       if (anchor_node !== anchor) {
-        anchor_node.parentNode?.removeChild(anchor_node);
+        var parent = get_parent_node(
+          /** @type {Node} */
+          anchor_node
+        );
+        if (parent) remove_child(
+          parent,
+          /** @type {ChildNode} */
+          anchor_node
+        );
       }
     };
   });
@@ -3884,76 +4278,84 @@ class BranchManager {
    */
   #transition = true;
   /**
+   * The renderer that was active when this BranchManager was created.
+   * Needed so that #commit can push the correct renderer when doing DOM operations
+   * outside of an effect context (e.g. as a batch commit callback).
+   * @type {Renderer | null}
+   */
+  #renderer = null;
+  /**
    * @param {TemplateNode} anchor
    * @param {boolean} transition
    */
   constructor(anchor, transition = true) {
     this.anchor = anchor;
     this.#transition = transition;
+    this.#renderer = current_renderer;
   }
   /**
    * @param {Batch} batch
    */
   #commit = (batch) => {
     if (!this.#batches.has(batch)) return;
-    var key2 = (
-      /** @type {Key} */
-      this.#batches.get(batch)
-    );
-    var onscreen = this.#onscreen.get(key2);
-    if (onscreen) {
-      resume_effect(onscreen);
-      this.#outroing.delete(key2);
-    } else {
-      var offscreen = this.#offscreen.get(key2);
-      if (offscreen) {
-        resume_effect(offscreen.effect);
-        this.#onscreen.set(key2, offscreen.effect);
-        this.#offscreen.delete(key2);
-        offscreen.fragment.lastChild.remove();
-        this.anchor.before(offscreen.fragment);
-        onscreen = offscreen.effect;
-      }
-    }
-    for (const [b, k] of this.#batches) {
-      this.#batches.delete(b);
-      if (b === batch) {
-        break;
-      }
-      const offscreen2 = this.#offscreen.get(k);
-      if (offscreen2) {
-        destroy_effect(offscreen2.effect);
-        this.#offscreen.delete(k);
-      }
-    }
-    for (const [k, effect2] of this.#onscreen) {
-      if (k === key2 || this.#outroing.has(k)) continue;
-      const on_destroy = () => {
-        const keys = Array.from(this.#batches.values());
-        if (keys.includes(k)) {
-          var fragment = document.createDocumentFragment();
-          move_effect(effect2, fragment);
-          fragment.append(create_text());
-          this.#offscreen.set(k, { effect: effect2, fragment });
-        } else {
-          destroy_effect(effect2);
-        }
-        this.#outroing.delete(k);
-        this.#onscreen.delete(k);
-      };
-      if (this.#transition || !onscreen) {
-        this.#outroing.add(k);
-        pause_effect(effect2, on_destroy, false);
+    try {
+      var key2 = (
+        /** @type {Key} */
+        this.#batches.get(batch)
+      );
+      var onscreen = this.#onscreen.get(key2);
+      if (onscreen) {
+        resume_effect(onscreen);
+        this.#outroing.delete(key2);
       } else {
-        on_destroy();
+        var offscreen = this.#offscreen.get(key2);
+        if (offscreen) {
+          resume_effect(offscreen.effect);
+          this.#onscreen.set(key2, offscreen.effect);
+          this.#offscreen.delete(key2);
+          if (DEV) ;
+          remove_node(
+            /** @type {ChildNode} */
+            get_last_child(offscreen.fragment)
+          );
+          insert_before(this.anchor, offscreen.fragment);
+          onscreen = offscreen.effect;
+          onscreen.f &= ~EFFECT_OFFSCREEN;
+        }
       }
+      this.#discard(batch);
+      for (const [k, effect2] of this.#onscreen) {
+        if (k === key2 || this.#outroing.has(k)) continue;
+        const on_destroy = () => {
+          const keys = Array.from(this.#batches.values());
+          if (keys.includes(k)) {
+            var fragment = create_fragment();
+            move_effect(effect2, fragment);
+            append_child(fragment, create_anchor());
+            this.#offscreen.set(k, { effect: effect2, fragment });
+          } else {
+            destroy_effect(effect2);
+          }
+          this.#outroing.delete(k);
+          this.#onscreen.delete(k);
+        };
+        if (this.#transition || !onscreen) {
+          this.#outroing.add(k);
+          pause_effect(effect2, on_destroy, false);
+        } else {
+          on_destroy();
+        }
+      }
+    } finally {
     }
   };
   /**
    * @param {Batch} batch
    */
   #discard = (batch) => {
-    this.#batches.delete(batch);
+    for (const b of this.#batches.keys()) {
+      if (b === batch || !b.linked) this.#batches.delete(b);
+    }
     const keys = Array.from(this.#batches.values());
     for (const [k, branch2] of this.#offscreen) {
       if (!keys.includes(k)) {
@@ -3975,13 +4377,13 @@ class BranchManager {
     var defer = should_defer_append();
     if (fn && !this.#onscreen.has(key2) && !this.#offscreen.has(key2)) {
       if (defer) {
-        var fragment = document.createDocumentFragment();
-        var target = create_text();
-        fragment.append(target);
-        this.#offscreen.set(key2, {
-          effect: branch(() => fn(target)),
-          fragment
-        });
+        var fragment = create_fragment();
+        var target = create_anchor();
+        append_child(fragment, target);
+        var effect2 = branch(() => fn(target));
+        effect2.f |= EFFECT_OFFSCREEN;
+        batch.unskip_new_effect(effect2);
+        this.#offscreen.set(key2, { effect: effect2, fragment });
       } else {
         this.#onscreen.set(
           key2,
@@ -3991,11 +4393,11 @@ class BranchManager {
     }
     this.#batches.set(batch, key2);
     if (defer) {
-      for (const [k, effect2] of this.#onscreen) {
+      for (const [k, effect3] of this.#onscreen) {
         if (k === key2) {
-          batch.unskip_effect(effect2);
+          batch.unskip_effect(effect3);
         } else {
-          batch.skip_effect(effect2);
+          batch.skip_effect(effect3);
         }
       }
       for (const [k, branch2] of this.#offscreen) {
@@ -4086,145 +4488,6 @@ function key(node, get_key, render_fn) {
       NAN;
     }
     branches.ensure(key2, render_fn);
-  });
-}
-function html(node, get_value, is_controlled = false, svg = false, mathml = false, skip_warning = false) {
-  var anchor = node;
-  var value = "";
-  if (is_controlled) {
-    var parent_node = (
-      /** @type {Element} */
-      node
-    );
-    if (hydrating) {
-      anchor = set_hydrate_node(/* @__PURE__ */ get_first_child(parent_node));
-    }
-  }
-  template_effect(() => {
-    var effect2 = (
-      /** @type {Effect} */
-      active_effect
-    );
-    if (value === (value = get_value() ?? "")) {
-      if (hydrating) hydrate_next();
-      return;
-    }
-    if (is_controlled && !hydrating) {
-      effect2.nodes = null;
-      parent_node.innerHTML = /** @type {string} */
-      value;
-      if (value !== "") {
-        assign_nodes(
-          /** @type {TemplateNode} */
-          /* @__PURE__ */ get_first_child(parent_node),
-          /** @type {TemplateNode} */
-          parent_node.lastChild
-        );
-      }
-      return;
-    }
-    if (effect2.nodes !== null) {
-      remove_effect_dom(
-        effect2.nodes.start,
-        /** @type {TemplateNode} */
-        effect2.nodes.end
-      );
-      effect2.nodes = null;
-    }
-    if (value === "") return;
-    if (hydrating) {
-      hydrate_node.data;
-      var next2 = hydrate_next();
-      var last = next2;
-      while (next2 !== null && (next2.nodeType !== COMMENT_NODE || /** @type {Comment} */
-      next2.data !== "")) {
-        last = next2;
-        next2 = /* @__PURE__ */ get_next_sibling(next2);
-      }
-      if (next2 === null) {
-        hydration_mismatch();
-        throw HYDRATION_ERROR;
-      }
-      assign_nodes(hydrate_node, last);
-      anchor = set_hydrate_node(next2);
-      return;
-    }
-    var ns = svg ? NAMESPACE_SVG : mathml ? NAMESPACE_MATHML : void 0;
-    var wrapper = (
-      /** @type {HTMLTemplateElement | SVGElement | MathMLElement} */
-      create_element(svg ? "svg" : mathml ? "math" : "template", ns)
-    );
-    wrapper.innerHTML = /** @type {any} */
-    value;
-    var node2 = svg || mathml ? wrapper : (
-      /** @type {HTMLTemplateElement} */
-      wrapper.content
-    );
-    assign_nodes(
-      /** @type {TemplateNode} */
-      /* @__PURE__ */ get_first_child(node2),
-      /** @type {TemplateNode} */
-      node2.lastChild
-    );
-    if (svg || mathml) {
-      while (/* @__PURE__ */ get_first_child(node2)) {
-        anchor.before(
-          /** @type {TemplateNode} */
-          /* @__PURE__ */ get_first_child(node2)
-        );
-      }
-    } else {
-      anchor.before(node2);
-    }
-  });
-}
-function component(node, get_component, render_fn) {
-  var hydration_start_node;
-  if (hydrating) {
-    hydration_start_node = hydrate_node;
-    hydrate_next();
-  }
-  var branches = new BranchManager(node);
-  block(() => {
-    var component2 = get_component() ?? null;
-    if (hydrating) {
-      var data = read_hydration_instruction(
-        /** @type {TemplateNode} */
-        hydration_start_node
-      );
-      var server_had_component = data === HYDRATION_START;
-      var client_has_component = component2 !== null;
-      if (server_had_component !== client_has_component) {
-        var anchor = skip_nodes();
-        set_hydrate_node(anchor);
-        branches.anchor = anchor;
-        set_hydrating(false);
-        branches.ensure(component2, component2 && ((target) => render_fn(target, component2)));
-        set_hydrating(true);
-        return;
-      }
-    }
-    branches.ensure(component2, component2 && ((target) => render_fn(target, component2)));
-  }, EFFECT_TRANSPARENT);
-}
-function attach(node, get_fn) {
-  var fn = void 0;
-  var e;
-  managed(() => {
-    if (fn !== (fn = get_fn())) {
-      if (e) {
-        destroy_effect(e);
-        e = null;
-      }
-      if (fn) {
-        e = branch(() => {
-          effect(() => (
-            /** @type {(node: Element) => void} */
-            fn(node)
-          ));
-        });
-      }
-    }
   });
 }
 function r(e) {
@@ -4363,20 +4626,168 @@ function to_style(value, styles) {
   }
   return value == null ? null : String(value);
 }
+function html(node, get_value, is_controlled = false, svg = false, mathml = false, skip_warning = false, location2) {
+  var anchor = node;
+  var value = "";
+  if (is_controlled) {
+    var parent_node = (
+      /** @type {Element} */
+      node
+    );
+    if (hydrating) {
+      anchor = set_hydrate_node(/* @__PURE__ */ get_first_child(parent_node));
+    }
+  }
+  template_effect(() => {
+    var effect2 = (
+      /** @type {Effect} */
+      active_effect
+    );
+    if (value === (value = get_value() ?? "")) {
+      if (hydrating) hydrate_next();
+      return;
+    }
+    if (is_controlled && !hydrating) {
+      effect2.nodes = null;
+      set_inner_html(
+        parent_node,
+        /** @type {string} */
+        value
+      );
+      if (value !== "") {
+        assign_nodes(
+          /** @type {TemplateNode} */
+          /* @__PURE__ */ get_first_child(parent_node),
+          /** @type {TemplateNode} */
+          get_last_child(parent_node)
+        );
+      }
+      return;
+    }
+    if (effect2.nodes !== null) {
+      remove_effect_dom(
+        effect2.nodes.start,
+        /** @type {TemplateNode} */
+        effect2.nodes.end
+      );
+      effect2.nodes = null;
+    }
+    if (value === "") return;
+    if (hydrating) {
+      get_node_value(hydrate_node);
+      var next2 = hydrate_next();
+      var last = next2;
+      while (next2 !== null && (node_type(next2) !== COMMENT_NODE || get_node_value(next2) !== "")) {
+        last = next2;
+        next2 = /* @__PURE__ */ get_next_sibling(next2);
+      }
+      if (next2 === null) {
+        hydration_mismatch();
+        throw HYDRATION_ERROR;
+      }
+      assign_nodes(hydrate_node, last);
+      anchor = set_hydrate_node(next2);
+      return;
+    }
+    var ns = svg ? NAMESPACE_SVG : mathml ? NAMESPACE_MATHML : void 0;
+    var wrapper = (
+      /** @type {HTMLTemplateElement | SVGElement | MathMLElement} */
+      create_element(svg ? "svg" : mathml ? "math" : "template", ns)
+    );
+    set_inner_html(
+      wrapper,
+      /** @type {any} */
+      value
+    );
+    var node2 = svg || mathml ? wrapper : (
+      /** @type {HTMLTemplateElement} */
+      wrapper.content
+    );
+    assign_nodes(
+      /** @type {TemplateNode} */
+      /* @__PURE__ */ get_first_child(node2),
+      /** @type {TemplateNode} */
+      get_last_child(node2)
+    );
+    if (svg || mathml) {
+      while (/* @__PURE__ */ get_first_child(node2)) {
+        insert_before(
+          anchor,
+          /** @type {TemplateNode} */
+          /* @__PURE__ */ get_first_child(node2)
+        );
+      }
+    } else {
+      insert_before(anchor, node2);
+    }
+  });
+}
+function component(node, get_component, render_fn) {
+  var hydration_start_node;
+  if (hydrating) {
+    hydration_start_node = hydrate_node;
+    hydrate_next();
+  }
+  var branches = new BranchManager(node);
+  block(() => {
+    var component2 = get_component() ?? null;
+    if (hydrating) {
+      var data = read_hydration_instruction(
+        /** @type {TemplateNode} */
+        hydration_start_node
+      );
+      var server_had_component = data === HYDRATION_START;
+      var client_has_component = component2 !== null;
+      if (server_had_component !== client_has_component) {
+        var anchor = skip_nodes();
+        set_hydrate_node(anchor);
+        branches.anchor = anchor;
+        set_hydrating(false);
+        branches.ensure(component2, component2 && ((target) => render_fn(target, component2)));
+        set_hydrating(true);
+        return;
+      }
+    }
+    branches.ensure(component2, component2 && ((target) => render_fn(target, component2)));
+  }, EFFECT_TRANSPARENT);
+}
+function attach(node, get_fn) {
+  var fn = void 0;
+  var e;
+  managed(() => {
+    if (fn !== (fn = get_fn())) {
+      if (e) {
+        destroy_effect(e);
+        e = null;
+      }
+      if (fn) {
+        e = branch(() => {
+          effect(() => (
+            /** @type {(node: Element) => void} */
+            fn(node)
+          ));
+        });
+      }
+    }
+  });
+}
 function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
   var prev = (
     /** @type {any} */
     dom[CLASS_CACHE]
   );
-  if (hydrating || prev !== value || prev === void 0) {
+  if (hydrating || prev !== value || prev === void 0 || // for edge case of `class={undefined}`
+  // custom renderers only deal in attributes, so rather than toggling individual classes
+  // (which would mean editing the `class` attribute), always set the whole thing
+  custom_renderers_flag) {
     var next_class_name = to_class(value, hash, next_classes);
-    if (!hydrating || next_class_name !== dom.getAttribute("class")) {
+    if (!hydrating || next_class_name !== get_attribute(dom, "class")) {
       if (next_class_name == null) {
-        dom.removeAttribute("class");
+        remove_attribute(dom, "class");
       } else if (is_html) {
         dom.className = next_class_name;
       } else {
-        dom.setAttribute("class", next_class_name);
+        set_attribute$1(dom, "class", next_class_name);
       }
     }
     dom[CLASS_CACHE] = value;
@@ -4384,7 +4795,12 @@ function set_class(dom, is_html, value, hash, prev_classes, next_classes) {
     for (var key2 in next_classes) {
       var is_present = !!next_classes[key2];
       if (prev_classes == null || is_present !== !!prev_classes[key2]) {
-        dom.classList.toggle(key2, is_present);
+        class_list_toggle(
+          /** @type {HTMLElement} */
+          dom,
+          key2,
+          is_present
+        );
       }
     }
   }
@@ -4395,9 +4811,19 @@ function update_styles(dom, prev = {}, next2, priority) {
     var value = next2[key2];
     if (prev[key2] !== value) {
       if (next2[key2] == null) {
-        dom.style.removeProperty(key2);
+        style_remove_property(
+          /** @type {HTMLElement} */
+          dom,
+          key2
+        );
       } else {
-        dom.style.setProperty(key2, value, priority);
+        style_set_property(
+          /** @type {HTMLElement} */
+          dom,
+          key2,
+          value,
+          priority
+        );
       }
     }
   }
@@ -4407,13 +4833,17 @@ function set_style(dom, value, prev_styles, next_styles) {
     /** @type {any} */
     dom[STYLE_CACHE]
   );
-  if (hydrating || prev !== value) {
+  if (hydrating || prev !== value || custom_renderers_flag) {
     var next_style_attr = to_style(value, next_styles);
-    if (!hydrating || next_style_attr !== dom.getAttribute("style")) {
+    if (!hydrating || next_style_attr !== get_attribute(dom, "style")) {
       if (next_style_attr == null) {
-        dom.removeAttribute("style");
+        remove_attribute(dom, "style");
       } else {
-        dom.style.cssText = next_style_attr;
+        set_css_text(
+          /** @type {HTMLElement} */
+          dom,
+          next_style_attr
+        );
       }
     }
     dom[STYLE_CACHE] = value;
@@ -4429,9 +4859,11 @@ function set_style(dom, value, prev_styles, next_styles) {
 }
 function set_selected(option, selected) {
   if (selected) {
-    if (!option.hasAttribute("selected")) option.setAttribute("selected", "");
+    if (!has_attribute(option, "selected")) {
+      set_attribute$1(option, "selected", "");
+    }
   } else {
-    option.removeAttribute("selected");
+    remove_attribute(option, "selected");
   }
 }
 function set_default_select_value(select, value) {
@@ -4544,19 +4976,18 @@ const LINK_TAG = IS_XHTML ? "link" : "LINK";
 const INPUT_TAG = IS_XHTML ? "input" : "INPUT";
 const OPTION_TAG = IS_XHTML ? "option" : "OPTION";
 const SELECT_TAG = IS_XHTML ? "select" : "SELECT";
-const PROGRESS_TAG = IS_XHTML ? "progress" : "PROGRESS";
 function remove_input_defaults(input) {
   if (!hydrating) return;
   var already_removed = false;
   var remove_defaults = () => {
     if (already_removed) return;
     already_removed = true;
-    if (input.hasAttribute("value")) {
+    if (has_attribute(input, "value")) {
       var value = input.value;
       set_attribute(input, "value", null);
       input.value = value;
     }
-    if (input.hasAttribute("checked")) {
+    if (has_attribute(input, "checked")) {
       var checked = input.checked;
       set_attribute(input, "checked", null);
       input.checked = checked;
@@ -4569,35 +5000,39 @@ function remove_input_defaults(input) {
 function set_value(element, value) {
   var attributes = get_attributes(element);
   if (attributes.value === (attributes.value = // treat null and undefined the same for the initial value
-  value ?? void 0) || // @ts-expect-error
-  // `progress` elements always need their value set when it's `0`
-  element.value === value && (value !== 0 || element.nodeName !== PROGRESS_TAG)) {
+  value ?? void 0) || // Only skip when `value` is a string (e.g. `<input>` / `<textarea>`): numeric
+  // getters like `progress.value` and `meter.value` return a clamped number (or `0`
+  // when unset), so `element.value === value` can match even when the underlying
+  // attribute is stale or missing.
+  typeof value === "string" && /** @type {any} */
+  element.value === value) {
     return;
   }
-  element.value = value ?? "";
+  set_element_value(element, value);
 }
 function set_attribute(element, attribute, value, skip_warning) {
   var attributes = get_attributes(element);
   if (hydrating) {
-    attributes[attribute] = element.getAttribute(attribute);
-    if (attribute === "src" || attribute === "srcset" || attribute === "href" && element.nodeName === LINK_TAG) {
+    attributes[attribute] = get_attribute(element, attribute);
+    if (attribute === "src" || attribute === "srcset" || attribute === "href" && node_name(element) === LINK_TAG) {
       return;
     }
   }
-  if (attributes[attribute] === (attributes[attribute] = value)) return;
-  if (attribute === "loading") {
-    element[LOADING_ATTR_SYMBOL] = value;
-  }
+  var previous = attributes[attribute];
+  if (previous === (attributes[attribute] = value)) return;
   if (value == null) {
-    element.removeAttribute(attribute);
+    remove_attribute(element, attribute);
   } else if (typeof value !== "string" && get_setters(element).has(attribute)) {
     element[attribute] = value;
-  } else {
-    element.setAttribute(attribute, value);
+  } else if (
+    // while hydrating, skip a number or boolean whose string the server already rendered
+    !(hydrating && (typeof value === "number" || typeof value === "boolean") && previous === String(value))
+  ) {
+    set_attribute$1(element, attribute, value);
   }
 }
 function set_attributes(element, prev, next2, css_hash, should_remove_defaults = false, skip_warning = false) {
-  if (hydrating && should_remove_defaults && element.nodeName === INPUT_TAG) {
+  if (hydrating && should_remove_defaults && node_name(element) === INPUT_TAG) {
     if (!("defaultValue" in next2 || "defaultChecked" in next2)) {
       remove_input_defaults(
         /** @type {HTMLInputElement} */
@@ -4613,135 +5048,154 @@ function set_attributes(element, prev, next2, css_hash, should_remove_defaults =
     set_hydrating(false);
   }
   var current = prev || {};
-  var is_option_element = element.nodeName === OPTION_TAG;
-  var is_select_element = element.nodeName === SELECT_TAG;
-  for (var key2 in prev) {
-    if (!(key2 in next2) && key2[0] + key2[1] !== "$$") {
-      next2[key2] = null;
+  var is_option_element = node_name(element) === OPTION_TAG;
+  var is_select_element = node_name(element) === SELECT_TAG;
+  try {
+    for (var key2 in prev) {
+      if (!(key2 in next2) && key2[0] + key2[1] !== "$$") {
+        next2[key2] = null;
+      }
     }
-  }
-  if (next2.class) {
-    next2.class = clsx(next2.class);
-  } else if (next2[CLASS]) {
-    next2.class = null;
-  }
-  if (next2[STYLE]) {
-    next2.style ??= null;
-  }
-  var setters = get_setters(element);
-  if (element.nodeName === INPUT_TAG && "type" in next2 && ("value" in next2 || "__value" in next2)) {
-    var type = next2.type;
-    if (type !== current.type || type === void 0 && element.hasAttribute("type")) {
-      current.type = type;
-      set_attribute(element, "type", type);
+    if (next2.class) {
+      next2.class = clsx(next2.class);
+    } else if (css_hash || next2[CLASS]) {
+      next2.class = null;
     }
-  }
-  for (const key3 in next2) {
-    let value = next2[key3];
-    if (is_option_element && key3 === "value" && value == null) {
-      element.value = element.__value = "";
+    if (next2[STYLE]) {
+      next2.style ??= null;
+    }
+    var setters = get_setters(element);
+    if (
+      // the following logic only makes sense in a DOM environment
+      current_renderer == null && node_name(element) === INPUT_TAG && "type" in next2 && ("value" in next2 || "__value" in next2)
+    ) {
+      var type = next2.type;
+      if (type !== current.type || type === void 0 && element.hasAttribute("type")) {
+        current.type = type;
+        set_attribute(element, "type", type, skip_warning);
+      }
+    }
+    for (const key3 in next2) {
+      let value = next2[key3];
+      if (is_option_element && key3 === "value" && value == null) {
+        element.value = element.__value = "";
+        current[key3] = value;
+        continue;
+      }
+      if (key3 === "class") {
+        var is_html = current_renderer == null && element.namespaceURI === NAMESPACE_HTML;
+        set_class(element, is_html, value, css_hash, prev?.[CLASS], next2[CLASS]);
+        current[key3] = value;
+        current[CLASS] = next2[CLASS];
+        continue;
+      }
+      if (key3 === "style") {
+        set_style(element, value, prev?.[STYLE], next2[STYLE]);
+        current[key3] = value;
+        current[STYLE] = next2[STYLE];
+        continue;
+      }
+      var prev_value = current[key3];
+      if (value === prev_value && !(value === void 0 && has_attribute(element, key3))) {
+        continue;
+      }
       current[key3] = value;
-      continue;
-    }
-    if (key3 === "class") {
-      var is_html = element.namespaceURI === "http://www.w3.org/1999/xhtml";
-      set_class(element, is_html, value, css_hash, prev?.[CLASS], next2[CLASS]);
-      current[key3] = value;
-      current[CLASS] = next2[CLASS];
-      continue;
-    }
-    if (key3 === "style") {
-      set_style(element, value, prev?.[STYLE], next2[STYLE]);
-      current[key3] = value;
-      current[STYLE] = next2[STYLE];
-      continue;
-    }
-    var prev_value = current[key3];
-    if (value === prev_value && !(value === void 0 && element.hasAttribute(key3))) {
-      continue;
-    }
-    current[key3] = value;
-    var prefix = key3[0] + key3[1];
-    if (prefix === "$$") continue;
-    if (prefix === "on") {
-      const opts = {};
-      const event_handle_key = "$$" + key3;
-      let event_name = key3.slice(2);
-      var is_delegated = can_delegate_event(event_name);
-      if (is_capture_event(event_name)) {
-        event_name = event_name.slice(0, -7);
-        opts.capture = true;
-      }
-      if (!is_delegated && prev_value) {
-        if (value != null) continue;
-        element.removeEventListener(event_name, current[event_handle_key], opts);
-        current[event_handle_key] = null;
-      }
-      if (is_delegated) {
-        delegated(event_name, element, value);
-        delegate([event_name]);
-      } else if (value != null) {
-        let handle2 = function(evt) {
-          current[key3].call(this, evt);
-        };
-        var handle = handle2;
-        current[event_handle_key] = create_event(event_name, element, handle2, opts);
-      }
-    } else if (key3 === "style") {
-      set_attribute(element, key3, value);
-    } else if (key3 === "autofocus") {
-      autofocus(
-        /** @type {HTMLElement} */
-        element,
-        Boolean(value)
-      );
-    } else if (!is_custom_element && (key3 === "__value" || key3 === "value" && value != null)) {
-      element.value = element.__value = value;
-    } else if (key3 === "selected" && is_option_element) {
-      set_selected(
-        /** @type {HTMLOptionElement} */
-        element,
-        value
-      );
-    } else {
-      var name = key3;
-      if (!preserve_attribute_case) {
-        name = normalize_attribute(name);
-      }
-      var is_default = name === "defaultValue" || name === "defaultChecked";
-      if (is_select_element && name === "defaultValue") continue;
-      if (value == null && !is_custom_element && !is_default) {
-        attributes[key3] = null;
-        if (name === "value" || name === "checked") {
-          let input = (
-            /** @type {HTMLInputElement} */
-            element
-          );
-          const use_default = prev === void 0;
-          if (name === "value") {
-            let previous = input.defaultValue;
-            input.removeAttribute(name);
-            input.defaultValue = previous;
-            input.value = input.__value = use_default ? previous : null;
-          } else {
-            let previous = input.defaultChecked;
-            input.removeAttribute(name);
-            input.defaultChecked = previous;
-            input.checked = use_default ? previous : false;
-          }
-        } else {
-          element.removeAttribute(key3);
+      var prefix = key3[0] + key3[1];
+      if (prefix === "$$") continue;
+      if (prefix !== "on" && key3.length > 2 && prefix.toLowerCase() === "on") continue;
+      if (prefix === "on") {
+        const opts = {};
+        const event_handle_key = "$$" + key3;
+        let event_name = key3.slice(2);
+        var is_delegated = current_renderer == null && can_delegate_event(event_name);
+        if (is_capture_event(event_name)) {
+          event_name = event_name.slice(0, -7);
+          opts.capture = true;
         }
-      } else if (is_default || (is_custom_element || typeof value !== "string") && setters.has(name)) {
-        element[name] = value;
-        if (name in attributes) attributes[name] = UNINITIALIZED;
-      } else if (typeof value !== "function") {
-        set_attribute(element, name, value);
+        if (!is_delegated && prev_value) {
+          if (value != null) continue;
+          remove_event_listener(element, event_name, current[event_handle_key], opts);
+          current[event_handle_key] = null;
+        }
+        if (is_delegated) {
+          delegated(event_name, element, value);
+          delegate([event_name]);
+        } else if (value != null) {
+          let handle2 = function(...args) {
+            current[key3].apply(this, args);
+          };
+          var handle = handle2;
+          current[event_handle_key] = create_event(event_name, element, handle2, opts);
+        }
+      } else if (key3 === "style") {
+        set_attribute(element, key3, value);
+      } else if (key3 === "autofocus") {
+        if (current_renderer == null) {
+          autofocus(
+            /** @type {HTMLElement} */
+            element,
+            Boolean(value)
+          );
+        }
+      } else if (!is_custom_element && (key3 === "__value" || key3 === "value" && value != null)) {
+        element.__value = value;
+        if (prev_value == null || current_renderer != null || // Only skip when `value` is a string (see `set_value` for why numeric getters
+        // like `progress.value` and `meter.value` cannot use this shortcut)
+        typeof value !== "string" || // @ts-ignore
+        element.value !== value) {
+          set_element_value(element, value);
+        }
+      } else if (key3 === "selected" && is_option_element) {
+        set_selected(
+          /** @type {HTMLOptionElement} */
+          element,
+          value
+        );
+      } else {
+        var name = key3;
+        if (!preserve_attribute_case) {
+          name = normalize_attribute(name);
+        }
+        var is_default = name === "defaultValue" || name === "defaultChecked";
+        if (is_select_element && name === "defaultValue") continue;
+        if (value == null && !is_custom_element && !is_default) {
+          attributes[key3] = null;
+          if ((name === "value" || name === "checked") && current_renderer == null) {
+            let input = (
+              /** @type {HTMLInputElement} */
+              element
+            );
+            const use_default = prev === void 0;
+            if (name === "value") {
+              let previous = input.defaultValue;
+              remove_attribute(input, name);
+              set_element_default_value(input, previous);
+              set_element_value(input, input.__value = use_default ? previous : null);
+            } else {
+              let previous = input.defaultChecked;
+              remove_attribute(input, name);
+              set_element_default_checked(input, previous);
+              set_element_checked(input, use_default ? previous : false);
+            }
+          } else {
+            remove_attribute(element, key3);
+            if (name === "value") {
+              element.__value = null;
+            }
+          }
+        } else if (is_default && current_renderer != null) ;
+        else if (is_default || (is_custom_element || typeof value !== "string") && setters.has(name)) {
+          element[name] = value;
+          if (name in attributes) attributes[name] = UNINITIALIZED;
+        } else if (current_renderer != null || typeof value !== "function") {
+          set_attribute(element, name, value, skip_warning);
+        }
       }
     }
-  }
-  if (is_hydrating_custom_element) {
-    set_hydrating(true);
+  } finally {
+    if (is_hydrating_custom_element) {
+      set_hydrating(true);
+    }
   }
   return current;
 }
@@ -4749,10 +5203,10 @@ function attribute_effect(element, fn, sync = [], async = [], blockers = [], css
   flatten(blockers, sync, async, (values) => {
     var prev = void 0;
     var effects = {};
-    var is_select = element.nodeName === SELECT_TAG;
+    var is_select = node_name(element) === SELECT_TAG;
     var inited = false;
     managed(() => {
-      var next2 = fn(...values.map(get));
+      var next2 = fn(...values.map(get$1));
       var current = set_attributes(
         element,
         prev,
@@ -4811,17 +5265,21 @@ function get_attributes(element) {
     /** @type {Record<string | symbol, unknown>} **/
     /** @type {any} */
     element[ATTRIBUTES_CACHE] ??= {
-      [IS_CUSTOM_ELEMENT]: element.nodeName.includes("-"),
+      [IS_CUSTOM_ELEMENT]: node_name(element).includes("-"),
       [IS_HTML]: element.namespaceURI === NAMESPACE_HTML
     }
   );
 }
 var setters_cache = /* @__PURE__ */ new Map();
 function get_setters(element) {
-  var cache_key = element.getAttribute("is") || element.nodeName;
+  var is2 = get_attribute(element, "is");
+  var cache_key = is2 || node_name(element);
   var setters = setters_cache.get(cache_key);
   if (setters) return setters;
-  setters_cache.set(cache_key, setters = /* @__PURE__ */ new Set());
+  setters = /* @__PURE__ */ new Set();
+  if (!customElements || !(is2 || cache_key.includes("-")) || customElements.get(is2 || cache_key.toLowerCase())) {
+    setters_cache.set(cache_key, setters);
+  }
   var descriptors;
   var proto = element;
   var element_proto = Element.prototype;
@@ -4879,11 +5337,10 @@ function bind_value(input, get2, set2 = get2) {
   render_effect(() => {
     var value = get2();
     if (input === document.activeElement) {
-      var batch = (
+      if (batches.has(
         /** @type {Batch} */
-        current_batch
-      );
-      if (batches.has(batch)) {
+        view_batch
+      )) {
         return;
       }
     }
@@ -4950,6 +5407,52 @@ function bind_this(element_or_component = mark_as_component(), update, get_value
     };
   });
   return element_or_component;
+}
+let IS_UNMOUNTED = /* @__PURE__ */ Symbol("unmounted");
+function store_get(store2, store_name, stores) {
+  const entry = stores[store_name] ??= {
+    store: null,
+    source: /* @__PURE__ */ mutable_source(void 0),
+    unsubscribe: noop
+  };
+  if (entry.store !== store2 && !(IS_UNMOUNTED in stores)) {
+    entry.unsubscribe();
+    entry.store = store2 ?? null;
+    if (store2 == null) {
+      entry.source.v = void 0;
+      entry.unsubscribe = noop;
+    } else {
+      var is_synchronous_callback = true;
+      entry.unsubscribe = subscribe_to_store(store2, (v) => {
+        if (is_synchronous_callback) {
+          entry.source.v = v;
+        } else {
+          set(entry.source, v);
+        }
+      });
+      is_synchronous_callback = false;
+    }
+  }
+  if (store2 && IS_UNMOUNTED in stores) {
+    return get(store2);
+  }
+  return get$1(entry.source);
+}
+function setup_stores() {
+  const stores = {};
+  function cleanup() {
+    teardown(() => {
+      for (var store_name in stores) {
+        const ref = stores[store_name];
+        ref.unsubscribe();
+      }
+      define_property(stores, IS_UNMOUNTED, {
+        enumerable: false,
+        value: true
+      });
+    });
+  }
+  return [stores, cleanup];
 }
 const rest_props_handler = {
   get(target, key2) {
@@ -5028,7 +5531,7 @@ function prop(props, key2, flags2, fallback) {
     /** @type {() => V} */
     (function(value, mutation) {
       if (arguments.length > 0) {
-        const new_value = mutation ? get(d) : value;
+        const new_value = mutation ? get$1(d) : value;
         set(d, new_value);
         overridden = true;
         if (fallback_value !== void 0) {
@@ -5039,7 +5542,7 @@ function prop(props, key2, flags2, fallback) {
       if (is_destroying_effect && overridden || (parent_effect.f & DESTROYED) !== 0) {
         return d.v;
       }
-      return get(d);
+      return get$1(d);
     })
   );
 }
@@ -5067,11 +5570,11 @@ class Svelte4Component {
       { ...options.props || {}, $$events: {} },
       {
         get(target, prop2) {
-          return get(sources.get(prop2) ?? add_source(prop2, Reflect.get(target, prop2)));
+          return get$1(sources.get(prop2) ?? add_source(prop2, Reflect.get(target, prop2)));
         },
         has(target, prop2) {
           if (prop2 === LEGACY_PROPS) return true;
-          get(sources.get(prop2) ?? add_source(prop2, Reflect.get(target, prop2)));
+          get$1(sources.get(prop2) ?? add_source(prop2, Reflect.get(target, prop2)));
           return Reflect.has(target, prop2);
         },
         set(target, prop2, value) {
@@ -5080,7 +5583,7 @@ class Svelte4Component {
         }
       }
     );
-    this.#instance = (options.hydrate ? hydrate : mount)(options.component, {
+    const render_options = {
       target: options.target,
       anchor: options.anchor,
       props,
@@ -5088,7 +5591,8 @@ class Svelte4Component {
       intro: options.intro ?? false,
       recover: options.recover,
       transformError: options.transformError
-    });
+    };
+    this.#instance = options.hydrate ? hydrate(options.component, render_options) : mount(options.component, render_options);
     if (!options?.props?.$$host || options.sync === false) {
       flushSync();
     }
@@ -5618,12 +6122,12 @@ function Code($$anchor, $$props) {
   onMount(() => {
     if (!config().disableAutoFocus) {
       tick().then(() => {
-        (config().codeChallengeButtonsPlacement === "start" && get(elAudioButton) ? get(elAudioButton) : get(elInput))?.focus();
+        (config().codeChallengeButtonsPlacement === "start" && get$1(elAudioButton) ? get$1(elAudioButton) : get$1(elInput))?.focus();
       });
     }
     return () => {
-      if (get(elAudio)) {
-        get(elAudio).pause();
+      if (get$1(elAudio)) {
+        get$1(elAudio).pause();
         set(elAudio, void 0);
       }
     };
@@ -5644,7 +6148,7 @@ function Code($$anchor, $$props) {
     set(audioState, AudioState.PLAYING, true);
   }
   function onAudioPause() {
-    if (get(audioState) !== AudioState.ERROR) {
+    if (get$1(audioState) !== AudioState.ERROR) {
       set(audioState, AudioState.PAUSED, true);
     }
   }
@@ -5658,7 +6162,7 @@ function Code($$anchor, $$props) {
   function onSubmitCapture(ev) {
     ev.preventDefault();
     ev.stopPropagation();
-    onSubmit()?.(get(code));
+    onSubmit()?.(get$1(code));
   }
   function startAudio(el) {
     el.play().catch((err) => {
@@ -5668,23 +6172,23 @@ function Code($$anchor, $$props) {
     });
   }
   function onPlayAudio() {
-    if (get(elAudio)) {
-      if (get(audioState) === AudioState.LOADING) ;
-      else if (!get(elAudio).paused) {
-        get(elAudio).pause();
+    if (get$1(elAudio)) {
+      if (get$1(audioState) === AudioState.LOADING) ;
+      else if (!get$1(elAudio).paused) {
+        get$1(elAudio).pause();
       } else {
-        if (audioUrl() && get(elAudio).src !== audioUrl()) {
-          get(elAudio).src = audioUrl();
+        if (audioUrl() && get$1(elAudio).src !== audioUrl()) {
+          get$1(elAudio).src = audioUrl();
         }
-        get(elAudio).currentTime = 0;
-        startAudio(get(elAudio));
+        get$1(elAudio).currentTime = 0;
+        startAudio(get$1(elAudio));
       }
     } else {
       set(playAudio, true);
       requestAnimationFrame(() => {
-        if (get(elAudio) && audioUrl()) {
-          get(elAudio).src = audioUrl();
-          startAudio(get(elAudio));
+        if (get$1(elAudio) && audioUrl()) {
+          get$1(elAudio).src = audioUrl();
+          startAudio(get$1(elAudio));
         }
       });
     }
@@ -5782,24 +6286,24 @@ function Code($$anchor, $$props) {
               append($$anchor4, svg_2);
             };
             if_block(node_1, ($$render) => {
-              if (get(audioState) === AudioState.LOADING) $$render(consequent);
-              else if (get(audioState) === AudioState.ERROR) $$render(consequent_1, 1);
-              else if (get(audioState) === AudioState.PLAYING) $$render(consequent_2, 2);
+              if (get$1(audioState) === AudioState.LOADING) $$render(consequent);
+              else if (get$1(audioState) === AudioState.ERROR) $$render(consequent_1, 1);
+              else if (get$1(audioState) === AudioState.PLAYING) $$render(consequent_2, 2);
               else $$render(alternate, -1);
             });
           }
           reset(button);
-          bind_this(button, ($$value) => set(elAudioButton, $$value), () => get(elAudioButton));
+          bind_this(button, ($$value) => set(elAudioButton, $$value), () => get$1(elAudioButton));
           template_effect(() => {
             set_attribute(button, "title", strings().getAudioChallenge);
-            set_attribute(button, "aria-disabled", get(audioState) === AudioState.LOADING || get(audioState) === AudioState.ERROR ? "true" : void 0);
+            set_attribute(button, "aria-disabled", get$1(audioState) === AudioState.LOADING || get$1(audioState) === AudioState.ERROR ? "true" : void 0);
             set_attribute(button, "aria-label", strings().getAudioChallenge);
           });
           event(
             "click",
             button,
             () => {
-              if (get(audioState) !== AudioState.ERROR) {
+              if (get$1(audioState) !== AudioState.ERROR) {
                 onPlayAudio();
               }
             },
@@ -5851,8 +6355,8 @@ function Code($$anchor, $$props) {
     }
     var input = sibling(node_3, 2);
     remove_input_defaults(input);
-    input.disabled = get(loading);
-    bind_this(input, ($$value) => set(elInput, $$value), () => get(elInput));
+    input.disabled = get$1(loading);
+    bind_this(input, ($$value) => set(elInput, $$value), () => get$1(elInput));
     var node_4 = sibling(input, 2);
     {
       var consequent_6 = ($$anchor2) => {
@@ -5874,7 +6378,7 @@ function Code($$anchor, $$props) {
       set_text(text_1, strings().enterCodeFromImage);
       set_attribute(img, "src", imageUrl());
       set_attribute(img, "alt", strings().codeImageAlt);
-      set_text(text_2, get(audioState) === AudioState.LOADING ? strings().loading : get(audioState) === AudioState.ERROR ? strings().audioError : "");
+      set_text(text_2, get$1(audioState) === AudioState.LOADING ? strings().loading : get$1(audioState) === AudioState.ERROR ? strings().audioError : "");
       set_attribute(input, "minlength", codeChallenge().length || 1);
       set_attribute(input, "maxlength", codeChallenge().length);
       set_attribute(input, "placeholder", strings().enterCode);
@@ -5885,14 +6389,14 @@ function Code($$anchor, $$props) {
       set_text(text_4, strings().cancel);
     });
     delegated("keydown", input, onInputKeyDown);
-    bind_value(input, () => get(code), ($$value) => set(code, $$value));
+    bind_value(input, () => get$1(code), ($$value) => set(code, $$value));
     event("click", button_3, () => onCancel()?.(), true);
   }
   var node_5 = sibling(form, 2);
   {
     var consequent_7 = ($$anchor2) => {
       var audio = root_7$1();
-      bind_this(audio, ($$value) => set(elAudio, $$value), () => get(elAudio));
+      bind_this(audio, ($$value) => set(elAudio, $$value), () => get$1(elAudio));
       event("error", audio, onAudioError);
       event("loadstart", audio, onAudioLoadStart);
       event("canplay", audio, onAudioCanPlay);
@@ -5902,7 +6406,7 @@ function Code($$anchor, $$props) {
       append($$anchor2, audio);
     };
     if_block(node_5, ($$render) => {
-      if (get(playAudio)) $$render(consequent_7);
+      if (get$1(playAudio)) $$render(consequent_7);
     });
   }
   reset(div);
@@ -5972,8 +6476,8 @@ function Popover($$anchor, $$props) {
     const moveToBody = display() === "bottomsheet" || display() === "overlay";
     const elPrevFocus = document.activeElement;
     if (moveToBody) {
-      get(elBackdrop) && document.body.append(get(elBackdrop));
-      get(el) && document.body.append(get(el));
+      get$1(elBackdrop) && document.body.append(get$1(elBackdrop));
+      get$1(el) && document.body.append(get$1(el));
     }
     reposition();
     tick().then(() => {
@@ -5981,12 +6485,12 @@ function Popover($$anchor, $$props) {
     });
     return () => {
       const elActive = document.activeElement;
-      if (focusInside && (!elActive || elActive === document.body || get(el)?.contains(elActive)) && elPrevFocus instanceof HTMLElement && elPrevFocus.isConnected && !get(el)?.contains(elPrevFocus)) {
+      if (focusInside && (!elActive || elActive === document.body || get$1(el)?.contains(elActive)) && elPrevFocus instanceof HTMLElement && elPrevFocus.isConnected && !get$1(el)?.contains(elPrevFocus)) {
         elPrevFocus.focus();
       }
       if (moveToBody) {
-        get(elBackdrop) && document.body.removeChild(get(elBackdrop));
-        get(el) && document.body.removeChild(get(el));
+        get$1(elBackdrop) && document.body.removeChild(get$1(elBackdrop));
+        get$1(el) && document.body.removeChild(get$1(el));
       }
     };
   });
@@ -6000,28 +6504,28 @@ function Popover($$anchor, $$props) {
   }
   function onWindowClick(ev) {
     const target = ev.target;
-    if (!get(el)?.contains(target) && (!onClickOutsideDelay() || get(mountedAt) + onClickOutsideDelay() < Date.now())) {
+    if (!get$1(el)?.contains(target) && (!onClickOutsideDelay() || get$1(mountedAt) + onClickOutsideDelay() < Date.now())) {
       onClickOutside()?.();
     }
   }
   function onWindowFocusIn(ev) {
-    focusInside = !!get(el)?.contains(ev.target);
+    focusInside = !!get$1(el)?.contains(ev.target);
   }
   function onWindowPointerDown(ev) {
-    if (!get(el)?.contains(ev.target)) {
+    if (!get$1(el)?.contains(ev.target)) {
       focusInside = false;
     }
   }
   function onWindowKeyDown(ev) {
-    if (!get(el) || ev.defaultPrevented) {
+    if (!get$1(el) || ev.defaultPrevented) {
       return;
     }
-    const focusInside2 = get(el).contains(document.activeElement);
-    if (ev.key === "Escape" && onClose() && (get(modal) || focusInside2)) {
+    const focusInside2 = get$1(el).contains(document.activeElement);
+    if (ev.key === "Escape" && onClose() && (get$1(modal) || focusInside2)) {
       ev.preventDefault();
       onClose()();
-    } else if (ev.key === "Tab" && get(modal)) {
-      const items = getTabbable(get(el));
+    } else if (ev.key === "Tab" && get$1(modal)) {
+      const items = getTabbable(get$1(el));
       if (!items.length) {
         return;
       }
@@ -6039,11 +6543,11 @@ function Popover($$anchor, $$props) {
     reposition();
   }
   function reposition() {
-    if (anchor() && placement() === "auto" && get(el)) {
-      const boundary2 = anchor().getBoundingClientRect();
-      const bottomGap = document.documentElement.clientHeight - (boundary2.top + boundary2.height);
-      const newTop = bottomGap < get(el).clientHeight;
-      if (get(top) !== newTop) {
+    if (anchor() && placement() === "auto" && get$1(el)) {
+      const boundary = anchor().getBoundingClientRect();
+      const bottomGap = document.documentElement.clientHeight - (boundary.top + boundary.height);
+      const newTop = bottomGap < get$1(el).clientHeight;
+      if (get$1(top) !== newTop) {
         set(top, newTop);
       }
     }
@@ -6138,7 +6642,7 @@ function Popover($$anchor, $$props) {
   {
     var consequent = ($$anchor2) => {
       var div = root();
-      bind_this(div, ($$value) => set(elBackdrop, $$value), () => get(elBackdrop));
+      bind_this(div, ($$value) => set(elBackdrop, $$value), () => get$1(elBackdrop));
       append($$anchor2, div);
     };
     if_block(node, ($$render) => {
@@ -6149,10 +6653,10 @@ function Popover($$anchor, $$props) {
   attribute_effect(div_1, () => ({
     ...rest,
     class: `altcha-popover ${($$props.class || "") ?? ""}`,
-    "aria-modal": get(modal) ? "true" : void 0,
+    "aria-modal": get$1(modal) ? "true" : void 0,
     "data-popover": true,
     "data-variant": variant(),
-    "data-top": get(top),
+    "data-top": get$1(top),
     "data-display": display()
   }));
   var node_1 = child(div_1);
@@ -6182,7 +6686,7 @@ function Popover($$anchor, $$props) {
   snippet(node_3, () => children() ?? noop);
   reset(div_3);
   reset(div_1);
-  bind_this(div_1, ($$value) => set(el, $$value), () => get(el));
+  bind_this(div_1, ($$value) => set(el, $$value), () => get$1(el));
   append($$anchor, fragment);
   return pop($$exports);
 }
@@ -6652,26 +7156,26 @@ function Widget($$anchor, $$props) {
     verifyUrl: "",
     workers: defaultWorkers,
     ...$altchaDefaults(),
-    ...get(userConfig)
+    ...get$1(userConfig)
   }));
   const checkboxId = /* @__PURE__ */ user_derived(() => `altcha-checkbox-${$$props.id || Math.floor(Math.random() * 1e12).toString(16)}`);
   const codeChallengeTitleId = `altcha-code-challenge-title-${Math.floor(Math.random() * 1e12).toString(16)}`;
-  const CheckboxComponent = /* @__PURE__ */ user_derived(() => getCheckboxComponent(get(config).type));
-  const auto = /* @__PURE__ */ user_derived(() => get(config).auto);
-  const loading = /* @__PURE__ */ user_derived(() => get(currentState) === State.VERIFYING);
-  const showFooter = /* @__PURE__ */ user_derived(() => !get(config).hideFooter);
-  const showLogo = /* @__PURE__ */ user_derived(() => !get(config).hideLogo && get(config).display !== "bar");
+  const CheckboxComponent = /* @__PURE__ */ user_derived(() => getCheckboxComponent(get$1(config).type));
+  const auto = /* @__PURE__ */ user_derived(() => get$1(config).auto);
+  const loading = /* @__PURE__ */ user_derived(() => get$1(currentState) === State.VERIFYING);
+  const showFooter = /* @__PURE__ */ user_derived(() => !get$1(config).hideFooter);
+  const showLogo = /* @__PURE__ */ user_derived(() => !get$1(config).hideLogo && get$1(config).display !== "bar");
   const locale = /* @__PURE__ */ user_derived(() => getI18nStrings($altchaI18nStore(), [
-    get(config).language,
+    get$1(config).language,
     document.documentElement.lang,
     ...navigator.languages
   ]));
-  const dir = /* @__PURE__ */ user_derived(() => rtlLanguages.includes(get(locale).language) ? "rtl" : void 0);
-  const strings = /* @__PURE__ */ user_derived(() => ({ ...get(locale).strings }));
-  const codeChallengeAudioUrl = /* @__PURE__ */ user_derived(() => get(codeChallenge)?.audio?.match(/^(https?:)?\//) ? getUrl(get(codeChallenge).audio, get(baseUrl), {
-    language: get(config).audioChallengeLanguage || get(locale).language
-  }).toString() : get(codeChallenge)?.audio);
-  const codeChallengeImageUrl = /* @__PURE__ */ user_derived(() => get(codeChallenge)?.image?.match(/^(https?:)?\//) ? getUrl(get(codeChallenge).image, get(baseUrl)) : get(codeChallenge)?.image);
+  const dir = /* @__PURE__ */ user_derived(() => rtlLanguages.includes(get$1(locale).language) ? "rtl" : void 0);
+  const strings = /* @__PURE__ */ user_derived(() => ({ ...get$1(locale).strings }));
+  const codeChallengeAudioUrl = /* @__PURE__ */ user_derived(() => get$1(codeChallenge)?.audio?.match(/^(https?:)?\//) ? getUrl(get$1(codeChallenge).audio, get$1(baseUrl), {
+    language: get$1(config).audioChallengeLanguage || get$1(locale).language
+  }).toString() : get$1(codeChallenge)?.audio);
+  const codeChallengeImageUrl = /* @__PURE__ */ user_derived(() => get$1(codeChallenge)?.image?.match(/^(https?:)?\//) ? getUrl(get$1(codeChallenge).image, get$1(baseUrl)) : get$1(codeChallenge)?.image);
   user_effect(() => {
     configure({
       auto: $$props.auto,
@@ -6700,22 +7204,22 @@ function Widget($$anchor, $$props) {
     }
   });
   user_effect(() => {
-    if (get(currentDisplay) !== get(config).display) {
-      setDisplay(get(config).display);
+    if (get$1(currentDisplay) !== get$1(config).display) {
+      setDisplay(get$1(config).display);
     }
   });
   user_effect(() => {
-    if (get(checked) && get(currentState) === State.VERIFYING) {
+    if (get$1(checked) && get$1(currentState) === State.VERIFYING) {
       set(checked, false);
     }
   });
   user_effect(() => {
-    if (!get(checked) && get(currentState) === State.VERIFIED) {
+    if (!get$1(checked) && get$1(currentState) === State.VERIFIED) {
       set(checked, true);
     }
   });
   user_effect(() => {
-    if (!get(checked)) {
+    if (!get$1(checked)) {
       const checkbox = getCheckboxElement();
       if (checkbox && checkbox.checked) {
         checkbox.checked = false;
@@ -6723,12 +7227,12 @@ function Widget($$anchor, $$props) {
     }
   });
   user_effect(() => {
-    if (get(currentState) === State.VERIFIED) {
+    if (get$1(currentState) === State.VERIFIED) {
       getCheckboxElement()?.setCustomValidity("");
     }
   });
   user_effect(() => {
-    if (get(auto) === "onload") {
+    if (get$1(auto) === "onload") {
       const tm = setTimeout(
         () => {
           verify();
@@ -6743,13 +7247,13 @@ function Widget($$anchor, $$props) {
     }
   });
   user_effect(() => {
-    if (get(error)) {
-      log("error:", get(error));
+    if (get$1(error)) {
+      log("error:", get$1(error));
     }
   });
   user_effect(() => {
-    if (get(payload) && get(config).setCookie) {
-      setCookie(get(payload), get(config).setCookie);
+    if (get$1(payload) && get$1(config).setCookie) {
+      setCookie(get$1(payload), get$1(config).setCookie);
     }
   });
   onMount(() => {
@@ -6758,11 +7262,11 @@ function Widget($$anchor, $$props) {
       globalThis.$altcha.instances.add(instance);
     }
     set(elForm, resolveForm(), true);
-    get(elForm)?.addEventListener("reset", onFormReset);
-    get(elForm)?.addEventListener("submit", onFormSubmit, { capture: true });
+    get$1(elForm)?.addEventListener("reset", onFormReset);
+    get$1(elForm)?.addEventListener("submit", onFormSubmit, { capture: true });
     document.addEventListener("focusin", onFormFocusIn);
     activatePlugins();
-    if (get(config).humanInteractionSignature) {
+    if (get$1(config).humanInteractionSignature) {
       log("human interaction signature enabled");
       hisCollector = new Collector();
     }
@@ -6775,31 +7279,31 @@ function Widget($$anchor, $$props) {
       if (instance) {
         globalThis.$altcha.instances.delete(instance);
       }
-      if (get(expirationTimeout)) {
-        clearTimeout(get(expirationTimeout));
+      if (get$1(expirationTimeout)) {
+        clearTimeout(get$1(expirationTimeout));
       }
-      get(elForm)?.removeEventListener("reset", onFormReset);
-      get(elForm)?.removeEventListener("submit", onFormSubmit, { capture: true });
+      get$1(elForm)?.removeEventListener("reset", onFormReset);
+      get$1(elForm)?.removeEventListener("submit", onFormSubmit, { capture: true });
       document.removeEventListener("focusin", onFormFocusIn);
       hisCollector?.destroy();
     };
   });
   function activatePlugins() {
     set(plugins, [...globalThis.$altcha.plugins].map((PluginCls) => new PluginCls(instance)), true);
-    log("activating plugins", get(plugins).map((plugin) => plugin.constructor.name));
-    for (const plugin of get(plugins)) {
+    log("activating plugins", get$1(plugins).map((plugin) => plugin.constructor.name));
+    for (const plugin of get$1(plugins)) {
       plugin.activate();
     }
   }
   async function callHook(hook, ...args) {
     let result = void 0;
-    for (const plugin of get(plugins)) {
+    for (const plugin of get$1(plugins)) {
       result = await plugin[hook].call(plugin, ...args);
     }
     return result;
   }
   function destroyPlugins() {
-    for (const plugin of get(plugins)) {
+    for (const plugin of get$1(plugins)) {
       plugin.destroy();
     }
   }
@@ -6845,7 +7349,7 @@ function Widget($$anchor, $$props) {
   async function delay(ms) {
     await new Promise((resolve) => setTimeout(resolve, ms));
   }
-  async function fetchChallenge(source2 = get(config).challenge, requestOptions) {
+  async function fetchChallenge(source2 = get$1(config).challenge, requestOptions) {
     const hook = await callHook("onFetchChallenge", source2);
     let challenge = null;
     if (hook !== void 0) {
@@ -6863,7 +7367,7 @@ function Widget($$anchor, $$props) {
         log("fetching challenge from", requestOptions?.method || "GET", source2);
         set(baseUrl, new URL(source2, location.origin), true);
         const { headers, json } = await requestJson(source2, {
-          credentials: get(config).credentials || void 0,
+          credentials: get$1(config).credentials || void 0,
           ...requestOptions
         });
         const configHeader = headers.get("x-altcha-config");
@@ -6877,7 +7381,7 @@ function Widget($$anchor, $$props) {
           }
           const his = hisCollector.export();
           hisCollector.mark();
-          return fetchChallenge(getUrl(json.his.url, get(baseUrl)), {
+          return fetchChallenge(getUrl(json.his.url, get$1(baseUrl)), {
             body: JSON.stringify({ his }),
             headers: { "content-type": "application/json" },
             method: "POST"
@@ -6910,7 +7414,7 @@ function Widget($$anchor, $$props) {
     return !!challenge && typeof challenge === "object" && "parameters" in challenge && !!challenge.parameters && typeof challenge.parameters === "object" && "algorithm" in challenge.parameters && "nonce" in challenge.parameters && "salt" in challenge.parameters && "keyPrefix" in challenge.parameters;
   }
   function getCheckboxElement() {
-    return document.getElementById(get(checkboxId));
+    return document.getElementById(get$1(checkboxId));
   }
   function getCheckboxComponent(type) {
     switch (type) {
@@ -6940,9 +7444,9 @@ function Widget($$anchor, $$props) {
   function getPlacement(display) {
     switch (display) {
       case "bar":
-        return get(config).barPlacement || "bottom";
+        return get$1(config).barPlacement || "bottom";
       case "floating":
-        return get(config).floatingPlacement || "auto";
+        return get$1(config).floatingPlacement || "auto";
       default:
         return void 0;
     }
@@ -6953,14 +7457,14 @@ function Widget($$anchor, $$props) {
       const el = root2?.getElementById?.($$props.form);
       return el instanceof HTMLFormElement ? el : null;
     }
-    return get(elRoot)?.closest("form") ?? null;
+    return get$1(elRoot)?.closest("form") ?? null;
   }
   function getFormElements(selector) {
-    return get(elForm) ? Array.from(get(elForm).elements).filter((el) => el.matches(selector)) : [];
+    return get$1(elForm) ? Array.from(get$1(elForm).elements).filter((el) => el.matches(selector)) : [];
   }
   function getTextFields() {
-    const names = get(config).serverVerificationFieldNames;
-    const selector = names?.length ? names.map((name) => `[name="${CSS.escape(name)}"]`).join(", ") : get(config).serverVerificationFieldsSelector;
+    const names = get$1(config).serverVerificationFieldNames;
+    const selector = names?.length ? names.map((name) => `[name="${CSS.escape(name)}"]`).join(", ") : get$1(config).serverVerificationFieldsSelector;
     if (!selector) {
       return {};
     }
@@ -6999,10 +7503,10 @@ function Widget($$anchor, $$props) {
     return result.toString();
   }
   function onCheckboxChange(ev) {
-    if (!get(checked) && ev.currentTarget.checked) {
+    if (!get$1(checked) && ev.currentTarget.checked) {
       ev.preventDefault();
       ev.currentTarget.checked = false;
-      if (get(currentState) !== State.VERIFYING) {
+      if (get$1(currentState) !== State.VERIFYING) {
         verify();
       }
     } else if (!ev.currentTarget.checked) {
@@ -7014,14 +7518,14 @@ function Widget($$anchor, $$props) {
     ev.currentTarget.focus();
   }
   function onCheckboxInvalid(ev) {
-    if (get(currentState) === State.VERIFYING) {
-      ev.currentTarget.setCustomValidity(get(strings).waitAlert);
-    } else if (get(config).validationMessage) {
-      ev.currentTarget.setCustomValidity(get(config).validationMessage);
+    if (get$1(currentState) === State.VERIFYING) {
+      ev.currentTarget.setCustomValidity(get$1(strings).waitAlert);
+    } else if (get$1(config).validationMessage) {
+      ev.currentTarget.setCustomValidity(get$1(config).validationMessage);
     }
   }
   function onCloseClick() {
-    setDisplay(get(config).display);
+    setDisplay(get$1(config).display);
     reset$1();
   }
   function onDocumentScroll() {
@@ -7029,18 +7533,18 @@ function Widget($$anchor, $$props) {
   }
   function onDocumentClick(ev) {
     const target = ev.target;
-    if (get(config).display === "floating" && target && !instance?.contains(target) && !target.hasAttribute("data-backdrop") && !target.closest("[data-popover]") && get(currentState) !== State.VERIFIED && !get(config).floatingPersist) {
+    if (get$1(config).display === "floating" && target && !instance?.contains(target) && !target.hasAttribute("data-backdrop") && !target.closest("[data-popover]") && get$1(currentState) !== State.VERIFIED && !get$1(config).floatingPersist) {
       hide();
     }
   }
   function onFormFocusIn(ev) {
     const target = ev.target;
-    if (get(auto) === "onfocus" && get(currentState) === State.UNVERIFIED && get(elForm) && target instanceof Element && (get(elForm).contains(target) || target.form === get(elForm))) {
+    if (get$1(auto) === "onfocus" && get$1(currentState) === State.UNVERIFIED && get$1(elForm) && target instanceof Element && (get$1(elForm).contains(target) || target.form === get$1(elForm))) {
       verify();
     }
   }
   function onFormReset() {
-    setDisplay(get(config).display);
+    setDisplay(get$1(config).display);
     reset$1();
   }
   function onFormSubmit(ev) {
@@ -7048,14 +7552,14 @@ function Widget($$anchor, $$props) {
     if (target?.getAttribute("data-code-challenge") === "true") {
       return;
     }
-    if (get(auto) === "onsubmit" && get(currentState) === State.UNVERIFIED) {
+    if (get$1(auto) === "onsubmit" && get$1(currentState) === State.UNVERIFIED) {
       ev.preventDefault();
       ev.stopPropagation();
       set(elSubmitter, ev.submitter, true);
       submitOnVerified = true;
       show();
       verify().then((result) => {
-        if (result && !get(codeChallenge)) {
+        if (result && !get$1(codeChallenge)) {
           submitIfRequested();
         }
       });
@@ -7065,13 +7569,13 @@ function Widget($$anchor, $$props) {
     if (submitOnVerified) {
       submitOnVerified = false;
       tick().then(() => {
-        requestSubmit(get(elSubmitter));
+        requestSubmit(get$1(elSubmitter));
       });
     }
   }
   function onWindowPageshow(ev) {
     if (ev.persisted) {
-      setDisplay(get(config).display);
+      setDisplay(get$1(config).display);
       reset$1();
     }
   }
@@ -7095,34 +7599,34 @@ function Widget($$anchor, $$props) {
     }
   }
   function repositionFloating(viewportOffset = 20) {
-    if (!get(elRoot)) {
+    if (!get$1(elRoot)) {
       return;
     }
-    const floatingPlacement = get(config).floatingPlacement;
-    if (!get(elFloatingAnchor)) {
+    const floatingPlacement = get$1(config).floatingPlacement;
+    if (!get$1(elFloatingAnchor)) {
       set(
         elFloatingAnchor,
-        (get(config).floatingAnchor instanceof HTMLElement ? get(config).floatingAnchor : get(config).floatingAnchor ? document.querySelector(get(config).floatingAnchor) : getFormElements(submitButtonSelector)[0]) || get(elForm),
+        (get$1(config).floatingAnchor instanceof HTMLElement ? get$1(config).floatingAnchor : get$1(config).floatingAnchor ? document.querySelector(get$1(config).floatingAnchor) : getFormElements(submitButtonSelector)[0]) || get$1(elForm),
         true
       );
-      if (!get(elFloatingAnchor)) {
+      if (!get$1(elFloatingAnchor)) {
         log("unable to find floating anchor element");
         return;
       }
     }
-    const offsetY = parseInt(get(config).floatingOffset, 10) || 12;
-    const anchorBoundry = get(elFloatingAnchor).getBoundingClientRect();
-    const elBoundary = get(elRoot).getBoundingClientRect();
+    const offsetY = parseInt(get$1(config).floatingOffset, 10) || 12;
+    const anchorBoundry = get$1(elFloatingAnchor).getBoundingClientRect();
+    const elBoundary = get$1(elRoot).getBoundingClientRect();
     const docHeight = document.documentElement.clientHeight;
     const docWidth = document.documentElement.clientWidth;
     const showOnTop = !floatingPlacement || floatingPlacement === "auto" ? anchorBoundry.bottom + elBoundary.height + offsetY + viewportOffset > docHeight : floatingPlacement === "top";
     const left = Math.max(viewportOffset, Math.min(docWidth - viewportOffset - elBoundary.width, anchorBoundry.left + anchorBoundry.width / 2 - elBoundary.width / 2));
-    get(elRoot).style.setProperty("--altcha-floating-left", `${left}px`);
-    get(elRoot).style.setProperty("--altcha-floating-top", showOnTop ? `${anchorBoundry.top - (elBoundary.height + offsetY)}px` : `${anchorBoundry.bottom + offsetY}px`);
-    get(elRoot).setAttribute("data-floating-position", showOnTop ? "top" : "bottom");
-    if (get(elAnchorArrow)) {
-      const anchorArrowBoundry = get(elAnchorArrow).getBoundingClientRect();
-      get(elAnchorArrow).style.left = anchorBoundry.left - left + anchorBoundry.width / 2 - anchorArrowBoundry.width / 2 + "px";
+    get$1(elRoot).style.setProperty("--altcha-floating-left", `${left}px`);
+    get$1(elRoot).style.setProperty("--altcha-floating-top", showOnTop ? `${anchorBoundry.top - (elBoundary.height + offsetY)}px` : `${anchorBoundry.bottom + offsetY}px`);
+    get$1(elRoot).setAttribute("data-floating-position", showOnTop ? "top" : "bottom");
+    if (get$1(elAnchorArrow)) {
+      const anchorArrowBoundry = get$1(elAnchorArrow).getBoundingClientRect();
+      get$1(elAnchorArrow).style.left = anchorBoundry.left - left + anchorBoundry.width / 2 - anchorArrowBoundry.width / 2 + "px";
     }
   }
   async function requestServerVerification(verificationPayload, code) {
@@ -7130,19 +7634,19 @@ function Widget($$anchor, $$props) {
     if (hook !== void 0) {
       return hook;
     }
-    log("requesting server verification from", get(config).verifyUrl);
-    if (!get(config).verifyUrl) {
+    log("requesting server verification from", get$1(config).verifyUrl);
+    if (!get$1(config).verifyUrl) {
       throw new Error(`Parameter verifyUrl must be set for server verification.`);
     }
-    const { json } = await requestJson(getUrl(get(config).verifyUrl, get(baseUrl)), {
+    const { json } = await requestJson(getUrl(get$1(config).verifyUrl, get$1(baseUrl)), {
       body: JSON.stringify({
         code,
-        fields: get(config).serverVerificationFields ? getTextFields() : void 0,
-        his: get(codeChallenge)?.his && hisCollector ? hisCollector.exportSinceMark() : void 0,
+        fields: get$1(config).serverVerificationFields ? getTextFields() : void 0,
+        his: get$1(codeChallenge)?.his && hisCollector ? hisCollector.exportSinceMark() : void 0,
         payload: verificationPayload,
-        timeZone: get(config).serverVerificationTimeZone ? getTimeZone() : void 0
+        timeZone: get$1(config).serverVerificationTimeZone ? getTimeZone() : void 0
       }),
-      credentials: get(config).credentials || void 0,
+      credentials: get$1(config).credentials || void 0,
       headers: { "Content-Type": "application/json" },
       method: "POST"
     });
@@ -7152,20 +7656,20 @@ function Widget($$anchor, $$props) {
     return json;
   }
   function requestSubmit(submitter) {
-    if (get(elForm) && "requestSubmit" in get(elForm)) {
-      get(elForm).requestSubmit(submitter);
-    } else if (get(elForm)?.reportValidity()) {
+    if (get$1(elForm) && "requestSubmit" in get$1(elForm)) {
+      get$1(elForm).requestSubmit(submitter);
+    } else if (get$1(elForm)?.reportValidity()) {
       if (submitter) {
         submitter.click();
       } else {
-        get(elForm).submit();
+        get$1(elForm).submit();
       }
     }
   }
   function setCookie(value, options = {}) {
     const {
       domain,
-      name = get(config).name,
+      name = get$1(config).name,
       maxAge,
       path,
       sameSite,
@@ -7185,23 +7689,23 @@ function Widget($$anchor, $$props) {
       case "floating":
       case "overlay":
         hide();
-        if (!get(auto) || get(auto) === "off") {
-          get(userConfig).auto = "onsubmit";
+        if (!get$1(auto) || get$1(auto) === "off") {
+          get$1(userConfig).auto = "onsubmit";
         }
         break;
       case "standard":
         show();
     }
-    if (get(currentDisplay) !== value) {
+    if (get$1(currentDisplay) !== value) {
       set(currentDisplay, value, true);
     }
   }
   function setChallengeExpiration(expiresAt) {
-    if (get(expirationTimeout)) {
-      clearTimeout(get(expirationTimeout));
+    if (get$1(expirationTimeout)) {
+      clearTimeout(get$1(expirationTimeout));
     }
     const onExpired = () => {
-      if (get(currentState) !== State.UNVERIFIED) {
+      if (get$1(currentState) !== State.UNVERIFIED) {
         set(checked, false);
         setState(State.EXPIRED);
       } else {
@@ -7218,7 +7722,7 @@ function Widget($$anchor, $$props) {
   }
   async function requestJson(url, init) {
     try {
-      const resp = await get(config).fetch(url, init);
+      const resp = await get$1(config).fetch(url, init);
       await validateResponse(resp);
       return { headers: resp.headers, json: await resp.json() };
     } catch (err) {
@@ -7245,64 +7749,64 @@ function Widget($$anchor, $$props) {
     }
   }
   async function verifyServer(code) {
-    if (!get(payload)) {
+    if (!get$1(payload)) {
       setError(new Error("Cannot verify code challenge without PoW payload."));
       return;
     }
     setState(State.VERIFYING);
     let result = null;
-    if (get(config).verifyUrl) {
-      result = await requestServerVerification(get(payload), code);
-    } else if (get(config).verifyFunction) {
-      result = await get(config).verifyFunction(get(payload), code);
+    if (get$1(config).verifyUrl) {
+      result = await requestServerVerification(get$1(payload), code);
+    } else if (get$1(config).verifyFunction) {
+      result = await get$1(config).verifyFunction(get$1(payload), code);
     } else {
       setError(new Error("Parameter verifyUrl is required for code challenge verification."));
       return;
     }
     if (result?.payload) {
       set(payload, result.payload, true);
-      log("server payload", get(payload));
+      log("server payload", get$1(payload));
     }
     if (result?.verified === true) {
       log("verified");
       setState(State.VERIFIED);
-      dispatch("verified", { payload: get(payload) });
+      dispatch("verified", { payload: get$1(payload) });
       submitIfRequested();
     } else {
       setError(new Error(result?.reason || "Verification failed."));
     }
-    if (!get(config).disableAutoFocus) {
+    if (!get$1(config).disableAutoFocus) {
       getCheckboxElement()?.focus();
     }
   }
   function configure(newConfig) {
-    Object.assign(get(userConfig), {
+    Object.assign(get$1(userConfig), {
       ...Object.fromEntries(Object.entries(newConfig).filter(([_, value]) => value !== void 0))
     });
   }
   function getConfiguration() {
-    return { ...get(config) };
+    return { ...get$1(config) };
   }
   function getState() {
-    return get(currentState);
+    return get$1(currentState);
   }
   function hide() {
     set(visible, false);
   }
   function log(...args) {
-    if (get(config).debug || args.some((a) => a instanceof Error)) {
-      console[args[0] instanceof Error ? "error" : "log"]("ALTCHA", `[name=${get(config).name}]`, ...args);
+    if (get$1(config).debug || args.some((a) => a instanceof Error)) {
+      console[args[0] instanceof Error ? "error" : "log"]("ALTCHA", `[name=${get$1(config).name}]`, ...args);
     }
   }
   function reset$1(newState = State.UNVERIFIED, err = null) {
     set(checked, false);
     set(error, err, true);
     set(payload, null);
-    if (get(currentController)) {
-      get(currentController).abort();
+    if (get$1(currentController)) {
+      get$1(currentController).abort();
     }
-    if (get(expirationTimeout)) {
-      clearTimeout(get(expirationTimeout));
+    if (get$1(expirationTimeout)) {
+      clearTimeout(get$1(expirationTimeout));
       set(expirationTimeout, null);
     }
     setState(newState);
@@ -7310,8 +7814,8 @@ function Widget($$anchor, $$props) {
   function setError(err) {
     const errObj = err instanceof Error ? err : new Error(String(err));
     setState(State.ERROR, String(errObj));
-    if (get(config).formatError) {
-      set(errorMessage, get(config).formatError(errObj) || null, true);
+    if (get$1(config).formatError) {
+      set(errorMessage, get$1(config).formatError(errObj) || null, true);
     } else if (errObj instanceof RequestError) {
       set(errorMessage, `Error: ${errObj.message}`);
     }
@@ -7323,7 +7827,7 @@ function Widget($$anchor, $$props) {
     set(currentState, newState, true);
     set(error, err, true);
     set(errorMessage, null);
-    dispatch("statechange", { payload: get(payload), state: get(currentState) });
+    dispatch("statechange", { payload: get$1(payload), state: get$1(currentState) });
   }
   function show() {
     set(visible, true);
@@ -7332,17 +7836,17 @@ function Widget($$anchor, $$props) {
     });
   }
   function updateUI() {
-    switch (get(config).display) {
+    switch (get$1(config).display) {
       case "floating":
         return repositionFloating();
     }
-    set(updateUISignal, get(updateUISignal) + 1);
+    set(updateUISignal, get$1(updateUISignal) + 1);
   }
   async function verify(options = {}) {
     const {
-      concurrency = Math.max(1, get(config).workers),
+      concurrency = Math.max(1, get$1(config).workers),
       controller = new AbortController(),
-      minDuration = get(config).minDuration
+      minDuration = get$1(config).minDuration
     } = options;
     const start = performance.now();
     let challenge = null;
@@ -7358,21 +7862,21 @@ function Widget($$anchor, $$props) {
       if (!isSecureContext) {
         throw new Error("Secure context (HTTPS) required.");
       }
-      if (get(config).mockError) {
+      if (get$1(config).mockError) {
         throw new Error("Mock error.");
       }
-      if (get(config).test) {
+      if (get$1(config).test) {
         log("running test mode with null challenge");
         await delay(Math.max(0, minDuration - (performance.now() - start)));
-        if (get(currentController)?.signal.aborted) {
+        if (get$1(currentController)?.signal.aborted) {
           reset$1();
           return null;
         }
         set(payload, btoa(JSON.stringify({ challenge: null, solution: null, test: true })), true);
         log("verified");
         setState(State.VERIFIED);
-        dispatch("verified", { payload: get(payload) });
-        return { payload: get(payload) };
+        dispatch("verified", { payload: get$1(payload) });
+        return { payload: get$1(payload) };
       }
       challenge = await fetchChallenge();
       if (!challenge) {
@@ -7400,15 +7904,15 @@ function Widget($$anchor, $$props) {
         onOutOfMemory: (c) => {
           log("out of memory error received");
           dispatch("outofmemory");
-          if (get(config).retryOnOutOfMemoryError && c > 1) {
+          if (get$1(config).retryOnOutOfMemoryError && c > 1) {
             const retryConcurrency = Math.floor(c / 2);
             log(`retrying with ${retryConcurrency} workers...`);
             return retryConcurrency;
           }
         },
-        timeout: get(config).timeout
+        timeout: get$1(config).timeout
       });
-      if (get(currentController)?.signal.aborted) {
+      if (get$1(currentController)?.signal.aborted) {
         reset$1();
         return null;
       }
@@ -7417,7 +7921,7 @@ function Widget($$anchor, $$props) {
       }
       log("solution", solution);
       await delay(Math.max(0, minDuration - (performance.now() - start)));
-      set(codeChallenge, challenge.codeChallenge || get(config).codeChallenge || null, true);
+      set(codeChallenge, challenge.codeChallenge || get$1(config).codeChallenge || null, true);
       if (isChallengeV12) {
         set(payload, btoa(JSON.stringify(createPayloadV1(challenge, solution))), true);
       } else {
@@ -7433,16 +7937,16 @@ function Widget($$anchor, $$props) {
           true
         );
       }
-      if (get(codeChallenge)) {
+      if (get$1(codeChallenge)) {
         log("requesting code verification");
         setState(State.CODE);
-        dispatch("codechallenge", { codeChallenge: get(codeChallenge) });
-      } else if (get(config).verifyUrl) {
+        dispatch("codechallenge", { codeChallenge: get$1(codeChallenge) });
+      } else if (get$1(config).verifyUrl) {
         await verifyServer();
       } else {
         log("verified");
         setState(State.VERIFIED);
-        dispatch("verified", { payload: get(payload) });
+        dispatch("verified", { payload: get$1(payload) });
       }
     } catch (err) {
       log("verification failed", err);
@@ -7451,7 +7955,7 @@ function Widget($$anchor, $$props) {
     } finally {
       set(currentController, null);
     }
-    return { challenge, payload: get(payload), solution };
+    return { challenge, payload: get$1(payload), solution };
   }
   var $$exports = {
     configure,
@@ -7477,7 +7981,7 @@ function Widget($$anchor, $$props) {
       append($$anchor2, div);
     };
     if_block(node, ($$render) => {
-      if (get(config).display === "overlay" && get(visible)) $$render(consequent);
+      if (get$1(config).display === "overlay" && get$1(visible)) $$render(consequent);
     });
   }
   var div_1 = sibling(node, 2);
@@ -7490,20 +7994,20 @@ function Widget($$anchor, $$props) {
       {
         var consequent_1 = ($$anchor3) => {
           var div_2 = root_2();
-          html(div_2, () => document.querySelector(get(config).overlayContent)?.innerHTML, true);
+          html(div_2, () => document.querySelector(get$1(config).overlayContent)?.innerHTML, true);
           reset(div_2);
           append($$anchor3, div_2);
         };
         if_block(node_2, ($$render) => {
-          if (get(config).overlayContent) $$render(consequent_1);
+          if (get$1(config).overlayContent) $$render(consequent_1);
         });
       }
-      template_effect(() => set_attribute(button, "aria-label", get(strings).close));
+      template_effect(() => set_attribute(button, "aria-label", get$1(strings).close));
       delegated("click", button, onCloseClick);
       append($$anchor2, fragment_1);
     };
     if_block(node_1, ($$render) => {
-      if (get(config).display === "overlay" && get(visible)) $$render(consequent_2);
+      if (get$1(config).display === "overlay" && get$1(visible)) $$render(consequent_2);
     });
   }
   var div_3 = sibling(node_1, 2);
@@ -7511,24 +8015,24 @@ function Widget($$anchor, $$props) {
   var div_5 = child(div_4);
   var node_3 = child(div_5);
   {
-    let $0 = /* @__PURE__ */ user_derived(() => get(config).display === "standard" && get(auto) !== "onsubmit" || get(currentState) === State.VERIFYING);
-    component(node_3, () => get(CheckboxComponent), ($$anchor2, CheckboxComponent_1) => {
+    let $0 = /* @__PURE__ */ user_derived(() => get$1(config).display === "standard" && get$1(auto) !== "onsubmit" || get$1(currentState) === State.VERIFYING);
+    component(node_3, () => get$1(CheckboxComponent), ($$anchor2, CheckboxComponent_1) => {
       CheckboxComponent_1($$anchor2, {
         get id() {
-          return get(checkboxId);
+          return get$1(checkboxId);
         },
         get form() {
           return $$props.form;
         },
         name: "",
         get required() {
-          return get($0);
+          return get$1($0);
         },
         get loading() {
-          return get(loading);
+          return get$1(loading);
         },
         get checked() {
-          return get(checked);
+          return get$1(checked);
         },
         onchange: onCheckboxChange,
         onclick: onCheckboxClick,
@@ -7541,28 +8045,28 @@ function Widget($$anchor, $$props) {
   {
     var consequent_3 = ($$anchor2) => {
       var text$1 = text();
-      template_effect(() => set_text(text$1, get(strings).verificationRequired));
+      template_effect(() => set_text(text$1, get$1(strings).verificationRequired));
       append($$anchor2, text$1);
     };
     var consequent_4 = ($$anchor2) => {
       var text_1 = text();
-      template_effect(() => set_text(text_1, get(strings).verifying));
+      template_effect(() => set_text(text_1, get$1(strings).verifying));
       append($$anchor2, text_1);
     };
     var consequent_5 = ($$anchor2) => {
       var text_2 = text();
-      template_effect(() => set_text(text_2, get(strings).verified));
+      template_effect(() => set_text(text_2, get$1(strings).verified));
       append($$anchor2, text_2);
     };
     var alternate = ($$anchor2) => {
       var text_3 = text();
-      template_effect(() => set_text(text_3, get(strings).label));
+      template_effect(() => set_text(text_3, get$1(strings).label));
       append($$anchor2, text_3);
     };
     if_block(node_4, ($$render) => {
-      if (get(currentState) === State.CODE && get(codeChallenge)) $$render(consequent_3);
-      else if (get(currentState) === State.VERIFYING) $$render(consequent_4, 1);
-      else if (get(currentState) === State.VERIFIED) $$render(consequent_5, 2);
+      if (get$1(currentState) === State.CODE && get$1(codeChallenge)) $$render(consequent_3);
+      else if (get$1(currentState) === State.VERIFYING) $$render(consequent_4, 1);
+      else if (get$1(currentState) === State.VERIFIED) $$render(consequent_5, 2);
       else $$render(alternate, -1);
     });
   }
@@ -7572,19 +8076,19 @@ function Widget($$anchor, $$props) {
   {
     var consequent_6 = ($$anchor2) => {
       {
-        let $0 = /* @__PURE__ */ user_derived(() => !get(showFooter));
+        let $0 = /* @__PURE__ */ user_derived(() => !get$1(showFooter));
         Logo($$anchor2, {
           get link() {
-            return get($0);
+            return get$1($0);
           },
           get strings() {
-            return get(strings);
+            return get$1(strings);
           }
         });
       }
     };
     if_block(node_5, ($$render) => {
-      if (get(showLogo)) $$render(consequent_6);
+      if (get$1(showLogo)) $$render(consequent_6);
     });
   }
   reset(div_4);
@@ -7592,30 +8096,30 @@ function Widget($$anchor, $$props) {
   {
     var consequent_7 = ($$anchor2) => {
       {
-        let $0 = /* @__PURE__ */ user_derived(() => get(config).display === "bar" && get(showLogo));
+        let $0 = /* @__PURE__ */ user_derived(() => get$1(config).display === "bar" && get$1(showLogo));
         Footer($$anchor2, {
           get logo() {
-            return get($0);
+            return get$1($0);
           },
           get strings() {
-            return get(strings);
+            return get$1(strings);
           }
         });
       }
     };
     if_block(node_6, ($$render) => {
-      if (get(showFooter)) $$render(consequent_7);
+      if (get$1(showFooter)) $$render(consequent_7);
     });
   }
   var node_7 = sibling(node_6, 2);
   {
     var consequent_8 = ($$anchor2) => {
       var div_6 = root_4();
-      bind_this(div_6, ($$value) => set(elAnchorArrow, $$value), () => get(elAnchorArrow));
+      bind_this(div_6, ($$value) => set(elAnchorArrow, $$value), () => get$1(elAnchorArrow));
       append($$anchor2, div_6);
     };
     if_block(node_7, ($$render) => {
-      if (get(config).display === "floating") $$render(consequent_8);
+      if (get$1(config).display === "floating") $$render(consequent_8);
     });
   }
   var node_8 = sibling(node_7, 2);
@@ -7625,13 +8129,13 @@ function Widget($$anchor, $$props) {
       remove_input_defaults(input_1);
       template_effect(() => {
         set_attribute(input_1, "form", $$props.form);
-        set_attribute(input_1, "name", get(config).name);
-        set_value(input_1, get(payload));
+        set_attribute(input_1, "name", get$1(config).name);
+        set_value(input_1, get$1(payload));
       });
       append($$anchor2, input_1);
     };
     if_block(node_8, ($$render) => {
-      if (!get(config).setCookie) $$render(consequent_9);
+      if (!get$1(config).setCookie) $$render(consequent_9);
     });
   }
   reset(div_3);
@@ -7640,7 +8144,7 @@ function Widget($$anchor, $$props) {
     var consequent_12 = ($$anchor2) => {
       Popover($$anchor2, {
         get anchor() {
-          return get(elRoot);
+          return get$1(elRoot);
         },
         onClickOutside: () => {
           if (isSecureContext) {
@@ -7648,15 +8152,15 @@ function Widget($$anchor, $$props) {
           }
         },
         get placement() {
-          return get(config).popoverPlacement;
+          return get$1(config).popoverPlacement;
         },
         role: "alert",
         variant: "error",
         get dir() {
-          return get(dir);
+          return get$1(dir);
         },
         get updateUISignal() {
-          return get(updateUISignal);
+          return get$1(updateUISignal);
         },
         children: ($$anchor3, $$slotProps) => {
           var fragment_9 = comment();
@@ -7669,21 +8173,21 @@ function Widget($$anchor, $$props) {
             var consequent_11 = ($$anchor4) => {
               var div_8 = root_7();
               var text_4 = only_child(div_8, true);
-              template_effect(() => set_text(text_4, get(strings).expired));
+              template_effect(() => set_text(text_4, get$1(strings).expired));
               append($$anchor4, div_8);
             };
             var alternate_1 = ($$anchor4) => {
               var div_9 = root_7();
               var text_5 = only_child(div_9, true);
               template_effect(() => {
-                set_attribute(div_9, "title", get(error));
-                set_text(text_5, get(errorMessage) || get(strings).error);
+                set_attribute(div_9, "title", get$1(error));
+                set_text(text_5, get$1(errorMessage) || get$1(strings).error);
               });
               append($$anchor4, div_9);
             };
             if_block(node_10, ($$render) => {
-              if (!get(error) && !isSecureContext) $$render(consequent_10);
-              else if (!get(error) && get(currentState) === State.EXPIRED) $$render(consequent_11, 1);
+              if (!get$1(error) && !isSecureContext) $$render(consequent_10);
+              else if (!get$1(error) && get$1(currentState) === State.EXPIRED) $$render(consequent_11, 1);
               else $$render(alternate_1, -1);
             });
           }
@@ -7695,64 +8199,64 @@ function Widget($$anchor, $$props) {
     var consequent_14 = ($$anchor2) => {
       var fragment_10 = comment();
       var node_11 = first_child(fragment_10);
-      key(node_11, () => get(codeChallenge), ($$anchor3) => {
+      key(node_11, () => get$1(codeChallenge), ($$anchor3) => {
         {
-          let $0 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay !== "standard");
-          let $1 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay === "standard" ? get(strings).verificationRequired : void 0);
-          let $2 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay === "standard" ? void 0 : codeChallengeTitleId);
+          let $0 = /* @__PURE__ */ user_derived(() => get$1(config).codeChallengeDisplay !== "standard");
+          let $1 = /* @__PURE__ */ user_derived(() => get$1(config).codeChallengeDisplay === "standard" ? get$1(strings).verificationRequired : void 0);
+          let $2 = /* @__PURE__ */ user_derived(() => get$1(config).codeChallengeDisplay === "standard" ? void 0 : codeChallengeTitleId);
           Popover($$anchor3, {
             get anchor() {
-              return get(elRoot);
+              return get$1(elRoot);
             },
             get backdrop() {
-              return get($0);
+              return get$1($0);
             },
             get closeLabel() {
-              return get(strings).close;
+              return get$1(strings).close;
             },
             get display() {
-              return get(config).codeChallengeDisplay;
+              return get$1(config).codeChallengeDisplay;
             },
             onClose: () => {
               reset$1();
             },
             get placement() {
-              return get(config).popoverPlacement;
+              return get$1(config).popoverPlacement;
             },
             role: "dialog",
             get "aria-label"() {
-              return get($1);
+              return get$1($1);
             },
             get "aria-labelledby"() {
-              return get($2);
+              return get$1($2);
             },
             get dir() {
-              return get(dir);
+              return get$1(dir);
             },
             get updateUISignal() {
-              return get(updateUISignal);
+              return get$1(updateUISignal);
             },
             children: ($$anchor4, $$slotProps) => {
               var fragment_12 = root_8();
               var node_12 = first_child(fragment_12);
               Code(node_12, {
                 get audioUrl() {
-                  return get(codeChallengeAudioUrl);
+                  return get$1(codeChallengeAudioUrl);
                 },
                 get imageUrl() {
-                  return get(codeChallengeImageUrl);
+                  return get$1(codeChallengeImageUrl);
                 },
                 onCancel: () => reset$1(),
                 onReload: () => verify(),
                 onSubmit: (code) => verifyServer(code).catch(setError),
                 get codeChallenge() {
-                  return get(codeChallenge);
+                  return get$1(codeChallenge);
                 },
                 get config() {
-                  return get(config);
+                  return get$1(config);
                 },
                 get strings() {
-                  return get(strings);
+                  return get$1(strings);
                 },
                 get titleId() {
                   return codeChallengeTitleId;
@@ -7763,15 +8267,15 @@ function Widget($$anchor, $$props) {
                 var consequent_13 = ($$anchor5) => {
                   Footer($$anchor5, {
                     get logo() {
-                      return get(showLogo);
+                      return get$1(showLogo);
                     },
                     get strings() {
-                      return get(strings);
+                      return get$1(strings);
                     }
                   });
                 };
                 if_block(node_13, ($$render) => {
-                  if (get(showFooter) && get(config).codeChallengeDisplay !== "standard") $$render(consequent_13);
+                  if (get$1(showFooter) && get$1(config).codeChallengeDisplay !== "standard") $$render(consequent_13);
                 });
               }
               append($$anchor4, fragment_12);
@@ -7783,23 +8287,23 @@ function Widget($$anchor, $$props) {
       append($$anchor2, fragment_10);
     };
     if_block(node_9, ($$render) => {
-      if (get(error) || get(currentState) === State.EXPIRED || !isSecureContext) $$render(consequent_12);
-      else if (get(codeChallenge) && get(currentState) === State.CODE) $$render(consequent_14, 1);
+      if (get$1(error) || get$1(currentState) === State.EXPIRED || !isSecureContext) $$render(consequent_12);
+      else if (get$1(codeChallenge) && get$1(currentState) === State.CODE) $$render(consequent_14, 1);
     });
   }
   reset(div_1);
-  bind_this(div_1, ($$value) => set(elRoot, $$value), () => get(elRoot));
+  bind_this(div_1, ($$value) => set(elRoot, $$value), () => get$1(elRoot));
   template_effect(
     ($0) => {
-      set_attribute(div_1, "data-state", get(currentState));
-      set_attribute(div_1, "data-display", get(config).display || void 0);
+      set_attribute(div_1, "data-state", get$1(currentState));
+      set_attribute(div_1, "data-display", get$1(config).display || void 0);
       set_attribute(div_1, "data-placement", $0);
-      set_attribute(div_1, "data-visible", get(visible) || void 0);
-      set_attribute(div_1, "dir", get(dir));
-      set_attribute(label, "for", get(checkboxId));
+      set_attribute(div_1, "data-visible", get$1(visible) || void 0);
+      set_attribute(div_1, "dir", get$1(dir));
+      set_attribute(label, "for", get$1(checkboxId));
       div_1.dir = div_1.dir;
     },
-    [() => getPlacement(get(config).display)]
+    [() => getPlacement(get$1(config).display)]
   );
   append($$anchor, fragment);
   var $$pop = pop($$exports);

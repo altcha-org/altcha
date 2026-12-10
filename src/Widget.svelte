@@ -1495,8 +1495,10 @@
 			type="button"
 			class="altcha-overlay-close"
 			aria-label={strings.close}
-			onclick={onCloseClick}>&times;</button
+			onclick={onCloseClick}
 		>
+			&times;
+		</button>
 
 		{#if config.overlayContent}
 			<div class="altcha-overlay-content">

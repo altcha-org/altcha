@@ -70,5 +70,7 @@
 	stroke-linecap="round"
 	stroke-linejoin="round"
 	class="shrink-0 {className}"
-	aria-hidden="true">{@html ICONS[name]}</svg
+	aria-hidden="true"
 >
+	{@html ICONS[name]}
+</svg>

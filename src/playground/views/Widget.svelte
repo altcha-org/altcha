@@ -154,7 +154,14 @@
 					<button
 						type="button"
 						class="ui-btn ui-btn-sm ui-btn-ghost"
-						onclick={() => elWidget?.verify().catch((err) => log(String(err), undefined, 'error'))}
+						onclick={(ev) => {
+							// Keep the click from reaching the widget's outside-click handler, which would
+							// hide the floating UI right after `show()`
+							ev.stopPropagation();
+							// `verify()` doesn't change visibility; bar/floating/overlay start hidden
+							elWidget?.show();
+							elWidget?.verify().catch((err) => log(String(err), undefined, 'error'));
+						}}
 					>
 						<Icon name="play" class="size-3.5" />
 						Verify

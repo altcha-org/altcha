@@ -714,14 +714,19 @@
 		display: flex;
 	}
 
+	// Slide by the bar's own height (not the viewport's) so it enters view as soon as the transition starts.
+	// `visibility` hides the shadow that would otherwise peek in at the edge; it flips at the start of
+	// the slide-in and at the end of the slide-out.
 	&[data-display='bar'] {
-		inset-block-end: -100%;
+		inset-block-end: 0;
 		filter: var(--altcha-shadow);
 		inset-inline: 0;
 		position: fixed;
+		transform: translateY(100%);
 		transition:
-			inset-block-end var(--altcha-transition-duration),
-			inset-block-start var(--altcha-transition-duration);
+			transform var(--altcha-transition-duration),
+			visibility var(--altcha-transition-duration);
+		visibility: hidden;
 		z-index: var(--altcha-z-index);
 	}
 
@@ -740,19 +745,18 @@
 
 	&[data-display='bar'][data-placement='top'] {
 		inset-block-end: auto;
-		inset-block-start: -100%;
+		inset-block-start: 0;
+		transform: translateY(-100%);
 	}
 
 	&[data-display='bar'][data-placement='top'] &-main {
 		border-block-width: 0 var(--altcha-border-width);
 	}
 
-	&[data-display='bar'][data-placement='bottom']:not([data-state='unverified']) {
-		inset-block-end: 0;
-	}
-
-	&[data-display='bar'][data-placement='top']:not([data-state='unverified']) {
-		inset-block-start: 0;
+	// `none` rather than `translateY(0)`: any transform makes the bar the containing block of fixed descendants
+	&[data-display='bar']:not([data-state='unverified']) {
+		transform: none;
+		visibility: visible;
 	}
 
 	&[data-display='invisible'] {

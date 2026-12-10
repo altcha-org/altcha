@@ -118,7 +118,7 @@
 					/>
 				</svg>
 				<span>ALTCHA<sup>&reg;</sup></span>
-				<span class="font-semibold hidden sm:inline">Playground</span>
+				<span class="hidden font-semibold sm:inline">Playground</span>
 				{#if ALTCHA_VERSION}
 					<span class="hidden sm:inline-flex"><Badge>v{ALTCHA_VERSION}</Badge></span>
 				{/if}

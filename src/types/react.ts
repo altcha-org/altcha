@@ -1,6 +1,6 @@
-import './global';
+import './global.js';
 import type { CSSProperties, HTMLAttributes, Ref } from 'react';
-import type { CSSVariables, WidgetAttributes } from './';
+import type { CSSVariables, WidgetAttributes } from './index.js';
 
 export {};
 

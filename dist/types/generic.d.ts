@@ -1,5 +1,5 @@
-import './global';
-import type { Configuration, State, VerifyOptions, VerifyResult } from './';
+import './global.js';
+import type { Configuration, State, VerifyOptions, VerifyResult } from './index.js';
 export {};
 export declare class AltchaWidgetElement extends HTMLElement {
     auto?: Configuration['auto'];

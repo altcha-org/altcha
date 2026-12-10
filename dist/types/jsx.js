@@ -1,1 +1,1 @@
-import './global';
+import './global.js';

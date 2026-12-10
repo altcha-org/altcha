@@ -1,6 +1,6 @@
-import './global';
+import './global.js';
 import type { HTMLAttributes } from 'svelte/elements';
-import type { CodeChallenge, ServerVerificationResult, State, WidgetAttributes } from './';
+import type { CodeChallenge, ServerVerificationResult, State, WidgetAttributes } from './index.js';
 
 export {};
 

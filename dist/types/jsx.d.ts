@@ -1,5 +1,5 @@
-import './global';
-import type { CSSVariables, WidgetAttributes } from './';
+import './global.js';
+import type { CSSVariables, WidgetAttributes } from './index.js';
 export {};
 interface AltchaWidgetJSX extends WidgetAttributes {
     class?: string;

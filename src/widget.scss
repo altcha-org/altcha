@@ -118,6 +118,7 @@
 
 			&:first-child {
 				flex-grow: 1;
+				gap: 0.5rem;
 			}
 		}
 	}
@@ -400,6 +401,7 @@
 
 	&-checkbox {
 		cursor: pointer;
+		flex-shrink: 0;
 		height: var(--altcha-checkbox-size);
 		position: relative;
 		width: var(--altcha-checkbox-size);
@@ -501,6 +503,7 @@
 	}
 
 	&-checkbox-native {
+		flex-shrink: 0;
 		height: var(--altcha-checkbox-size);
 		position: relative;
 		width: var(--altcha-checkbox-size);

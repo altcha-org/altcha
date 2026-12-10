@@ -39,6 +39,44 @@ export const ssrSafeCustomElements = () => {
 	};
 };
 
+// `?worker&inline` only: the `?sharedworker&inline` wrapper uses a `data:` URL, no Blob.
+const inlineWorkerRE = /[?&]worker&(?:.*&)?inline\b/;
+const inlineWorkerBlobRE = /^([ \t]*)const blob = (.+);$/m;
+const inlineWorkerWrapperRE = /^([ \t]*)export default function WorkerWrapper\(options\) \{$/m;
+
+/**
+ * Vite's `?worker&inline` wrapper creates the worker `Blob` once, at module load. WebKit can no longer read that
+ * `Blob` after its network process restarts (e.g. iOS Safari with a backgrounded tab), so every later worker fails
+ * to load until the page reloads, and the wrapper's `data:` fallback never runs because the failure is an async
+ * `error` event. Create the `Blob` on each call instead (vitejs/vite#24386, altcha-org/altcha#212).
+ */
+export const freshInlineWorkerBlob = () => {
+	return {
+		name: 'fresh-inline-worker-blob',
+		// Runs before Vite's core transforms, on the wrapper exactly as Vite's worker plugin generated it.
+		enforce: 'pre' as const,
+		// Dev serves workers from URLs, not inline wrappers.
+		apply: 'build' as const,
+		transform(code: string, id: string) {
+			if (!inlineWorkerRE.test(id)) {
+				return;
+			}
+			if (!inlineWorkerBlobRE.test(code) || !inlineWorkerWrapperRE.test(code)) {
+				// Fail the build rather than silently shipping the module-level Blob after a Vite update.
+				throw new Error(
+					`fresh-inline-worker-blob: unexpected Vite inline worker wrapper in ${id}; update the plugin or remove it if Vite creates the Blob per call.`
+				);
+			}
+			return {
+				code: code
+					.replace(inlineWorkerBlobRE, '$1const createBlob = () => $2;')
+					.replace(inlineWorkerWrapperRE, '$&\n$1\tconst blob = createBlob();'),
+				map: null
+			};
+		}
+	};
+};
+
 export const generateDts = (options: { distPath: string; packageName: string }) => {
 	const { distPath, packageName } = options;
 	return {

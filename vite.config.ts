@@ -2,7 +2,7 @@ import { defineConfig, type UserConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import terser from '@rollup/plugin-terser';
-import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
+import { buildTarget, freshInlineWorkerBlob, ssrSafeCustomElements } from './vite.helpers';
 
 // https://vite.dev/config/
 export default defineConfig(
@@ -16,7 +16,8 @@ export default defineConfig(
 						customElement: true
 					}
 				}),
-				ssrSafeCustomElements()
+				ssrSafeCustomElements(),
+				freshInlineWorkerBlob()
 			],
 			build: {
 				target: buildTarget,

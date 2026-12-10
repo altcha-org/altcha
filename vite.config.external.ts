@@ -5,7 +5,7 @@ import terser from '@rollup/plugin-terser';
 import cssnano from 'cssnano';
 import postcss from 'postcss';
 import { basename } from 'node:path';
-import { ssrSafeCustomElements } from './vite.helpers';
+import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -20,7 +20,7 @@ export default defineConfig({
 		ssrSafeCustomElements()
 	],
 	build: {
-		target: 'baseline-widely-available',
+		target: buildTarget,
 		outDir: 'dist/external',
 		minify: false,
 		rollupOptions: {

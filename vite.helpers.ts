@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/** Browser targets of the published bundles (see "Supported Browsers" in README.md) */
+export const buildTarget = ['chrome107', 'edge107', 'firefox104', 'safari15.4'];
+
 export const ssrSafeCustomElements = () => {
 	return {
 		name: 'ssr-safe-custom-elements',

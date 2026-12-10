@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import terser from '@rollup/plugin-terser';
+import { buildTarget } from './vite.helpers';
 
 export default defineConfig({
 	publicDir: false,
 	build: {
+		target: buildTarget,
 		outDir: 'dist/lib',
 		lib: {
 			entry: resolve(__dirname, 'src/entry-lib.ts'),

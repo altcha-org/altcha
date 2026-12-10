@@ -5,7 +5,7 @@ import { plugin as mdPlugin } from 'vite-plugin-markdown';
 import terser from '@rollup/plugin-terser';
 import { Mode } from 'vite-plugin-markdown';
 import { basename } from 'node:path';
-import { ssrSafeCustomElements } from './vite.helpers';
+import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -22,7 +22,7 @@ export default defineConfig({
 	],
 	build: {
 		emptyOutDir: false,
-		target: 'baseline-widely-available',
+		target: buildTarget,
 		outDir: 'dist',
 		minify: false,
 		rollupOptions: {

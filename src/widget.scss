@@ -41,7 +41,7 @@
 	--altcha-shadow: drop-shadow(3px 3px 6px oklch(0% 0 0 / 0.2));
 	--altcha-spinner-color: var(--altcha-color-base-content);
 	--altcha-switch-background-color: var(--altcha-color-neutral);
-	--altcha-switch-border-radius: calc(infinity * 1px);
+	--altcha-switch-border-radius: 9999px;
 	--altcha-switch-height: var(--altcha-checkbox-size);
 	--altcha-switch-padding: 0.25rem;
 	--altcha-switch-width: calc(var(--altcha-checkbox-size) * 1.75);

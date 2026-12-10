@@ -109,7 +109,7 @@ ALTCHA works on modern browsers with **Web Components**, **Web Crypto API** (`cr
 - Chrome 107+ (desktop & Android)
 - Edge 107+
 - Firefox 104+ (desktop & Android)
-- Safari 16+ (macOS & iOS)
+- Safari 15.4+ (macOS & iOS)
 
 The default colors use `light-dark()` (Chrome 123+, Edge 123+, Firefox 120+, Safari 17.5+). In older supported versions, those colors fall back to the browser defaults.
 

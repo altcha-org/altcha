@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import terser from '@rollup/plugin-terser';
-import { generateDts } from './vite.helpers';
+import { buildTarget, generateDts } from './vite.helpers';
 
 const input = process.argv[process.argv.length - 1] || 'src/plugins/obfuscation.plugin.ts';
 const plugin = path.basename(input).slice(0, -3);
@@ -16,6 +16,7 @@ export default defineConfig({
 	],
 	build: {
 		emptyOutDir: false,
+		target: buildTarget,
 		outDir: 'dist/plugins',
 		minify: false,
 		rollupOptions: {

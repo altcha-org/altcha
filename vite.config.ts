@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { plugin as mdPlugin } from 'vite-plugin-markdown';
 import terser from '@rollup/plugin-terser';
 import { Mode } from 'vite-plugin-markdown';
-import { ssrSafeCustomElements } from './vite.helpers';
+import { buildTarget, ssrSafeCustomElements } from './vite.helpers';
 
 // https://vite.dev/config/
 export default defineConfig(
@@ -22,7 +22,7 @@ export default defineConfig(
 				ssrSafeCustomElements()
 			],
 			build: {
-				target: 'baseline-widely-available',
+				target: buildTarget,
 				outDir: 'dist',
 				minify: false,
 				rollupOptions: {

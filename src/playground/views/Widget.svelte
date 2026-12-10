@@ -85,6 +85,19 @@
 		document.body.setAttribute('data-altcha-theme', $widgetOptions.theme);
 	});
 
+	// The playground scrolls inside <main>, not the document, so the widget's document scroll
+	// listener never fires; forward the container's scrolls to reposition floating UI and popovers
+	$effect(() => {
+		const widget = elWidget;
+		const elScroll = widget?.closest('main');
+		if (!widget || !elScroll) {
+			return;
+		}
+		const onScroll = () => widget.updateUI();
+		elScroll.addEventListener('scroll', onScroll, { passive: true });
+		return () => elScroll.removeEventListener('scroll', onScroll);
+	});
+
 	onMount(() => {
 		globalThis.$altcha.defaults.set('verifyFunction', async (payload, code) => {
 			await new Promise((resolve) => setTimeout(resolve, 300));

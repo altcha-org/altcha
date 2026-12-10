@@ -11,10 +11,21 @@
 		onReload?: () => void;
 		onSubmit?: (code: string) => void;
 		strings: Record<string, string>;
+		/** `id` of the title, which names the modal dialog (overlay, bottom sheet) */
+		titleId?: string;
 	}
 
-	let { audioUrl, codeChallenge, config, imageUrl, onCancel, onReload, onSubmit, strings }: Props =
-		$props();
+	let {
+		audioUrl,
+		codeChallenge,
+		config,
+		imageUrl,
+		onCancel,
+		onReload,
+		onSubmit,
+		strings,
+		titleId
+	}: Props = $props();
 
 	let audioState = $state<AudioState>();
 	let elAudio = $state<HTMLAudioElement>();
@@ -78,10 +89,13 @@
 	}
 
 	/**
-	 * Handles the `pause` event on the audio element
+	 * Handles the `pause` event on the audio element.
+	 * A failed source fires `pause` right after `error`; keep the error state.
 	 */
 	function onAudioPause() {
-		audioState = AudioState.PAUSED;
+		if (audioState !== AudioState.ERROR) {
+			audioState = AudioState.PAUSED;
+		}
 	}
 
 	function onInputKeyDown(ev: KeyboardEvent) {
@@ -100,11 +114,16 @@
 
 	/**
 	 * Starts playback, ignoring the `AbortError` rejection raised when `play()`
-	 * is interrupted by `pause()` (toggle before playback starts, or unmount).
+	 * is interrupted by `pause()` (toggle before playback starts, or unmount),
+	 * and the `NotSupportedError` of a source that fails to load, which the `error`
+	 * event already reports (announced to screen readers).
 	 */
 	function startAudio(el: HTMLAudioElement) {
 		el.play().catch((err: unknown) => {
-			if (!(err instanceof DOMException && err.name === 'AbortError')) {
+			if (!(
+				err instanceof DOMException &&
+				(err.name === 'AbortError' || err.name === 'NotSupportedError')
+			)) {
 				throw err;
 			}
 		});
@@ -139,7 +158,7 @@
 <div class="altcha-code-challenge">
 	<form data-code-challenge="true" onsubmitcapture={onSubmitCapture}>
 		{#if config.codeChallengeDisplay !== 'standard'}
-			<div class="altcha-code-challenge-title" role="heading" aria-level="2">
+			<div class="altcha-code-challenge-title" id={titleId} role="heading" aria-level="2">
 				{strings.verificationRequired}
 			</div>
 		{/if}
@@ -148,7 +167,16 @@
 			{strings.enterCodeFromImage}
 		</p>
 
-		<img class="altcha-code-challenge-image" src={imageUrl} alt="" />
+		<img class="altcha-code-challenge-image" src={imageUrl} alt={strings.codeImageAlt} />
+
+		<!-- Audio status for screen readers; the input and button labels stay stable -->
+		<div class="altcha-sr-only" role="status">
+			{audioState === AudioState.LOADING
+				? strings.loading
+				: audioState === AudioState.ERROR
+					? strings.audioError
+					: ''}
+		</div>
 
 		<div class="altcha-code-challenge-row">
 			{#if config.codeChallengeButtonsPlacement === 'start'}
@@ -168,15 +196,7 @@
 				onkeydown={onInputKeyDown}
 				placeholder={strings.enterCode}
 				required
-				aria-label={!codeChallenge.audio
-					? undefined
-					: audioState === AudioState.LOADING
-						? strings.loading
-						: audioState === AudioState.PLAYING
-							? ''
-							: strings.enterCodeAria}
-				aria-live={audioState ? 'assertive' : 'polite'}
-				aria-busy={audioState === AudioState.LOADING}
+				aria-label={codeChallenge.audio ? strings.enterCodeAria : undefined}
 			/>
 
 			{#if config.codeChallengeButtonsPlacement !== 'start'}
@@ -191,11 +211,16 @@
 					type="button"
 					class="altcha-button altcha-button-secondary"
 					title={strings.getAudioChallenge}
-					disabled={audioState === AudioState.LOADING || audioState === AudioState.ERROR}
-					aria-label={audioState === AudioState.LOADING
-						? strings.loading
-						: strings.getAudioChallenge}
-					onclickcapture={() => onPlayAudio()}
+					aria-disabled={audioState === AudioState.LOADING || audioState === AudioState.ERROR
+						? 'true'
+						: undefined}
+					aria-label={strings.getAudioChallenge}
+					onclickcapture={() => {
+						// Inert while loading or failed; `aria-disabled` keeps the button focusable
+						if (audioState !== AudioState.ERROR) {
+							onPlayAudio();
+						}
+					}}
 				>
 					{#if audioState === AudioState.LOADING}
 						<div class="altcha-spinner"></div>

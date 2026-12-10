@@ -128,6 +128,8 @@
     waitAlert: "確認中...少々お待ちください。",
     cancel: "キャンセル",
     close: "認証ウィンドウを閉じる",
+    audioError: "音声を再生できませんでした。新しいコードを表示して、もう一度お試しください。",
+    codeImageAlt: "入力するコードのCAPTCHA画像",
     enterCodeFromImage: "ロボットではないことを確認するため、下の画像のコードを入力してください。"
   };
   globalThis.$altcha.i18n.set("ja", i18n);

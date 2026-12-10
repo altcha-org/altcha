@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Verifiserer... vennligst vent.',
 	cancel: 'Avbryt',
 	close: 'Lukk verifiseringsvinduet',
+	audioError: 'Lyden kunne ikke spilles av. Få en ny kode for å prøve igjen.',
+	codeImageAlt: 'CAPTCHA-bilde av koden som skal skrives inn',
 	enterCodeFromImage: 'For å bekrefte at du ikke er en robot, skriv inn koden fra bildet nedenfor.'
 };
 

@@ -124,6 +124,8 @@ const i18n$2 = {
   waitAlert: "Vérification en cours... veuillez patienter.",
   cancel: "Annuler",
   close: "Fermer la fenêtre de vérification",
+  audioError: "Impossible de lire l’audio. Affichez un nouveau code pour réessayer.",
+  codeImageAlt: "Image CAPTCHA du code à saisir",
   enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
 };
 globalThis.$altcha.i18n.set("fr-ca", i18n$2);
@@ -145,6 +147,8 @@ const i18n$1 = {
   waitAlert: "Verificando... por favor espera.",
   cancel: "Cancelar",
   close: "Cerrar ventana de verificación",
+  audioError: "No se pudo reproducir el audio. Obtén un código nuevo para volver a intentarlo.",
+  codeImageAlt: "Imagen CAPTCHA del código que debes ingresar",
   enterCodeFromImage: "Para confirmar que no eres un robot, ingresa el código de la imagen a continuación."
 };
 globalThis.$altcha.i18n.set("es-419", i18n$1);
@@ -166,6 +170,8 @@ const i18n = {
   waitAlert: "Verificando... por favor aguarde.",
   cancel: "Cancelar",
   close: "Fechar janela de verificação",
+  audioError: "Não foi possível reproduzir o áudio. Gere um novo código para tentar novamente.",
+  codeImageAlt: "Imagem CAPTCHA do código a digitar",
   enterCodeFromImage: "Para confirmar que você não é um robô, digite o código da imagem abaixo."
 };
 globalThis.$altcha.i18n.set("pt-br", i18n);

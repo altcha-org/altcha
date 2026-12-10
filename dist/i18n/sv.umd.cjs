@@ -128,6 +128,8 @@
     waitAlert: "Verifierar... vänligen vänta.",
     cancel: "Avbryt",
     close: "Stäng verifieringsfönstret",
+    audioError: "Ljudet kunde inte spelas upp. Hämta en ny kod för att försöka igen.",
+    codeImageAlt: "CAPTCHA-bild med koden att ange",
     enterCodeFromImage: "För att bekräfta att du inte är en robot, ange koden från bilden nedan."
   };
   globalThis.$altcha.i18n.set("sv", i18n);

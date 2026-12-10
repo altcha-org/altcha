@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Tikrinama... prašome palaukti.',
 	cancel: 'Atšaukti',
 	close: 'Uždaryti patvirtinimo langą',
+	audioError: 'Nepavyko paleisti garso įrašo. Gaukite naują kodą ir bandykite dar kartą.',
+	codeImageAlt: 'Įvestino kodo CAPTCHA paveikslėlis',
 	enterCodeFromImage:
 		'Norėdami patvirtinti, kad nesate robotas, įveskite kodą iš paveikslėlio žemiau.'
 };

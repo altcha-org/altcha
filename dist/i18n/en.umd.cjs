@@ -112,8 +112,10 @@
   };
   const i18n = {
     ariaLinkLabel: "Altcha (official website, opens in new tab)",
+    audioError: "The audio could not be played. Get a new code to try again.",
     cancel: "Cancel",
     close: "Close verification window",
+    codeImageAlt: "CAPTCHA image of the code to enter",
     enterCode: "Enter code",
     enterCodeAria: "Enter the code from the image. Press Space to hear the code.",
     enterCodeFromImage: "To confirm you’re not a robot, enter the code from the image below.",

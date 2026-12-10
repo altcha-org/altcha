@@ -128,6 +128,8 @@
     waitAlert: "Bezig met verifiëren... even geduld a.u.b.",
     cancel: "Annuleren",
     close: "Verificatievenster sluiten",
+    audioError: "De audio kon niet worden afgespeeld. Haal een nieuwe code op om het opnieuw te proberen.",
+    codeImageAlt: "CAPTCHA-afbeelding van de in te voeren code",
     enterCodeFromImage: "Om te bevestigen dat u geen robot bent, voert u de code uit de onderstaande afbeelding in."
   };
   globalThis.$altcha.i18n.set("nl", i18n);

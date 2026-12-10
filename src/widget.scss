@@ -410,6 +410,18 @@
 		padding: 0;
 	}
 
+	// Visually hidden, still read by screen readers; scoped like the rule above to beat the popover reset
+	&-popover &-sr-only {
+		block-size: 1px;
+		clip-path: inset(50%);
+		inline-size: 1px;
+		margin: -1px;
+		overflow: hidden;
+		padding: 0;
+		position: absolute;
+		white-space: nowrap;
+	}
+
 	&-checkbox {
 		cursor: pointer;
 		flex-shrink: 0;

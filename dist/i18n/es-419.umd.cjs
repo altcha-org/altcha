@@ -128,6 +128,8 @@
     waitAlert: "Verificando... por favor espera.",
     cancel: "Cancelar",
     close: "Cerrar ventana de verificación",
+    audioError: "No se pudo reproducir el audio. Obtén un código nuevo para volver a intentarlo.",
+    codeImageAlt: "Imagen CAPTCHA del código que debes ingresar",
     enterCodeFromImage: "Para confirmar que no eres un robot, ingresa el código de la imagen a continuación."
   };
   globalThis.$altcha.i18n.set("es-419", i18n);

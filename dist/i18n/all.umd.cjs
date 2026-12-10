@@ -128,6 +128,8 @@
     waitAlert: "جارٍ التحقق... يرجى الانتظار.",
     cancel: "إلغاء",
     close: "إغلاق نافذة التحقق",
+    audioError: "تعذّر تشغيل الصوت. احصل على رمز جديد للمحاولة مرة أخرى.",
+    codeImageAlt: "صورة CAPTCHA للرمز المطلوب إدخاله",
     enterCodeFromImage: "للتأكيد على أنك لست روبوتاً، أدخل الرمز الظاهر في الصورة أدناه."
   };
   globalThis.$altcha.i18n.set("ar", i18n$Y);
@@ -149,6 +151,8 @@
     waitAlert: "Проверката е в процес... моля изчакайте.",
     cancel: "Отказ",
     close: "Затваряне на прозореца за проверка",
+    audioError: "Аудиото не можа да бъде възпроизведено. Поискайте нов код, за да опитате отново.",
+    codeImageAlt: "CAPTCHA изображение на кода за въвеждане",
     enterCodeFromImage: "За да потвърдите, че не сте робот, въведете кода от изображението по-долу."
   };
   globalThis.$altcha.i18n.set("bg", i18n$X);
@@ -170,6 +174,8 @@
     waitAlert: "Праверка... калі ласка, пачакайце.",
     cancel: "Скасаваць",
     close: "Закрыць акно праверкі",
+    audioError: "Не ўдалося прайграць аўдыё. Атрымайце новы код, каб паспрабаваць зноў.",
+    codeImageAlt: "CAPTCHA-малюнак з кодам для ўводу",
     enterCodeFromImage: "Каб пацвердзіць, што вы не робат, увядзіце код з малюнка ніжэй."
   };
   globalThis.$altcha.i18n.set("be", i18n$W);
@@ -191,6 +197,8 @@
     waitAlert: "Verifikacija u toku... molimo vas da sačekate.",
     cancel: "Odustani",
     close: "Zatvori prozor za verifikaciju",
+    audioError: "Zvučni zapis nije moguće reproducirati. Dohvatite novi kod da pokušate ponovo.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da potvrdite da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("bs", i18n$V);
@@ -212,6 +220,8 @@
     waitAlert: "Verificant... si us plau, espera.",
     cancel: "Cancel·la",
     close: "Tanca la finestra de verificació",
+    audioError: "No s’ha pogut reproduir l’àudio. Obté un codi nou per tornar-ho a provar.",
+    codeImageAlt: "Imatge CAPTCHA del codi que cal introduir",
     enterCodeFromImage: "Per confirmar que no ets un robot, introdueix el codi de la imatge següent."
   };
   globalThis.$altcha.i18n.set("ca", i18n$U);
@@ -233,6 +243,8 @@
     waitAlert: "Probíhá ověření... prosím počkejte.",
     cancel: "Zrušit",
     close: "Zavřít okno ověření",
+    audioError: "Zvuk se nepodařilo přehrát. Získejte nový kód a zkuste to znovu.",
+    codeImageAlt: "Obrázek CAPTCHA s kódem k zadání",
     enterCodeFromImage: "Abyste potvrdili, že nejste robot, zadejte kód z obrázku níže."
   };
   globalThis.$altcha.i18n.set("cs", i18n$T);
@@ -254,6 +266,8 @@
     waitAlert: "Verificerer... vent venligst.",
     cancel: "Annuller",
     close: "Luk bekræftelsesvinduet",
+    audioError: "Lyden kunne ikke afspilles. Få en ny kode for at prøve igen.",
+    codeImageAlt: "CAPTCHA-billede af koden, der skal indtastes",
     enterCodeFromImage: "For at bekræfte, at du ikke er en robot, skal du indtaste koden fra billedet herunder."
   };
   globalThis.$altcha.i18n.set("da", i18n$S);
@@ -275,6 +289,8 @@
     waitAlert: "Überprüfung läuft... bitte warten.",
     cancel: "Abbrechen",
     close: "Überprüfungsfenster schließen",
+    audioError: "Das Audio konnte nicht abgespielt werden. Lassen Sie einen neuen Code anzeigen, um es erneut zu versuchen.",
+    codeImageAlt: "CAPTCHA-Bild des einzugebenden Codes",
     enterCodeFromImage: "Um zu bestätigen, dass Sie kein Roboter sind, geben Sie den Code aus dem Bild unten ein."
   };
   globalThis.$altcha.i18n.set("de", i18n$R);
@@ -296,6 +312,8 @@
     waitAlert: "Γίνεται επαλήθευση... παρακαλώ περιμένετε.",
     cancel: "Ακύρωση",
     close: "Κλείσιμο παραθύρου επαλήθευσης",
+    audioError: "Δεν ήταν δυνατή η αναπαραγωγή του ήχου. Λάβετε νέο κωδικό για να δοκιμάσετε ξανά.",
+    codeImageAlt: "Εικόνα CAPTCHA του κωδικού προς εισαγωγή",
     enterCodeFromImage: "Για να επιβεβαιώσετε ότι δεν είστε ρομπότ, εισαγάγετε τον κωδικό από την παρακάτω εικόνα."
   };
   globalThis.$altcha.i18n.set("el", i18n$Q);
@@ -317,6 +335,8 @@
     waitAlert: "Verificando... por favor espere.",
     cancel: "Cancelar",
     close: "Cerrar la ventana de verificación",
+    audioError: "No se ha podido reproducir el audio. Obtén un nuevo código para volver a intentarlo.",
+    codeImageAlt: "Imagen CAPTCHA del código que debes introducir",
     enterCodeFromImage: "Para confirmar que no eres un robot, introduce el código de la imagen de abajo."
   };
   globalThis.$altcha.i18n.set("es-es", i18n$P);
@@ -338,6 +358,8 @@
     waitAlert: "Verificando... por favor espera.",
     cancel: "Cancelar",
     close: "Cerrar ventana de verificación",
+    audioError: "No se pudo reproducir el audio. Obtén un código nuevo para volver a intentarlo.",
+    codeImageAlt: "Imagen CAPTCHA del código que debes ingresar",
     enterCodeFromImage: "Para confirmar que no eres un robot, ingresa el código de la imagen a continuación."
   };
   globalThis.$altcha.i18n.set("es-419", i18n$O);
@@ -359,6 +381,8 @@
     waitAlert: "Kinnitamine... palun oota.",
     cancel: "Tühista",
     close: "Sulge kinnitusaken",
+    audioError: "Heli ei õnnestunud esitada. Proovimiseks hangi uus kood.",
+    codeImageAlt: "Sisestatava koodi CAPTCHA-pilt",
     enterCodeFromImage: "Kinnitamaks, et te ei ole robot, sisestage alloleval pildil olev kood."
   };
   globalThis.$altcha.i18n.set("et", i18n$N);
@@ -380,6 +404,8 @@
     waitAlert: "Egiaztatzen... itxaron mesedez.",
     cancel: "Utzi",
     close: "Itxi egiaztapen-leihoa",
+    audioError: "Ezin izan da audioa erreproduzitu. Lortu kode berri bat berriro saiatzeko.",
+    codeImageAlt: "Idatzi beharreko kodearen CAPTCHA irudia",
     enterCodeFromImage: "Robot bat ez zarela berresteko, idatzi beheko irudiko kodea."
   };
   globalThis.$altcha.i18n.set("eu", i18n$M);
@@ -401,6 +427,8 @@
     waitAlert: "در حال تایید... لطفا منتظر بمانید.",
     cancel: "لغو کردن",
     close: "بستن پنجره تأیید",
+    audioError: "پخش صدا ممکن نشد. برای تلاش دوباره، کد جدید دریافت کنید.",
+    codeImageAlt: "تصویر CAPTCHA کدی که باید وارد شود",
     enterCodeFromImage: "برای تأیید اینکه ربات نیستید، کد تصویر زیر را وارد کنید."
   };
   globalThis.$altcha.i18n.set("fa", i18n$L);
@@ -422,6 +450,8 @@
     waitAlert: "Verifizéieren... waart wgl.",
     cancel: "Ofbriechen",
     close: "Verifikatiounsfënster zoumaachen",
+    audioError: "D’Audio konnt net ofgespillt ginn. Kritt en neie Code, fir et nach eng Kéier ze probéieren.",
+    codeImageAlt: "CAPTCHA-Bild vum Code fir anzeginn",
     enterCodeFromImage: "Fir ze bestätegen, datt dir keen Robot sidd, gitt de Code aus dem Bild hei drënner an."
   };
   globalThis.$altcha.i18n.set("lb", i18n$K);
@@ -443,6 +473,8 @@
     waitAlert: "Vahvistetaan... odota hetki.",
     cancel: "Peruuta",
     close: "Sulje vahvistusikkuna",
+    audioError: "Ääntä ei voitu toistaa. Hae uusi koodi ja yritä uudelleen.",
+    codeImageAlt: "CAPTCHA-kuva syötettävästä koodista",
     enterCodeFromImage: "Vahvista, ettet ole robotti, syöttämällä alla olevan kuvan koodi."
   };
   globalThis.$altcha.i18n.set("fi", i18n$J);
@@ -464,6 +496,8 @@
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
     close: "Fermer la fenêtre de vérification",
+    audioError: "Impossible de lire l’audio. Affichez un nouveau code pour réessayer.",
+    codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-ca", i18n$I);
@@ -485,6 +519,8 @@
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
     close: "Fermer la fenêtre de vérification",
+    audioError: "Impossible de lire l’audio. Affichez un nouveau code pour réessayer.",
+    codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-fr", i18n$H);
@@ -506,6 +542,8 @@
     waitAlert: "Fíorú ar siúl... fan go fóill.",
     cancel: "Cealaigh",
     close: "Dún an fhuinneog fíoraithe",
+    audioError: "Níorbh fhéidir an fhuaim a sheinm. Faigh cód nua chun triail eile a bhaint as.",
+    codeImageAlt: "Íomhá CAPTCHA den chód le cur isteach",
     enterCodeFromImage: "Chun a dhearbhú nach róbat thú, cuir isteach an cód ón íomhá thíos."
   };
   globalThis.$altcha.i18n.set("ga", i18n$G);
@@ -527,6 +565,8 @@
     waitAlert: "Provjera je u tijeku... molimo pričekajte.",
     cancel: "Odustani",
     close: "Zatvori prozor provjere",
+    audioError: "Zvučni zapis nije moguće reproducirati. Prikažite novi kod i pokušajte ponovno.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("hr", i18n$F);
@@ -548,6 +588,8 @@
     waitAlert: "Ellenőrzés folyamatban... kérlek várj.",
     cancel: "Mégse",
     close: "Ellenőrző ablak bezárása",
+    audioError: "A hangot nem sikerült lejátszani. Kérjen új kódot az újrapróbálkozáshoz.",
+    codeImageAlt: "CAPTCHA-kép a beírandó kóddal",
     enterCodeFromImage: "Annak megerősítéséhez, hogy nem robot, adja meg az alábbi képen látható kódot."
   };
   globalThis.$altcha.i18n.set("hu", i18n$E);
@@ -569,6 +611,8 @@
     waitAlert: "Að staðfesta... vinsamlegast bíða.",
     cancel: "Hætta við",
     close: "Loka staðfestingarglugga",
+    audioError: "Ekki tókst að spila hljóðið. Fáðu nýjan kóða til að reyna aftur.",
+    codeImageAlt: "CAPTCHA-mynd af kóðanum sem á að slá inn",
     enterCodeFromImage: "Til að staðfesta að þú sért ekki robot skaltu slá inn kóðann af myndinni hér að neðan."
   };
   globalThis.$altcha.i18n.set("is", i18n$D);
@@ -590,6 +634,8 @@
     waitAlert: "Verifica in corso... attendere.",
     cancel: "Annulla",
     close: "Chiudi la finestra di verifica",
+    audioError: "Impossibile riprodurre l’audio. Ottieni un nuovo codice per riprovare.",
+    codeImageAlt: "Immagine CAPTCHA del codice da inserire",
     enterCodeFromImage: "Per confermare che non sei un robot, inserisci il codice dell’immagine sottostante."
   };
   globalThis.$altcha.i18n.set("it", i18n$C);
@@ -611,6 +657,8 @@
     waitAlert: "Tikrinama... prašome palaukti.",
     cancel: "Atšaukti",
     close: "Uždaryti patvirtinimo langą",
+    audioError: "Nepavyko paleisti garso įrašo. Gaukite naują kodą ir bandykite dar kartą.",
+    codeImageAlt: "Įvestino kodo CAPTCHA paveikslėlis",
     enterCodeFromImage: "Norėdami patvirtinti, kad nesate robotas, įveskite kodą iš paveikslėlio žemiau."
   };
   globalThis.$altcha.i18n.set("lt", i18n$B);
@@ -632,6 +680,8 @@
     waitAlert: "Notiek verifikācija... lūdzu, uzgaidiet.",
     cancel: "Atcelt",
     close: "Aizvērt verifikācijas logu",
+    audioError: "Audio nevarēja atskaņot. Saņemiet jaunu kodu, lai mēģinātu vēlreiz.",
+    codeImageAlt: "Ievadāmā koda CAPTCHA attēls",
     enterCodeFromImage: "Lai apstiprinātu, ka neesat robots, ievadiet kodu no zemāk redzamā attēla."
   };
   globalThis.$altcha.i18n.set("lv", i18n$A);
@@ -653,6 +703,8 @@
     waitAlert: "Verifika għaddejja... stenna ftit.",
     cancel: "Ikkanċella",
     close: "Agħlaq it-tieqa tal-verifika",
+    audioError: "L-awdjo ma setax jindaqq. Ikseb kodiċi ġdid biex terġa’ tipprova.",
+    codeImageAlt: "Immaġni CAPTCHA tal-kodiċi li trid iddaħħal",
     enterCodeFromImage: "Biex tikkonferma li m’intix robot, daħħal il-kodiċi mill-immaġni hawn taħt."
   };
   globalThis.$altcha.i18n.set("mt", i18n$z);
@@ -674,6 +726,8 @@
     waitAlert: "Verifiserer... vennligst vent.",
     cancel: "Avbryt",
     close: "Lukk verifiseringsvinduet",
+    audioError: "Lyden kunne ikke spilles av. Få en ny kode for å prøve igjen.",
+    codeImageAlt: "CAPTCHA-bilde av koden som skal skrives inn",
     enterCodeFromImage: "For å bekrefte at du ikke er en robot, skriv inn koden fra bildet nedenfor."
   };
   globalThis.$altcha.i18n.set("nb", i18n$y);
@@ -695,6 +749,8 @@
     waitAlert: "Bezig met verifiëren... even geduld a.u.b.",
     cancel: "Annuleren",
     close: "Verificatievenster sluiten",
+    audioError: "De audio kon niet worden afgespeeld. Haal een nieuwe code op om het opnieuw te proberen.",
+    codeImageAlt: "CAPTCHA-afbeelding van de in te voeren code",
     enterCodeFromImage: "Om te bevestigen dat u geen robot bent, voert u de code uit de onderstaande afbeelding in."
   };
   globalThis.$altcha.i18n.set("nl", i18n$x);
@@ -716,6 +772,8 @@
     waitAlert: "Trwa weryfikacja... proszę czekać.",
     cancel: "Anuluj",
     close: "Zamknij okno weryfikacji",
+    audioError: "Nie udało się odtworzyć dźwięku. Pokaż nowy kod, aby spróbować ponownie.",
+    codeImageAlt: "Obrazek CAPTCHA z kodem do wpisania",
     enterCodeFromImage: "Aby potwierdzić, że nie jesteś robotem, wprowadź kod z poniższego obrazka."
   };
   globalThis.$altcha.i18n.set("pl", i18n$w);
@@ -737,6 +795,8 @@
     waitAlert: "A verificar... por favor aguarde.",
     cancel: "Cancelar",
     close: "Fechar janela de verificação",
+    audioError: "Não foi possível reproduzir o áudio. Obtenha um novo código para tentar novamente.",
+    codeImageAlt: "Imagem CAPTCHA do código a introduzir",
     enterCodeFromImage: "Para confirmar que não é um robô, introduza o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-pt", i18n$v);
@@ -758,6 +818,8 @@
     waitAlert: "Verificando... por favor aguarde.",
     cancel: "Cancelar",
     close: "Fechar janela de verificação",
+    audioError: "Não foi possível reproduzir o áudio. Gere um novo código para tentar novamente.",
+    codeImageAlt: "Imagem CAPTCHA do código a digitar",
     enterCodeFromImage: "Para confirmar que você não é um robô, digite o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-br", i18n$u);
@@ -779,6 +841,8 @@
     waitAlert: "Se verifică... te rugăm să aștepți.",
     cancel: "Anulare",
     close: "Închideți fereastra de verificare",
+    audioError: "Codul audio nu a putut fi redat. Obțineți un cod nou pentru a încerca din nou.",
+    codeImageAlt: "Imagine CAPTCHA cu codul de introdus",
     enterCodeFromImage: "Pentru a confirma că nu sunteți un robot, introduceți codul din imaginea de mai jos."
   };
   globalThis.$altcha.i18n.set("ro", i18n$t);
@@ -800,6 +864,8 @@
     waitAlert: "Идет проверка... Пожалуйста, подождите.",
     cancel: "Отмена",
     close: "Закрыть окно проверки",
+    audioError: "Не удалось воспроизвести аудио. Получите новый код, чтобы попробовать снова.",
+    codeImageAlt: "CAPTCHA-изображение с кодом для ввода",
     enterCodeFromImage: "Чтобы подтвердить, что вы не робот, введите код с изображения ниже."
   };
   globalThis.$altcha.i18n.set("ru", i18n$s);
@@ -821,6 +887,8 @@
     waitAlert: "Prebieha verifikácia... prosím čakajte.",
     cancel: "Zrušiť",
     close: "Zavrieť okno overenia",
+    audioError: "Zvuk sa nepodarilo prehrať. Získajte nový kód a skúste to znova.",
+    codeImageAlt: "Obrázok CAPTCHA s kódom na zadanie",
     enterCodeFromImage: "Na potvrdenie, že nie ste robot, zadajte kód z obrázka nižšie."
   };
   globalThis.$altcha.i18n.set("sk", i18n$r);
@@ -842,6 +910,8 @@
     waitAlert: "Preverjanje... prosim počakajte.",
     cancel: "Preklic",
     close: "Zapri okno za preverjanje",
+    audioError: "Zvočnega posnetka ni bilo mogoče predvajati. Pridobite novo kodo in poskusite znova.",
+    codeImageAlt: "Slika CAPTCHA s kodo za vnos",
     enterCodeFromImage: "Da potrdite, da niste robot, vnesite kodo s slike spodaj."
   };
   globalThis.$altcha.i18n.set("sl", i18n$q);
@@ -863,6 +933,8 @@
     waitAlert: "Duke verifikuar... ju lutem prisni.",
     cancel: "Anuloje",
     close: "Mbyll dritaren e verifikimit",
+    audioError: "Audio nuk mund të luhej. Merrni një kod të ri për të provuar përsëri.",
+    codeImageAlt: "Imazh CAPTCHA i kodit për t’u futur",
     enterCodeFromImage: "Për të konfirmuar që nuk jeni një robot, fusni kodin nga imazhi më poshtë."
   };
   globalThis.$altcha.i18n.set("sq", i18n$p);
@@ -884,6 +956,8 @@
     waitAlert: "Verifikacija u toku... molimo vas da sačekate.",
     cancel: "Otkaži",
     close: "Zatvori prozor za verifikaciju",
+    audioError: "Zvučni zapis nije moguće pustiti. Dobijte novi kod da biste pokušali ponovo.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("sr", i18n$o);
@@ -905,6 +979,8 @@
     waitAlert: "Verifierar... vänligen vänta.",
     cancel: "Avbryt",
     close: "Stäng verifieringsfönstret",
+    audioError: "Ljudet kunde inte spelas upp. Hämta en ny kod för att försöka igen.",
+    codeImageAlt: "CAPTCHA-bild med koden att ange",
     enterCodeFromImage: "För att bekräfta att du inte är en robot, ange koden från bilden nedan."
   };
   globalThis.$altcha.i18n.set("sv", i18n$n);
@@ -926,6 +1002,8 @@
     waitAlert: "Doğrulama yapılıyor... lütfen bekleyin.",
     cancel: "İptal",
     close: "Doğrulama penceresini kapat",
+    audioError: "Ses oynatılamadı. Tekrar denemek için yeni kod alın.",
+    codeImageAlt: "Girilecek kodun CAPTCHA resmi",
     enterCodeFromImage: "Robot olmadığınızı doğrulamak için lütfen aşağıdaki resimdeki kodu girin."
   };
   globalThis.$altcha.i18n.set("tr", i18n$m);
@@ -947,6 +1025,8 @@
     waitAlert: "Перевірка... будь ласка, зачекайте.",
     cancel: "Скасувати",
     close: "Закрити вікно перевірки",
+    audioError: "Не вдалося відтворити аудіо. Отримайте новий код, щоб спробувати ще раз.",
+    codeImageAlt: "CAPTCHA-зображення з кодом для введення",
     enterCodeFromImage: "Щоб підтвердити, що ви не робот, введіть код із зображення нижче."
   };
   globalThis.$altcha.i18n.set("uk", i18n$l);
@@ -968,6 +1048,8 @@
     waitAlert: "Verifieer... wag asseblief.",
     cancel: "Kanselleer",
     close: "Maak verifikasievenster toe",
+    audioError: "Die klank kon nie gespeel word nie. Kry ’n nuwe kode om weer te probeer.",
+    codeImageAlt: "CAPTCHA-prentjie van die kode om in te voer",
     enterCodeFromImage: "Om te bevestig dat jy nie ’n robot is nie, voer die kode van die prentjie hieronder in."
   };
   globalThis.$altcha.i18n.set("af", i18n$k);
@@ -989,6 +1071,8 @@
     waitAlert: "በማረጋገጥ ላይ... እባክዎ ይጠብቁ።",
     cancel: "ይቅር",
     close: "የማረጋገጫ መስኮቱን ዝጋ",
+    audioError: "ድምጹን ማጫወት አልተቻለም። እንደገና ለመሞከር አዲስ ኮድ ያግኙ።",
+    codeImageAlt: "የሚያስገቡት ኮድ የCAPTCHA ምስል",
     enterCodeFromImage: "ሮቦት አለመሆንዎን ለማረጋገጥ፣ ከታች ካለው ምስል ላይ ያለውን ኮድ ያስገቡ።"
   };
   globalThis.$altcha.i18n.set("am", i18n$j);
@@ -1010,6 +1094,8 @@
     waitAlert: "Inathibitisha... tafadhali subiri.",
     cancel: "Ghairi",
     close: "Funga dirisha la uthibitishaji",
+    audioError: "Sauti haikuweza kuchezwa. Pata nambari mpya ili ujaribu tena.",
+    codeImageAlt: "Picha ya CAPTCHA ya nambari ya kuweka",
     enterCodeFromImage: "Ili kuthibitisha kuwa wewe si roboti, tafadhali weka nambari kutoka kwenye picha hapa chini."
   };
   globalThis.$altcha.i18n.set("sw", i18n$i);
@@ -1031,6 +1117,8 @@
     waitAlert: "Ó ń ṣàdájọ́... ẹ jọ̀ọ́ ẹ duro.",
     cancel: "Fagbọsẹ",
     close: "Pa fèrèsé ìjẹ́rìísí dé",
+    audioError: "A kò lè ṣe ohun náà. Gba koodu tuntun láti gbìyànjú lẹ́ẹ̀kan sí i.",
+    codeImageAlt: "Aworan CAPTCHA ti koodu ti o yẹ ki o tẹ sii",
     enterCodeFromImage: "Lati jẹrisi pe iwọ kii ṣe ẹrọ, jọwọ tẹ koodu ti o wa lori aworan isalẹ sii."
   };
   globalThis.$altcha.i18n.set("yo", i18n$h);
@@ -1052,6 +1140,8 @@
     waitAlert: "যাচাই করা হচ্ছে... দয়া করে অপেক্ষা করুন।",
     cancel: "বাতিল করুন",
     close: "যাচাইকরণ উইন্ডো বন্ধ করুন",
+    audioError: "অডিও চালানো যায়নি। আবার চেষ্টা করতে নতুন কোড পান।",
+    codeImageAlt: "লিখতে হবে এমন কোডের CAPTCHA চিত্র",
     enterCodeFromImage: "আপনি রোবট নন তা নিশ্চিত করতে, নীচের চিত্র থেকে কোডটি লিখুন।"
   };
   globalThis.$altcha.i18n.set("bn", i18n$g);
@@ -1073,6 +1163,8 @@
     waitAlert: "מבצע אימות... אנא המתן.",
     cancel: "ביטול",
     close: "סגירת חלון האימות",
+    audioError: "לא ניתן היה להשמיע את השמע. קבלו קוד חדש כדי לנסות שוב.",
+    codeImageAlt: "תמונת CAPTCHA של הקוד להזנה",
     enterCodeFromImage: "כדי לאשר שאינך רובוט, הזן את הקוד מהתמונה למטה."
   };
   globalThis.$altcha.i18n.set("he", i18n$f);
@@ -1094,6 +1186,8 @@
     waitAlert: "सत्यापित किया जा रहा है... कृपया प्रतीक्षा करें।",
     cancel: "रद्द करें",
     close: "सत्यापन विंडो बंद करें",
+    audioError: "ऑडियो नहीं चलाया जा सका। फिर से प्रयास करने के लिए नया कोड प्राप्त करें।",
+    codeImageAlt: "दर्ज किए जाने वाले कोड की CAPTCHA छवि",
     enterCodeFromImage: "यह पुष्टि करने के लिए कि आप रोबोट नहीं हैं, नीचे दी गई छवि से कोड दर्ज करें।"
   };
   globalThis.$altcha.i18n.set("hi", i18n$e);
@@ -1115,6 +1209,8 @@
     waitAlert: "Memverifikasi... harap tunggu.",
     cancel: "Batal",
     close: "Tutup jendela verifikasi",
+    audioError: "Audio tidak dapat diputar. Dapatkan kode baru untuk mencoba lagi.",
+    codeImageAlt: "Gambar CAPTCHA berisi kode yang harus dimasukkan",
     enterCodeFromImage: "Untuk memastikan Anda bukan robot, masukkan kode dari gambar di bawah ini."
   };
   globalThis.$altcha.i18n.set("id", i18n$d);
@@ -1136,6 +1232,8 @@
     waitAlert: "確認中...少々お待ちください。",
     cancel: "キャンセル",
     close: "認証ウィンドウを閉じる",
+    audioError: "音声を再生できませんでした。新しいコードを表示して、もう一度お試しください。",
+    codeImageAlt: "入力するコードのCAPTCHA画像",
     enterCodeFromImage: "ロボットではないことを確認するため、下の画像のコードを入力してください。"
   };
   globalThis.$altcha.i18n.set("ja", i18n$c);
@@ -1157,6 +1255,8 @@
     waitAlert: "확인 중... 잠시만 기다려주세요.",
     cancel: "취소",
     close: "인증 창 닫기",
+    audioError: "오디오를 재생할 수 없습니다. 새 코드를 받아 다시 시도하세요.",
+    codeImageAlt: "입력할 코드의 CAPTCHA 이미지",
     enterCodeFromImage: "로봇이 아님을 확인하려면 아래 이미지의 코드를 입력하세요."
   };
   globalThis.$altcha.i18n.set("ko", i18n$b);
@@ -1178,6 +1278,8 @@
     waitAlert: "Тексерілуде... күте тұрыңыз.",
     cancel: "Болдыру",
     close: "Тексеру терезесін жабу",
+    audioError: "Аудионы ойнату мүмкін болмады. Қайталап көру үшін жаңа код алыңыз.",
+    codeImageAlt: "Енгізілетін кодтың CAPTCHA суреті",
     enterCodeFromImage: "Робот емес екеніңізді растау үшін төмендегі суреттегі кодты енгізіңіз."
   };
   globalThis.$altcha.i18n.set("kk", i18n$a);
@@ -1199,6 +1301,8 @@
     waitAlert: "पुष्टीकरण करत आहे... कृपया थोडा वेळ थांबा.",
     cancel: "रद्द करा",
     close: "पडताळणी विंडो बंद करा",
+    audioError: "ऑडिओ प्ले करता आला नाही. पुन्हा प्रयत्न करण्यासाठी नवीन कोड मिळवा.",
+    codeImageAlt: "टाकायच्या कोडची CAPTCHA प्रतिमा",
     enterCodeFromImage: "तुम्ही रोबोट नाही याची पुष्टी करण्यासाठी, कृपया खालील प्रतिमेतील कोड प्रविष्ट करा."
   };
   globalThis.$altcha.i18n.set("mr", i18n$9);
@@ -1220,6 +1324,8 @@
     waitAlert: "சரிபார்க்கப்படுகிறது... தயவுசெய்து காத்திருக்கவும்.",
     cancel: "ரத்துசெய்",
     close: "சரிபார்ப்பு சாளரத்தை மூடவும்",
+    audioError: "ஒலியை இயக்க முடியவில்லை. மீண்டும் முயற்சிக்க புதிய குறியீட்டைப் பெறவும்.",
+    codeImageAlt: "உள்ளிட வேண்டிய குறியீட்டின் CAPTCHA படம்",
     enterCodeFromImage: "நீங்கள் ரோபோ அல்ல என்பதை உறுதிப்படுத்த, கீழே உள்ள படத்திலிருந்து குறியீட்டை உள்ளிடவும்."
   };
   globalThis.$altcha.i18n.set("ta", i18n$8);
@@ -1241,6 +1347,8 @@
     waitAlert: "ధ్రువీకరణ జరుగుతుంది... దయచేసి వేచి ఉండండి.",
     cancel: "రద్దు చేయండి",
     close: "ధృవీకరణ విండోను మూసివేయండి",
+    audioError: "ఆడియోను ప్లే చేయడం సాధ్యపడలేదు. మళ్లీ ప్రయత్నించడానికి కొత్త కోడ్ పొందండి.",
+    codeImageAlt: "నమోదు చేయవలసిన కోడ్ యొక్క CAPTCHA చిత్రం",
     enterCodeFromImage: "మీరు రోబోట్ కాదని నిర్ధారించడానికి, దయచేసి క్రింది చిత్రంలో ఉన్న కోడ్‌ను నమోదు చేయండి."
   };
   globalThis.$altcha.i18n.set("te", i18n$7);
@@ -1262,6 +1370,8 @@
     waitAlert: "กำลังตรวจสอบ... กรุณารอ",
     cancel: "ยกเลิก",
     close: "ปิดหน้าต่างการยืนยัน",
+    audioError: "ไม่สามารถเล่นเสียงได้ รับรหัสใหม่เพื่อลองอีกครั้ง",
+    codeImageAlt: "รูปภาพ CAPTCHA ของรหัสที่ต้องป้อน",
     enterCodeFromImage: "เพื่อยืนยันว่าคุณไม่ใช่บอท โปรดป้อนรหัสจากรูปภาพด้านล่าง"
   };
   globalThis.$altcha.i18n.set("th", i18n$6);
@@ -1283,6 +1393,8 @@
     waitAlert: "توثیق ہو رہی ہے... براہ کرم انتظار کریں۔",
     cancel: "منسوخ کریں",
     close: "تصدیقی ونڈو بند کریں",
+    audioError: "آڈیو نہیں چلائی جا سکی۔ دوبارہ کوشش کرنے کے لیے نیا کوڈ حاصل کریں۔",
+    codeImageAlt: "درج کیے جانے والے کوڈ کی CAPTCHA تصویر",
     enterCodeFromImage: "یہ تصدیق کرنے کے لیے کہ آپ روبوٹ نہیں ہیں، براہ کرم نیچے دی گئی تصویر سے کوڈ درج کریں۔"
   };
   globalThis.$altcha.i18n.set("ur", i18n$5);
@@ -1304,6 +1416,8 @@
     waitAlert: "Tekshirilmoqda... iltimos kuting.",
     cancel: "Bekor qilish",
     close: "Tekshiruv oynasini yopish",
+    audioError: "Audioni ijro etib boʻlmadi. Qayta urinish uchun yangi kod oling.",
+    codeImageAlt: "Kiritiladigan kodning CAPTCHA rasmi",
     enterCodeFromImage: "Robot emasligingizni tasdiqlash uchun quyidagi rasmda koʻrsatilgan kodni kiriting."
   };
   globalThis.$altcha.i18n.set("uz", i18n$4);
@@ -1325,6 +1439,8 @@
     waitAlert: "Đang xác minh... vui lòng chờ.",
     cancel: "Hủy bỏ",
     close: "Đóng cửa sổ xác minh",
+    audioError: "Không thể phát âm thanh. Hãy lấy mã mới để thử lại.",
+    codeImageAlt: "Hình ảnh CAPTCHA chứa mã cần nhập",
     enterCodeFromImage: "Để xác nhận bạn không phải là robot, vui lòng nhập mã từ hình ảnh bên dưới."
   };
   globalThis.$altcha.i18n.set("vi", i18n$3);
@@ -1346,6 +1462,8 @@
     waitAlert: "正在验证... 请稍等。",
     cancel: "取消",
     close: "关闭验证窗口",
+    audioError: "无法播放音频。请获取新验证码后重试。",
+    codeImageAlt: "包含待输入验证码的 CAPTCHA 图片",
     enterCodeFromImage: "为确认您不是机器人，请输入下图中显示的验证码。"
   };
   globalThis.$altcha.i18n.set("zh-cn", i18n$2);
@@ -1353,6 +1471,8 @@
     ariaLinkLabel: "Altcha (官方網站，在新分頁中開啟)",
     cancel: "取消",
     close: "關閉驗證視窗",
+    audioError: "無法播放音訊。請取得新代碼後再試。",
+    codeImageAlt: "包含要輸入代碼嘅 CAPTCHA 圖片",
     enterCode: "輸入代碼",
     enterCodeAria: "輸入圖片入面嘅代碼。按空格鍵收聽代碼。",
     enterCodeFromImage: "為確認你唔係機械人，請輸入下面圖片入面嘅代碼。",
@@ -1388,6 +1508,8 @@
     waitAlert: "正在驗證... 請稍等。",
     cancel: "取消",
     close: "關閉驗證視窗",
+    audioError: "無法播放音訊。請取得新驗證碼後再試一次。",
+    codeImageAlt: "包含待輸入驗證碼的 CAPTCHA 圖片",
     enterCodeFromImage: "為確認您不是機器人，請輸入下方圖片中的驗證碼。"
   };
   globalThis.$altcha.i18n.set("zh-tw", i18n);

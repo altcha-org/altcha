@@ -128,6 +128,8 @@
     waitAlert: "Duke verifikuar... ju lutem prisni.",
     cancel: "Anuloje",
     close: "Mbyll dritaren e verifikimit",
+    audioError: "Audio nuk mund të luhej. Merrni një kod të ri për të provuar përsëri.",
+    codeImageAlt: "Imazh CAPTCHA i kodit për t’u futur",
     enterCodeFromImage: "Për të konfirmuar që nuk jeni një robot, fusni kodin nga imazhi më poshtë."
   };
   globalThis.$altcha.i18n.set("sq", i18n);

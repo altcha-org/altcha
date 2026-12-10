@@ -128,6 +128,8 @@
     waitAlert: "Egiaztatzen... itxaron mesedez.",
     cancel: "Utzi",
     close: "Itxi egiaztapen-leihoa",
+    audioError: "Ezin izan da audioa erreproduzitu. Lortu kode berri bat berriro saiatzeko.",
+    codeImageAlt: "Idatzi beharreko kodearen CAPTCHA irudia",
     enterCodeFromImage: "Robot bat ez zarela berresteko, idatzi beheko irudiko kodea."
   };
   globalThis.$altcha.i18n.set("eu", i18n);

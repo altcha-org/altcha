@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Verificando... por favor aguarde.",
   cancel: "Cancelar",
   close: "Fechar janela de verificação",
+  audioError: "Não foi possível reproduzir o áudio. Gere um novo código para tentar novamente.",
+  codeImageAlt: "Imagem CAPTCHA do código a digitar",
   enterCodeFromImage: "Para confirmar que você não é um robô, digite o código da imagem abaixo."
 };
 globalThis.$altcha.i18n.set("pt-br", i18n);

@@ -128,6 +128,8 @@
     waitAlert: "Notiek verifikācija... lūdzu, uzgaidiet.",
     cancel: "Atcelt",
     close: "Aizvērt verifikācijas logu",
+    audioError: "Audio nevarēja atskaņot. Saņemiet jaunu kodu, lai mēģinātu vēlreiz.",
+    codeImageAlt: "Ievadāmā koda CAPTCHA attēls",
     enterCodeFromImage: "Lai apstiprinātu, ka neesat robots, ievadiet kodu no zemāk redzamā attēla."
   };
   globalThis.$altcha.i18n.set("lv", i18n);

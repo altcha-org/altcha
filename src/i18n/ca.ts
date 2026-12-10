@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Verificant... si us plau, espera.',
 	cancel: 'Cancel·la',
 	close: 'Tanca la finestra de verificació',
+	audioError: 'No s’ha pogut reproduir l’àudio. Obté un codi nou per tornar-ho a provar.',
+	codeImageAlt: 'Imatge CAPTCHA del codi que cal introduir',
 	enterCodeFromImage: 'Per confirmar que no ets un robot, introdueix el codi de la imatge següent.'
 };
 

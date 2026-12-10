@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Probíhá ověření... prosím počkejte.',
 	cancel: 'Zrušit',
 	close: 'Zavřít okno ověření',
+	audioError: 'Zvuk se nepodařilo přehrát. Získejte nový kód a zkuste to znovu.',
+	codeImageAlt: 'Obrázek CAPTCHA s kódem k zadání',
 	enterCodeFromImage: 'Abyste potvrdili, že nejste robot, zadejte kód z obrázku níže.'
 };
 

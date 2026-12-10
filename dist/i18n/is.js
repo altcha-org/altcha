@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Að staðfesta... vinsamlegast bíða.",
   cancel: "Hætta við",
   close: "Loka staðfestingarglugga",
+  audioError: "Ekki tókst að spila hljóðið. Fáðu nýjan kóða til að reyna aftur.",
+  codeImageAlt: "CAPTCHA-mynd af kóðanum sem á að slá inn",
   enterCodeFromImage: "Til að staðfesta að þú sért ekki robot skaltu slá inn kóðann af myndinni hér að neðan."
 };
 globalThis.$altcha.i18n.set("is", i18n);

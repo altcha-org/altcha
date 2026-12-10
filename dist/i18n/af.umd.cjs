@@ -128,6 +128,8 @@
     waitAlert: "Verifieer... wag asseblief.",
     cancel: "Kanselleer",
     close: "Maak verifikasievenster toe",
+    audioError: "Die klank kon nie gespeel word nie. Kry ’n nuwe kode om weer te probeer.",
+    codeImageAlt: "CAPTCHA-prentjie van die kode om in te voer",
     enterCodeFromImage: "Om te bevestig dat jy nie ’n robot is nie, voer die kode van die prentjie hieronder in."
   };
   globalThis.$altcha.i18n.set("af", i18n);

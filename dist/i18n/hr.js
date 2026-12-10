@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Provjera je u tijeku... molimo pričekajte.",
   cancel: "Odustani",
   close: "Zatvori prozor provjere",
+  audioError: "Zvučni zapis nije moguće reproducirati. Prikažite novi kod i pokušajte ponovno.",
+  codeImageAlt: "CAPTCHA slika koda za unos",
   enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
 };
 globalThis.$altcha.i18n.set("hr", i18n);

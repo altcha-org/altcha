@@ -128,6 +128,8 @@
     waitAlert: "Verifieer... wag asseblief.",
     cancel: "Kanselleer",
     close: "Maak verifikasievenster toe",
+    audioError: "Die klank kon nie gespeel word nie. Kry ’n nuwe kode om weer te probeer.",
+    codeImageAlt: "CAPTCHA-prentjie van die kode om in te voer",
     enterCodeFromImage: "Om te bevestig dat jy nie ’n robot is nie, voer die kode van die prentjie hieronder in."
   };
   globalThis.$altcha.i18n.set("af", i18n$6);
@@ -149,6 +151,8 @@
     waitAlert: "በማረጋገጥ ላይ... እባክዎ ይጠብቁ።",
     cancel: "ይቅር",
     close: "የማረጋገጫ መስኮቱን ዝጋ",
+    audioError: "ድምጹን ማጫወት አልተቻለም። እንደገና ለመሞከር አዲስ ኮድ ያግኙ።",
+    codeImageAlt: "የሚያስገቡት ኮድ የCAPTCHA ምስል",
     enterCodeFromImage: "ሮቦት አለመሆንዎን ለማረጋገጥ፣ ከታች ካለው ምስል ላይ ያለውን ኮድ ያስገቡ።"
   };
   globalThis.$altcha.i18n.set("am", i18n$5);
@@ -170,6 +174,8 @@
     waitAlert: "جارٍ التحقق... يرجى الانتظار.",
     cancel: "إلغاء",
     close: "إغلاق نافذة التحقق",
+    audioError: "تعذّر تشغيل الصوت. احصل على رمز جديد للمحاولة مرة أخرى.",
+    codeImageAlt: "صورة CAPTCHA للرمز المطلوب إدخاله",
     enterCodeFromImage: "للتأكيد على أنك لست روبوتاً، أدخل الرمز الظاهر في الصورة أدناه."
   };
   globalThis.$altcha.i18n.set("ar", i18n$4);
@@ -191,6 +197,8 @@
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
     close: "Fermer la fenêtre de vérification",
+    audioError: "Impossible de lire l’audio. Affichez un nouveau code pour réessayer.",
+    codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-fr", i18n$3);
@@ -212,6 +220,8 @@
     waitAlert: "A verificar... por favor aguarde.",
     cancel: "Cancelar",
     close: "Fechar janela de verificação",
+    audioError: "Não foi possível reproduzir o áudio. Obtenha um novo código para tentar novamente.",
+    codeImageAlt: "Imagem CAPTCHA do código a introduzir",
     enterCodeFromImage: "Para confirmar que não é um robô, introduza o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-pt", i18n$2);
@@ -233,6 +243,8 @@
     waitAlert: "Inathibitisha... tafadhali subiri.",
     cancel: "Ghairi",
     close: "Funga dirisha la uthibitishaji",
+    audioError: "Sauti haikuweza kuchezwa. Pata nambari mpya ili ujaribu tena.",
+    codeImageAlt: "Picha ya CAPTCHA ya nambari ya kuweka",
     enterCodeFromImage: "Ili kuthibitisha kuwa wewe si roboti, tafadhali weka nambari kutoka kwenye picha hapa chini."
   };
   globalThis.$altcha.i18n.set("sw", i18n$1);
@@ -254,6 +266,8 @@
     waitAlert: "Ó ń ṣàdájọ́... ẹ jọ̀ọ́ ẹ duro.",
     cancel: "Fagbọsẹ",
     close: "Pa fèrèsé ìjẹ́rìísí dé",
+    audioError: "A kò lè ṣe ohun náà. Gba koodu tuntun láti gbìyànjú lẹ́ẹ̀kan sí i.",
+    codeImageAlt: "Aworan CAPTCHA ti koodu ti o yẹ ki o tẹ sii",
     enterCodeFromImage: "Lati jẹrisi pe iwọ kii ṣe ẹrọ, jọwọ tẹ koodu ti o wa lori aworan isalẹ sii."
   };
   globalThis.$altcha.i18n.set("yo", i18n);

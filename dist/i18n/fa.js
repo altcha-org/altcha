@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "در حال تایید... لطفا منتظر بمانید.",
   cancel: "لغو کردن",
   close: "بستن پنجره تأیید",
+  audioError: "پخش صدا ممکن نشد. برای تلاش دوباره، کد جدید دریافت کنید.",
+  codeImageAlt: "تصویر CAPTCHA کدی که باید وارد شود",
   enterCodeFromImage: "برای تأیید اینکه ربات نیستید، کد تصویر زیر را وارد کنید."
 };
 globalThis.$altcha.i18n.set("fa", i18n);

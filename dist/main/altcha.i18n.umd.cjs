@@ -2891,8 +2891,10 @@
   };
   const i18n$Z = {
     ariaLinkLabel: "Altcha (official website, opens in new tab)",
+    audioError: "The audio could not be played. Get a new code to try again.",
     cancel: "Cancel",
     close: "Close verification window",
+    codeImageAlt: "CAPTCHA image of the code to enter",
     enterCode: "Enter code",
     enterCodeAria: "Enter the code from the image. Press Space to hear the code.",
     enterCodeFromImage: "To confirm you’re not a robot, enter the code from the image below.",
@@ -5604,10 +5606,10 @@
   var root_5$1 = /* @__PURE__ */ from_html(`<!> <button type="button" class="altcha-button altcha-button-secondary"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2V4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20C7.58172 20 4 16.4183 4 12C4 9.25022 5.38734 6.82447 7.50024 5.38451L7.5 8H9.5V2L3.5 2V4L5.99918 3.99989C3.57075 5.82434 2 8.72873 2 12Z"></path></svg></button>`, 1);
   var root_6$1 = /* @__PURE__ */ from_html(`<div class="altcha-code-challenge-title" role="heading" aria-level="2"> </div>`);
   var root_7$1 = /* @__PURE__ */ from_html(`<audio hidden="" autoplay=""></audio>`);
-  var root_8$1 = /* @__PURE__ */ from_html(`<div class="altcha-code-challenge"><form data-code-challenge="true"><!> <p class="altcha-code-challenge-text"> </p> <img class="altcha-code-challenge-image" alt=""/> <div class="altcha-code-challenge-row"><!> <input type="text" class="altcha-input" autocomplete="off" name="" required=""/> <!></div> <div class="altcha-code-challenge-buttons"><button type="submit" class="altcha-button"> </button> <button type="button" class="altcha-button altcha-button-secondary"> </button></div></form> <!></div>`);
+  var root_8$1 = /* @__PURE__ */ from_html(`<div class="altcha-code-challenge"><form data-code-challenge="true"><!> <p class="altcha-code-challenge-text"> </p> <img class="altcha-code-challenge-image"/> <div class="altcha-sr-only" role="status"> </div> <div class="altcha-code-challenge-row"><!> <input type="text" class="altcha-input" autocomplete="off" name="" required=""/> <!></div> <div class="altcha-code-challenge-buttons"><button type="submit" class="altcha-button"> </button> <button type="button" class="altcha-button altcha-button-secondary"> </button></div></form> <!></div>`);
   function Code($$anchor, $$props) {
     push($$props, true);
-    let audioUrl = prop($$props, "audioUrl"), codeChallenge = prop($$props, "codeChallenge"), config = prop($$props, "config"), imageUrl = prop($$props, "imageUrl"), onCancel = prop($$props, "onCancel"), onReload = prop($$props, "onReload"), onSubmit = prop($$props, "onSubmit"), strings = prop($$props, "strings");
+    let audioUrl = prop($$props, "audioUrl"), codeChallenge = prop($$props, "codeChallenge"), config = prop($$props, "config"), imageUrl = prop($$props, "imageUrl"), onCancel = prop($$props, "onCancel"), onReload = prop($$props, "onReload"), onSubmit = prop($$props, "onSubmit"), strings = prop($$props, "strings"), titleId = prop($$props, "titleId");
     let audioState = /* @__PURE__ */ state(void 0);
     let elAudio = /* @__PURE__ */ state(void 0);
     let elAudioButton = /* @__PURE__ */ state(void 0);
@@ -5644,7 +5646,9 @@
       set(audioState, AudioState.PLAYING, true);
     }
     function onAudioPause() {
-      set(audioState, AudioState.PAUSED, true);
+      if (get(audioState) !== AudioState.ERROR) {
+        set(audioState, AudioState.PAUSED, true);
+      }
     }
     function onInputKeyDown(ev) {
       if (ev.code === "Space" && codeChallenge().audio) {
@@ -5660,7 +5664,7 @@
     }
     function startAudio(el) {
       el.play().catch((err) => {
-        if (!(err instanceof DOMException && err.name === "AbortError")) {
+        if (!(err instanceof DOMException && (err.name === "AbortError" || err.name === "NotSupportedError"))) {
           throw err;
         }
       });
@@ -5743,6 +5747,13 @@
       set strings($$value) {
         strings($$value);
         flushSync();
+      },
+      get titleId() {
+        return titleId();
+      },
+      set titleId($$value) {
+        titleId($$value);
+        flushSync();
       }
     };
     var div = root_8$1();
@@ -5783,10 +5794,19 @@
             bind_this(button, ($$value) => set(elAudioButton, $$value), () => get(elAudioButton));
             template_effect(() => {
               set_attribute(button, "title", strings().getAudioChallenge);
-              button.disabled = get(audioState) === AudioState.LOADING || get(audioState) === AudioState.ERROR;
-              set_attribute(button, "aria-label", get(audioState) === AudioState.LOADING ? strings().loading : strings().getAudioChallenge);
+              set_attribute(button, "aria-disabled", get(audioState) === AudioState.LOADING || get(audioState) === AudioState.ERROR ? "true" : void 0);
+              set_attribute(button, "aria-label", strings().getAudioChallenge);
             });
-            event("click", button, () => onPlayAudio(), true);
+            event(
+              "click",
+              button,
+              () => {
+                if (get(audioState) !== AudioState.ERROR) {
+                  onPlayAudio();
+                }
+              },
+              true
+            );
             append($$anchor3, button);
           };
           if_block(node, ($$render) => {
@@ -5806,7 +5826,10 @@
         var consequent_4 = ($$anchor2) => {
           var div_2 = root_6$1();
           var text2 = only_child(div_2, true);
-          template_effect(() => set_text(text2, strings().verificationRequired));
+          template_effect(() => {
+            set_attribute(div_2, "id", titleId());
+            set_text(text2, strings().verificationRequired);
+          });
           append($$anchor2, div_2);
         };
         if_block(node_2, ($$render) => {
@@ -5817,7 +5840,9 @@
       var text_1 = only_child(p, true);
       var img = sibling(p, 2);
       var div_3 = sibling(img, 2);
-      var node_3 = child(div_3);
+      var text_2 = only_child(div_3, true);
+      var div_4 = sibling(div_3, 2);
+      var node_3 = child(div_4);
       {
         var consequent_5 = ($$anchor2) => {
           actions($$anchor2);
@@ -5839,27 +5864,27 @@
           if (config().codeChallengeButtonsPlacement !== "start") $$render(consequent_6);
         });
       }
-      reset(div_3);
-      var div_4 = sibling(div_3, 2);
-      var button_2 = child(div_4);
-      var text_2 = only_child(button_2, true);
-      var button_3 = sibling(button_2, 2);
-      var text_3 = only_child(button_3, true);
       reset(div_4);
+      var div_5 = sibling(div_4, 2);
+      var button_2 = child(div_5);
+      var text_3 = only_child(button_2, true);
+      var button_3 = sibling(button_2, 2);
+      var text_4 = only_child(button_3, true);
+      reset(div_5);
       reset(form);
       template_effect(() => {
         set_text(text_1, strings().enterCodeFromImage);
         set_attribute(img, "src", imageUrl());
+        set_attribute(img, "alt", strings().codeImageAlt);
+        set_text(text_2, get(audioState) === AudioState.LOADING ? strings().loading : get(audioState) === AudioState.ERROR ? strings().audioError : "");
         set_attribute(input, "minlength", codeChallenge().length || 1);
         set_attribute(input, "maxlength", codeChallenge().length);
         set_attribute(input, "placeholder", strings().enterCode);
-        set_attribute(input, "aria-label", !codeChallenge().audio ? void 0 : get(audioState) === AudioState.LOADING ? strings().loading : get(audioState) === AudioState.PLAYING ? "" : strings().enterCodeAria);
-        set_attribute(input, "aria-live", get(audioState) ? "assertive" : "polite");
-        set_attribute(input, "aria-busy", get(audioState) === AudioState.LOADING);
+        set_attribute(input, "aria-label", codeChallenge().audio ? strings().enterCodeAria : void 0);
         set_attribute(button_2, "aria-label", strings().verify);
-        set_text(text_2, strings().verify);
+        set_text(text_3, strings().verify);
         set_attribute(button_3, "aria-label", strings().cancel);
-        set_text(text_3, strings().cancel);
+        set_text(text_4, strings().cancel);
       });
       delegated("keydown", input, onInputKeyDown);
       bind_value(input, () => get(code), ($$value) => set(code, $$value));
@@ -5898,7 +5923,8 @@
       onCancel: {},
       onReload: {},
       onSubmit: {},
-      strings: {}
+      strings: {},
+      titleId: {}
     },
     [],
     [],
@@ -6642,6 +6668,7 @@
       ...get(userConfig)
     }));
     const checkboxId = /* @__PURE__ */ user_derived(() => `altcha-checkbox-${$$props.id || Math.floor(Math.random() * 1e12).toString(16)}`);
+    const codeChallengeTitleId = `altcha-code-challenge-title-${Math.floor(Math.random() * 1e12).toString(16)}`;
     const CheckboxComponent = /* @__PURE__ */ user_derived(() => getCheckboxComponent(get(config).type));
     const auto = /* @__PURE__ */ user_derived(() => get(config).auto);
     const loading = /* @__PURE__ */ user_derived(() => get(currentState) === State.VERIFYING);
@@ -7678,6 +7705,8 @@
         key(node_11, () => get(codeChallenge), ($$anchor3) => {
           {
             let $0 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay !== "standard");
+            let $1 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay === "standard" ? get(strings).verificationRequired : void 0);
+            let $2 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay === "standard" ? void 0 : codeChallengeTitleId);
             Popover($$anchor3, {
               get anchor() {
                 return get(elRoot);
@@ -7699,7 +7728,10 @@
               },
               role: "dialog",
               get "aria-label"() {
-                return get(strings).verificationRequired;
+                return get($1);
+              },
+              get "aria-labelledby"() {
+                return get($2);
               },
               get dir() {
                 return get(dir);
@@ -7728,6 +7760,9 @@
                   },
                   get strings() {
                     return get(strings);
+                  },
+                  get titleId() {
+                    return codeChallengeTitleId;
                   }
                 });
                 var node_13 = sibling(node_12, 2);
@@ -7853,7 +7888,7 @@
       );
     }
   }
-  const css = ':root {\n  --altcha-border-color: var(--altcha-color-neutral);\n  --altcha-border-width: 1px;\n  --altcha-border-radius: 6px;\n  --altcha-color-base: light-dark(oklch(100% 0.00011 271.152), oklch(20.904% 0.00002 271.152));\n  --altcha-color-base-content: light-dark(\n  	oklch(20.904% 0.00002 271.152),\n  	oklch(100% 0.00011 271.152)\n  );\n  --altcha-color-error: oklch(51.284% 0.20527 28.678);\n  --altcha-color-error-content: oklch(100% 0.00011 271.152);\n  --altcha-color-neutral: light-dark(oklch(83.591% 0.0001 271.152), oklch(46.04% 0.00005 271.152));\n  --altcha-color-neutral-content: light-dark(\n  	oklch(46.76% 0.00005 271.152),\n  	oklch(100% 0.00011 271.152)\n  );\n  --altcha-color-primary: oklch(40.279% 0.2449 268.131);\n  --altcha-color-primary-content: oklch(100% 0.00011 271.152);\n  --altcha-color-success: oklch(55.748% 0.18968 142.511);\n  --altcha-color-success-content: oklch(100% 0.00011 271.152);\n  --altcha-checkbox-border-color: light-dark(\n  	oklch(66.494% 0.00233 15.434),\n  	oklch(51.028% 0.00006 271.152)\n  );\n  --altcha-checkbox-border-radius: 5px;\n  --altcha-checkbox-border-width: var(--altcha-border-width);\n  --altcha-checkbox-native-accent-color: auto;\n  --altcha-checkbox-outline: 2px solid var(--altcha-checkbox-outline-color);\n  --altcha-checkbox-outline-color: -webkit-focus-ring-color;\n  --altcha-checkbox-outline-offset: 2px;\n  --altcha-checkbox-size: 22px;\n  --altcha-checkbox-transition-duration: var(--altcha-transition-duration);\n  --altcha-input-background-color: var(--altcha-color-base);\n  --altcha-input-border-radius: 3px;\n  --altcha-input-border-width: 1px;\n  --altcha-input-color: var(--altcha-color-base-content);\n  --altcha-input-placeholder-color: light-dark(\n  	oklch(46.76% 0.00005 271.152),\n  	oklch(70% 0.00005 271.152)\n  );\n  --altcha-max-width: 320px;\n  --altcha-padding: 0.75rem;\n  --altcha-popover-arrow-size: 6px;\n  --altcha-popover-color: var(--altcha-border-color);\n  --altcha-shadow: drop-shadow(3px 3px 6px oklch(0% 0 0 / 0.2));\n  --altcha-spinner-color: var(--altcha-color-base-content);\n  --altcha-switch-background-color: var(--altcha-color-neutral);\n  --altcha-switch-border-radius: 9999px;\n  --altcha-switch-height: var(--altcha-checkbox-size);\n  --altcha-switch-padding: 0.25rem;\n  --altcha-switch-width: calc(var(--altcha-checkbox-size) * 1.75);\n  --altcha-switch-toggle-border-radius: 100%;\n  --altcha-switch-toggle-color: var(--altcha-color-neutral-content);\n  --altcha-switch-toggle-size: calc(\n  	var(--altcha-switch-height) - calc(var(--altcha-switch-padding) * 2)\n  );\n  --altcha-transition-duration: 0.6s;\n  --altcha-z-index: 99999999;\n  --altcha-z-index-popover: 999999999;\n}\n\n@supports (-moz-appearance: none) {\n  :root {\n    --altcha-checkbox-outline-color: var(--altcha-color-primary);\n  }\n}\n.altcha {\n  all: revert-layer;\n  writing-mode: horizontal-tb;\n  display: none;\n  font-family: inherit;\n  font-size: inherit;\n  position: relative;\n}\n.altcha[data-visible] {\n  display: block;\n}\n.altcha-popover, .altcha-popover * {\n  all: revert-layer;\n  writing-mode: horizontal-tb;\n  box-sizing: border-box;\n  font-family: inherit;\n  font-size: inherit;\n  line-height: 1.25;\n}\n.altcha * {\n  all: revert-layer;\n  box-sizing: border-box;\n  font-family: inherit;\n  font-size: inherit;\n  line-height: 1.25;\n}\n.altcha a, .altcha-popover a {\n  color: currentColor;\n  text-decoration: none;\n}\n.altcha a:hover, .altcha-popover a:hover {\n  color: currentColor;\n}\n.altcha-main {\n  align-items: start;\n  background-color: var(--altcha-color-base);\n  border: var(--altcha-border-width, 1px) solid var(--altcha-border-color);\n  border-radius: var(--altcha-border-radius, 0);\n  color: var(--altcha-color-base-content);\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  justify-content: space-between;\n  padding: var(--altcha-padding);\n  max-inline-size: var(--altcha-max-width, 100%);\n}\n.altcha-main > * {\n  display: flex;\n  inline-size: 100%;\n}\n.altcha-main > *:first-child {\n  flex-grow: 1;\n  gap: 0.5rem;\n}\n.altcha-checkbox-wrap {\n  align-items: center;\n  display: flex;\n  flex-direction: row;\n  flex-grow: 1;\n  gap: 0.5rem;\n}\n.altcha-checkbox-wrap > * {\n  display: flex;\n}\n.altcha-logo {\n  opacity: 0.7;\n}\n.altcha-footer {\n  align-items: center;\n  display: flex;\n  flex-grow: 1;\n  gap: 0.5rem;\n  justify-content: flex-end;\n  font-size: 0.7rem;\n  opacity: 0.7;\n}\n.altcha-footer p {\n  margin: 0;\n  padding: 0;\n}\n.altcha-error {\n  font-size: 0.85rem;\n}\n.altcha-button {\n  align-items: center;\n  background: var(--altcha-color-primary);\n  border: var(--altcha-input-border-width) solid var(--altcha-color-primary);\n  border-radius: var(--altcha-input-border-radius);\n  color: var(--altcha-color-primary-content);\n  cursor: pointer;\n  display: flex;\n  font-size: 0.9rem;\n  gap: 0.5rem;\n  padding: 0.35rem;\n}\n.altcha-button:focus {\n  border-color: var(--altcha-color-primary);\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: var(--altcha-checkbox-outline-offset);\n}\n.altcha-button > .altcha-spinner, .altcha-button > svg {\n  block-size: 20px;\n  inline-size: 20px;\n}\n.altcha-button-secondary {\n  background: transparent;\n  border-color: var(--altcha-color-neutral);\n  color: var(--altcha-color-neutral-content);\n}\n.altcha-input {\n  background: var(--altcha-input-background-color);\n  border: var(--altcha-input-border-width) solid var(--altcha-input-border-color, var(--altcha-checkbox-border-color));\n  border-radius: var(--altcha-input-border-radius);\n  color: var(--altcha-input-color);\n  flex-grow: 1;\n  font-size: 1rem;\n  min-inline-size: 0;\n  padding: 0.25rem;\n  inline-size: auto;\n}\n.altcha-input::placeholder {\n  color: var(--altcha-input-placeholder-color);\n  opacity: 1;\n}\n.altcha-input:focus {\n  border-color: var(--altcha-color-primary);\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: var(--altcha-checkbox-outline-offset);\n}\n.altcha-spinner {\n  animation: altcha-rotate 0.6s linear infinite;\n  border-radius: 100%;\n  border: var(--altcha-checkbox-border-width) solid var(--altcha-spinner-color);\n  border-block-end-color: transparent;\n  border-inline-end-color: transparent;\n  opacity: 0.7;\n}\n.altcha-popover {\n  background-color: var(--altcha-color-base);\n  border: var(--altcha-border-width) solid var(--altcha-border-color);\n  border-radius: var(--altcha-border-radius);\n  color: var(--altcha-color-base-content);\n  filter: var(--altcha-shadow);\n  position: absolute;\n  inset-inline-start: calc(var(--altcha-padding) / 2);\n  max-inline-size: calc(var(--altcha-max-width) - var(--altcha-padding));\n  inset-block-start: calc(var(--altcha-padding) + var(--altcha-checkbox-size) + var(--altcha-popover-arrow-size));\n  z-index: var(--altcha-z-index-popover);\n}\n.altcha-popover-arrow {\n  border: var(--altcha-popover-arrow-size) solid transparent;\n  border-block-end-color: var(--altcha-popover-color);\n  content: "";\n  block-size: 0;\n  inset-inline-start: calc(var(--altcha-checkbox-size) / 2);\n  position: absolute;\n  inset-block-start: calc(var(--altcha-popover-arrow-size) * -2);\n  inline-size: 0;\n}\n.altcha-popover-content {\n  max-block-size: 100dvh;\n  overflow: auto;\n  padding: var(--altcha-padding);\n}\n.altcha-popover[data-top=true][data-display=standard] {\n  inset-block-end: calc(100% - (var(--altcha-padding) - var(--altcha-popover-arrow-size)));\n  inset-block-start: auto;\n}\n.altcha-popover[data-top=true][data-display=standard] .altcha-popover-arrow {\n  border-block-end-color: transparent;\n  border-block-start-color: var(--altcha-popover-color);\n  inset-block-end: calc(var(--altcha-popover-arrow-size) * -2);\n  inset-block-start: auto;\n}\n.altcha-popover[data-variant=error] {\n  --altcha-popover-color: var(--altcha-color-error);\n  background-color: var(--altcha-color-error);\n  border-color: var(--altcha-color-error);\n  color: var(--altcha-color-error-content);\n}\n.altcha-popover[data-variant=error] .altcha-popover-content {\n  padding: calc(var(--altcha-padding) / 1.5) var(--altcha-padding);\n}\n.altcha-popover[data-display=overlay] {\n  animation: altcha-overlay-slidein 0.5s forwards;\n  left: 50%;\n  position: fixed;\n  inset-block-start: 45%;\n  transform: translate(-50%, -50%);\n  inline-size: var(--altcha-max-width);\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover[data-display=bottomsheet] {\n  animation: altcha-bottomsheet-slideup 0.5s forwards;\n  border-end-start-radius: 0;\n  border-end-end-radius: 0;\n  border-block-end: 0;\n  inset-block-end: -100%;\n  left: 50%;\n  position: fixed;\n  inset-block-start: auto;\n  transform: translate(-50%, 0);\n  inline-size: var(--altcha-max-width);\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover[data-display=bottomsheet] .altcha-popover-content {\n  padding-block-end: calc(var(--altcha-padding) * 2);\n}\n.altcha-popover-backdrop {\n  background: var(--altcha-color-base-content);\n  inset: 0;\n  opacity: 0.1;\n  position: fixed;\n  transition: opacity 0.5s;\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover-close {\n  background: none;\n  border: 0;\n  color: var(--altcha-color-base-content);\n  cursor: pointer;\n  display: inline-block;\n  font-size: 1rem;\n  block-size: 1.25rem;\n  line-height: 0.95;\n  padding: 0;\n  position: absolute;\n  inset-inline-end: 0;\n  text-align: center;\n  text-shadow: 0 0 1px var(--altcha-color-base);\n  inset-block-start: -1.5rem;\n  inline-size: 1.25rem;\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover-close:focus-visible {\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: 0;\n}\n.altcha-popover[data-display=bottomsheet] .altcha-footer, .altcha-popover[data-display=overlay] .altcha-footer {\n  align-items: center;\n  justify-content: center;\n  padding-block-start: 1rem;\n  gap: 0.5rem;\n}\n.altcha-popover[data-display=bottomsheet] .altcha-footer svg, .altcha-popover[data-display=overlay] .altcha-footer svg {\n  block-size: 18px;\n  inline-size: 18px;\n  vertical-align: middle;\n}\n.altcha-code-challenge > form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n.altcha-code-challenge-title {\n  font-weight: 600;\n}\n.altcha-code-challenge-image {\n  background: white;\n  border: var(--altcha-input-border-width) solid var(--altcha-color-neutral);\n  border-radius: var(--altcha-input-border-radius);\n  object-fit: contain;\n  block-size: 50px;\n}\n.altcha-code-challenge-row {\n  display: flex;\n  gap: 0.5rem;\n}\n.altcha-code-challenge-buttons {\n  align-items: center;\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  margin-block-start: var(--altcha-padding);\n  justify-content: space-between;\n}\n.altcha-code-challenge-buttons button {\n  justify-content: center;\n  inline-size: 100%;\n}\n.altcha-popover .altcha-code-challenge-text {\n  color: inherit;\n  font-size: 0.85rem;\n  line-height: 1.25;\n  margin: 0;\n  padding: 0;\n}\n.altcha-checkbox {\n  cursor: pointer;\n  flex-shrink: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: relative;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox input {\n  appearance: none;\n  background: var(--altcha-input-background-color);\n  border: var(--altcha-checkbox-border-width, 2px) solid var(--altcha-checkbox-border-color);\n  border-radius: var(--altcha-checkbox-border-radius);\n  cursor: pointer;\n  block-size: var(--altcha-checkbox-size);\n  inset-inline-start: 0;\n  margin: 0;\n  padding: 0;\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n@supports (hanging-punctuation: first) and (font: -apple-system-body) and (-webkit-appearance: none) {\n  .altcha-checkbox input {\n    /* Safari-only: fixes focus outline (focus-visible: no ring after mouse click) */\n  }\n  .altcha-checkbox input:focus-visible {\n    outline-width: 2px;\n    outline-style: solid;\n  }\n}\n.altcha-checkbox input:before {\n  border-radius: var(--altcha-checkbox-border-radius);\n  content: "";\n  inline-size: 100%;\n  block-size: 100%;\n  background: var(--altcha-color-neutral);\n  display: block;\n  transform: scale(0);\n}\n.altcha-checkbox input:checked {\n  background-color: var(--altcha-color-success);\n  border-color: var(--altcha-color-success);\n}\n.altcha-checkbox input:checked::before {\n  background-color: var(--altcha-color-success);\n  opacity: 0;\n  transform: scale(2.2);\n  transition: all var(--altcha-checkbox-transition-duration) ease;\n  transition-delay: 0.1s;\n}\n.altcha-checkbox svg {\n  --altcha-radio-svg-size: calc(var(--altcha-checkbox-size) * 0.5);\n  --altcha-radio-svg-offset: calc(var(--altcha-checkbox-size) * 0.25);\n  fill: none;\n  inset-inline-start: var(--altcha-radio-svg-offset);\n  block-size: var(--altcha-radio-svg-size);\n  opacity: 0;\n  pointer-events: none;\n  position: absolute;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-dasharray: 16px;\n  stroke-dashoffset: 16px;\n  inset-block-start: var(--altcha-radio-svg-offset);\n  transform: translate3d(0, 0, 0);\n  inline-size: var(--altcha-radio-svg-size);\n}\n.altcha-checkbox input:checked + svg {\n  color: var(--altcha-color-success-content);\n  opacity: 1;\n  stroke-dashoffset: 0;\n  transition: all var(--altcha-checkbox-transition-duration) ease;\n  transition-delay: 0.1s;\n}\n.altcha-checkbox-spinner {\n  display: none;\n  inset-inline-start: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox[data-loading=true] input {\n  appearance: none;\n  opacity: 0;\n  pointer-events: none;\n}\n.altcha-checkbox[data-loading=true] .altcha-checkbox-spinner {\n  display: block;\n}\n.altcha-checkbox-native {\n  flex-shrink: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: relative;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox-native input {\n  accent-color: var(--altcha-checkbox-native-accent-color);\n  block-size: var(--altcha-checkbox-size);\n  margin: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox-native-spinner {\n  display: none;\n  inset-inline-start: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox-native[data-loading=true] input {\n  appearance: none;\n  opacity: 0;\n  pointer-events: none;\n}\n.altcha-checkbox-native[data-loading=true] .altcha-checkbox-native-spinner {\n  display: block;\n}\n.altcha-switch {\n  align-items: center;\n  border-radius: var(--altcha-switch-border-radius);\n  background-color: var(--altcha-switch-background-color);\n  display: flex;\n  block-size: var(--altcha-switch-height);\n  padding: var(--altcha-switch-padding);\n  position: relative;\n  inline-size: var(--altcha-switch-width);\n}\n.altcha-switch:focus-within {\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: var(--altcha-checkbox-outline-offset);\n}\n.altcha-switch input {\n  appearance: none;\n  cursor: pointer;\n  block-size: 100%;\n  inset-inline-start: 0;\n  opacity: 0;\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: 100%;\n}\n.altcha-switch-toggle {\n  align-items: center;\n  background-color: var(--altcha-switch-toggle-color);\n  border-radius: var(--altcha-switch-toggle-border-radius);\n  cursor: pointer;\n  display: flex;\n  block-size: var(--altcha-switch-toggle-size);\n  justify-content: center;\n  inset-inline-start: var(--altcha-switch-padding);\n  pointer-events: none;\n  position: absolute;\n  transition: inline-size 150ms ease-out, inset-inline-start 150ms ease-out;\n  inline-size: var(--altcha-switch-toggle-size);\n}\n.altcha-switch-spinner {\n  display: none;\n  block-size: var(--altcha-switch-toggle-size);\n  inline-size: var(--altcha-switch-toggle-size);\n}\n.altcha-switch[data-loading=true] {\n  pointer-events: none;\n}\n.altcha-switch[data-loading=true] .altcha-switch-spinner {\n  display: block;\n}\n.altcha-switch[data-loading=true] .altcha-switch-toggle {\n  background-color: transparent;\n  inset-inline-start: calc(50% - var(--altcha-switch-toggle-size) / 2);\n}\n[data-state=verified] .altcha-switch {\n  --altcha-switch-background-color: var(--altcha-color-success);\n}\n[data-state=verified] .altcha-switch-toggle {\n  background-color: var(--altcha-color-success-content);\n  inset-inline-start: calc(100% - var(--altcha-switch-height) + var(--altcha-switch-padding));\n}\n.altcha-floating-arrow {\n  border: 6px solid transparent;\n  border-block-end-color: var(--altcha-border-color);\n  content: "";\n  block-size: 0;\n  left: 12px;\n  position: absolute;\n  inset-block-start: -12px;\n  inline-size: 0;\n}\n.altcha-overlay-backdrop {\n  inset: 0;\n  position: fixed;\n  transition: opacity var(--altcha-transition-duration);\n  z-index: var(--altcha-z-index);\n}\n.altcha-overlay-close {\n  background: none;\n  border: 0;\n  display: inline-block;\n  color: currentColor;\n  cursor: pointer;\n  font-size: 1rem;\n  block-size: 1rem;\n  line-height: 0.85;\n  padding: 0;\n  position: absolute;\n  inset-inline-end: 0;\n  text-align: center;\n  text-shadow: 0 0 1px var(--altcha-color-base);\n  inset-block-start: -1.5rem;\n  inline-size: 1rem;\n  z-index: var(--altcha-z-index);\n}\n.altcha-overlay-close:focus-visible {\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: 0;\n}\n.altcha[data-display=overlay] {\n  animation: altcha-overlay-slidein var(--altcha-transition-duration) forwards;\n  filter: var(--altcha-shadow);\n  left: 50%;\n  opacity: 0;\n  position: fixed;\n  inset-block-start: 45%;\n  transform: translate(-50%, -50%);\n  z-index: var(--altcha-z-index);\n}\n.altcha[data-display=overlay] .altcha-main {\n  inline-size: var(--altcha-max-width);\n}\n.altcha[data-display=floating] {\n  display: none;\n  filter: var(--altcha-shadow);\n  left: var(--altcha-floating-left, -100%);\n  position: fixed;\n  top: var(--altcha-floating-top, -100%);\n  z-index: var(--altcha-z-index);\n}\n.altcha[data-display=floating] .altcha-main {\n  inline-size: var(--altcha-max-width);\n}\n.altcha[data-display=floating][data-floating-position=top] .altcha-floating-arrow {\n  border-block-end-color: transparent;\n  border-block-start-color: var(--altcha-border-color);\n  inset-block-end: -12px;\n  inset-block-start: auto;\n}\n.altcha[data-display=floating][data-visible] {\n  display: flex;\n}\n.altcha[data-display=bar] {\n  inset-block-end: -100%;\n  filter: var(--altcha-shadow);\n  inset-inline: 0;\n  position: fixed;\n  transition: inset-block-end var(--altcha-transition-duration), inset-block-start var(--altcha-transition-duration);\n  z-index: var(--altcha-z-index);\n}\n.altcha[data-display=bar] .altcha-main {\n  align-items: center;\n  border-radius: 0;\n  border-block-width: var(--altcha-border-width) 0;\n  border-inline-width: 0;\n  flex-direction: row;\n  max-inline-size: 100% !important;\n}\n.altcha[data-display=bar] .altcha-main > * {\n  inline-size: auto;\n}\n.altcha[data-display=bar][data-placement=top] {\n  inset-block-end: auto;\n  inset-block-start: -100%;\n}\n.altcha[data-display=bar][data-placement=top] .altcha-main {\n  border-block-width: 0 var(--altcha-border-width);\n}\n.altcha[data-display=bar][data-placement=bottom]:not([data-state=unverified]) {\n  inset-block-end: 0;\n}\n.altcha[data-display=bar][data-placement=top]:not([data-state=unverified]) {\n  inset-block-start: 0;\n}\n.altcha[data-display=invisible] {\n  display: none;\n}\n\n@keyframes altcha-rotate {\n  0% {\n    transform: rotate(0deg);\n  }\n  100% {\n    transform: rotate(360deg);\n  }\n}\n@keyframes altcha-bottomsheet-slideup {\n  100% {\n    inset-block-end: 0;\n  }\n}\n@keyframes altcha-overlay-slidein {\n  100% {\n    opacity: 1;\n    inset-block-start: 50%;\n  }\n}';
+  const css = ':root {\n  --altcha-border-color: var(--altcha-color-neutral);\n  --altcha-border-width: 1px;\n  --altcha-border-radius: 6px;\n  --altcha-color-base: light-dark(oklch(100% 0.00011 271.152), oklch(20.904% 0.00002 271.152));\n  --altcha-color-base-content: light-dark(\n  	oklch(20.904% 0.00002 271.152),\n  	oklch(100% 0.00011 271.152)\n  );\n  --altcha-color-error: oklch(51.284% 0.20527 28.678);\n  --altcha-color-error-content: oklch(100% 0.00011 271.152);\n  --altcha-color-neutral: light-dark(oklch(83.591% 0.0001 271.152), oklch(46.04% 0.00005 271.152));\n  --altcha-color-neutral-content: light-dark(\n  	oklch(46.76% 0.00005 271.152),\n  	oklch(100% 0.00011 271.152)\n  );\n  --altcha-color-primary: oklch(40.279% 0.2449 268.131);\n  --altcha-color-primary-content: oklch(100% 0.00011 271.152);\n  --altcha-color-success: oklch(55.748% 0.18968 142.511);\n  --altcha-color-success-content: oklch(100% 0.00011 271.152);\n  --altcha-checkbox-border-color: light-dark(\n  	oklch(66.494% 0.00233 15.434),\n  	oklch(51.028% 0.00006 271.152)\n  );\n  --altcha-checkbox-border-radius: 5px;\n  --altcha-checkbox-border-width: var(--altcha-border-width);\n  --altcha-checkbox-native-accent-color: auto;\n  --altcha-checkbox-outline: 2px solid var(--altcha-checkbox-outline-color);\n  --altcha-checkbox-outline-color: -webkit-focus-ring-color;\n  --altcha-checkbox-outline-offset: 2px;\n  --altcha-checkbox-size: 22px;\n  --altcha-checkbox-transition-duration: var(--altcha-transition-duration);\n  --altcha-input-background-color: var(--altcha-color-base);\n  --altcha-input-border-radius: 3px;\n  --altcha-input-border-width: 1px;\n  --altcha-input-color: var(--altcha-color-base-content);\n  --altcha-input-placeholder-color: light-dark(\n  	oklch(46.76% 0.00005 271.152),\n  	oklch(70% 0.00005 271.152)\n  );\n  --altcha-max-width: 320px;\n  --altcha-padding: 0.75rem;\n  --altcha-popover-arrow-size: 6px;\n  --altcha-popover-color: var(--altcha-border-color);\n  --altcha-shadow: drop-shadow(3px 3px 6px oklch(0% 0 0 / 0.2));\n  --altcha-spinner-color: var(--altcha-color-base-content);\n  --altcha-switch-background-color: var(--altcha-color-neutral);\n  --altcha-switch-border-radius: 9999px;\n  --altcha-switch-height: var(--altcha-checkbox-size);\n  --altcha-switch-padding: 0.25rem;\n  --altcha-switch-width: calc(var(--altcha-checkbox-size) * 1.75);\n  --altcha-switch-toggle-border-radius: 100%;\n  --altcha-switch-toggle-color: var(--altcha-color-neutral-content);\n  --altcha-switch-toggle-size: calc(\n  	var(--altcha-switch-height) - calc(var(--altcha-switch-padding) * 2)\n  );\n  --altcha-transition-duration: 0.6s;\n  --altcha-z-index: 99999999;\n  --altcha-z-index-popover: 999999999;\n}\n\n@supports (-moz-appearance: none) {\n  :root {\n    --altcha-checkbox-outline-color: var(--altcha-color-primary);\n  }\n}\n.altcha {\n  all: revert-layer;\n  writing-mode: horizontal-tb;\n  display: none;\n  font-family: inherit;\n  font-size: inherit;\n  position: relative;\n}\n.altcha[data-visible] {\n  display: block;\n}\n.altcha-popover, .altcha-popover * {\n  all: revert-layer;\n  writing-mode: horizontal-tb;\n  box-sizing: border-box;\n  font-family: inherit;\n  font-size: inherit;\n  line-height: 1.25;\n}\n.altcha * {\n  all: revert-layer;\n  box-sizing: border-box;\n  font-family: inherit;\n  font-size: inherit;\n  line-height: 1.25;\n}\n.altcha a, .altcha-popover a {\n  color: currentColor;\n  text-decoration: none;\n}\n.altcha a:hover, .altcha-popover a:hover {\n  color: currentColor;\n}\n.altcha-main {\n  align-items: start;\n  background-color: var(--altcha-color-base);\n  border: var(--altcha-border-width, 1px) solid var(--altcha-border-color);\n  border-radius: var(--altcha-border-radius, 0);\n  color: var(--altcha-color-base-content);\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  justify-content: space-between;\n  padding: var(--altcha-padding);\n  max-inline-size: var(--altcha-max-width, 100%);\n}\n.altcha-main > * {\n  display: flex;\n  inline-size: 100%;\n}\n.altcha-main > *:first-child {\n  flex-grow: 1;\n  gap: 0.5rem;\n}\n.altcha-checkbox-wrap {\n  align-items: center;\n  display: flex;\n  flex-direction: row;\n  flex-grow: 1;\n  gap: 0.5rem;\n}\n.altcha-checkbox-wrap > * {\n  display: flex;\n}\n.altcha-logo {\n  opacity: 0.7;\n}\n.altcha-footer {\n  align-items: center;\n  display: flex;\n  flex-grow: 1;\n  gap: 0.5rem;\n  justify-content: flex-end;\n  font-size: 0.7rem;\n  opacity: 0.7;\n}\n.altcha-footer p {\n  margin: 0;\n  padding: 0;\n}\n.altcha-error {\n  font-size: 0.85rem;\n}\n.altcha-button {\n  align-items: center;\n  background: var(--altcha-color-primary);\n  border: var(--altcha-input-border-width) solid var(--altcha-color-primary);\n  border-radius: var(--altcha-input-border-radius);\n  color: var(--altcha-color-primary-content);\n  cursor: pointer;\n  display: flex;\n  font-size: 0.9rem;\n  gap: 0.5rem;\n  padding: 0.35rem;\n}\n.altcha-button:focus {\n  border-color: var(--altcha-color-primary);\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: var(--altcha-checkbox-outline-offset);\n}\n.altcha-button > .altcha-spinner, .altcha-button > svg {\n  block-size: 20px;\n  inline-size: 20px;\n}\n.altcha-button-secondary {\n  background: transparent;\n  border-color: var(--altcha-color-neutral);\n  color: var(--altcha-color-neutral-content);\n}\n.altcha-input {\n  background: var(--altcha-input-background-color);\n  border: var(--altcha-input-border-width) solid var(--altcha-input-border-color, var(--altcha-checkbox-border-color));\n  border-radius: var(--altcha-input-border-radius);\n  color: var(--altcha-input-color);\n  flex-grow: 1;\n  font-size: 1rem;\n  min-inline-size: 0;\n  padding: 0.25rem;\n  inline-size: auto;\n}\n.altcha-input::placeholder {\n  color: var(--altcha-input-placeholder-color);\n  opacity: 1;\n}\n.altcha-input:focus {\n  border-color: var(--altcha-color-primary);\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: var(--altcha-checkbox-outline-offset);\n}\n.altcha-spinner {\n  animation: altcha-rotate 0.6s linear infinite;\n  border-radius: 100%;\n  border: var(--altcha-checkbox-border-width) solid var(--altcha-spinner-color);\n  border-block-end-color: transparent;\n  border-inline-end-color: transparent;\n  opacity: 0.7;\n}\n.altcha-popover {\n  background-color: var(--altcha-color-base);\n  border: var(--altcha-border-width) solid var(--altcha-border-color);\n  border-radius: var(--altcha-border-radius);\n  color: var(--altcha-color-base-content);\n  filter: var(--altcha-shadow);\n  position: absolute;\n  inset-inline-start: calc(var(--altcha-padding) / 2);\n  max-inline-size: calc(var(--altcha-max-width) - var(--altcha-padding));\n  inset-block-start: calc(var(--altcha-padding) + var(--altcha-checkbox-size) + var(--altcha-popover-arrow-size));\n  z-index: var(--altcha-z-index-popover);\n}\n.altcha-popover-arrow {\n  border: var(--altcha-popover-arrow-size) solid transparent;\n  border-block-end-color: var(--altcha-popover-color);\n  content: "";\n  block-size: 0;\n  inset-inline-start: calc(var(--altcha-checkbox-size) / 2);\n  position: absolute;\n  inset-block-start: calc(var(--altcha-popover-arrow-size) * -2);\n  inline-size: 0;\n}\n.altcha-popover-content {\n  max-block-size: 100dvh;\n  overflow: auto;\n  padding: var(--altcha-padding);\n}\n.altcha-popover[data-top=true][data-display=standard] {\n  inset-block-end: calc(100% - (var(--altcha-padding) - var(--altcha-popover-arrow-size)));\n  inset-block-start: auto;\n}\n.altcha-popover[data-top=true][data-display=standard] .altcha-popover-arrow {\n  border-block-end-color: transparent;\n  border-block-start-color: var(--altcha-popover-color);\n  inset-block-end: calc(var(--altcha-popover-arrow-size) * -2);\n  inset-block-start: auto;\n}\n.altcha-popover[data-variant=error] {\n  --altcha-popover-color: var(--altcha-color-error);\n  background-color: var(--altcha-color-error);\n  border-color: var(--altcha-color-error);\n  color: var(--altcha-color-error-content);\n}\n.altcha-popover[data-variant=error] .altcha-popover-content {\n  padding: calc(var(--altcha-padding) / 1.5) var(--altcha-padding);\n}\n.altcha-popover[data-display=overlay] {\n  animation: altcha-overlay-slidein 0.5s forwards;\n  left: 50%;\n  position: fixed;\n  inset-block-start: 45%;\n  transform: translate(-50%, -50%);\n  inline-size: var(--altcha-max-width);\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover[data-display=bottomsheet] {\n  animation: altcha-bottomsheet-slideup 0.5s forwards;\n  border-end-start-radius: 0;\n  border-end-end-radius: 0;\n  border-block-end: 0;\n  inset-block-end: -100%;\n  left: 50%;\n  position: fixed;\n  inset-block-start: auto;\n  transform: translate(-50%, 0);\n  inline-size: var(--altcha-max-width);\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover[data-display=bottomsheet] .altcha-popover-content {\n  padding-block-end: calc(var(--altcha-padding) * 2);\n}\n.altcha-popover-backdrop {\n  background: var(--altcha-color-base-content);\n  inset: 0;\n  opacity: 0.1;\n  position: fixed;\n  transition: opacity 0.5s;\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover-close {\n  background: none;\n  border: 0;\n  color: var(--altcha-color-base-content);\n  cursor: pointer;\n  display: inline-block;\n  font-size: 1rem;\n  block-size: 1.25rem;\n  line-height: 0.95;\n  padding: 0;\n  position: absolute;\n  inset-inline-end: 0;\n  text-align: center;\n  text-shadow: 0 0 1px var(--altcha-color-base);\n  inset-block-start: -1.5rem;\n  inline-size: 1.25rem;\n  z-index: var(--altcha-z-index);\n}\n.altcha-popover-close:focus-visible {\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: 0;\n}\n.altcha-popover[data-display=bottomsheet] .altcha-footer, .altcha-popover[data-display=overlay] .altcha-footer {\n  align-items: center;\n  justify-content: center;\n  padding-block-start: 1rem;\n  gap: 0.5rem;\n}\n.altcha-popover[data-display=bottomsheet] .altcha-footer svg, .altcha-popover[data-display=overlay] .altcha-footer svg {\n  block-size: 18px;\n  inline-size: 18px;\n  vertical-align: middle;\n}\n.altcha-code-challenge > form {\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n}\n.altcha-code-challenge-title {\n  font-weight: 600;\n}\n.altcha-code-challenge-image {\n  background: white;\n  border: var(--altcha-input-border-width) solid var(--altcha-color-neutral);\n  border-radius: var(--altcha-input-border-radius);\n  object-fit: contain;\n  block-size: 50px;\n}\n.altcha-code-challenge-row {\n  display: flex;\n  gap: 0.5rem;\n}\n.altcha-code-challenge-buttons {\n  align-items: center;\n  display: flex;\n  flex-direction: column;\n  gap: 0.5rem;\n  margin-block-start: var(--altcha-padding);\n  justify-content: space-between;\n}\n.altcha-code-challenge-buttons button {\n  justify-content: center;\n  inline-size: 100%;\n}\n.altcha-popover .altcha-code-challenge-text {\n  color: inherit;\n  font-size: 0.85rem;\n  line-height: 1.25;\n  margin: 0;\n  padding: 0;\n}\n.altcha-popover .altcha-sr-only {\n  block-size: 1px;\n  clip-path: inset(50%);\n  inline-size: 1px;\n  margin: -1px;\n  overflow: hidden;\n  padding: 0;\n  position: absolute;\n  white-space: nowrap;\n}\n.altcha-checkbox {\n  cursor: pointer;\n  flex-shrink: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: relative;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox input {\n  appearance: none;\n  background: var(--altcha-input-background-color);\n  border: var(--altcha-checkbox-border-width, 2px) solid var(--altcha-checkbox-border-color);\n  border-radius: var(--altcha-checkbox-border-radius);\n  cursor: pointer;\n  block-size: var(--altcha-checkbox-size);\n  inset-inline-start: 0;\n  margin: 0;\n  padding: 0;\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n@supports (hanging-punctuation: first) and (font: -apple-system-body) and (-webkit-appearance: none) {\n  .altcha-checkbox input {\n    /* Safari-only: fixes focus outline (focus-visible: no ring after mouse click) */\n  }\n  .altcha-checkbox input:focus-visible {\n    outline-width: 2px;\n    outline-style: solid;\n  }\n}\n.altcha-checkbox input:before {\n  border-radius: var(--altcha-checkbox-border-radius);\n  content: "";\n  inline-size: 100%;\n  block-size: 100%;\n  background: var(--altcha-color-neutral);\n  display: block;\n  transform: scale(0);\n}\n.altcha-checkbox input:checked {\n  background-color: var(--altcha-color-success);\n  border-color: var(--altcha-color-success);\n}\n.altcha-checkbox input:checked::before {\n  background-color: var(--altcha-color-success);\n  opacity: 0;\n  transform: scale(2.2);\n  transition: all var(--altcha-checkbox-transition-duration) ease;\n  transition-delay: 0.1s;\n}\n.altcha-checkbox svg {\n  --altcha-radio-svg-size: calc(var(--altcha-checkbox-size) * 0.5);\n  --altcha-radio-svg-offset: calc(var(--altcha-checkbox-size) * 0.25);\n  fill: none;\n  inset-inline-start: var(--altcha-radio-svg-offset);\n  block-size: var(--altcha-radio-svg-size);\n  opacity: 0;\n  pointer-events: none;\n  position: absolute;\n  stroke: currentColor;\n  stroke-width: 2;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n  stroke-dasharray: 16px;\n  stroke-dashoffset: 16px;\n  inset-block-start: var(--altcha-radio-svg-offset);\n  transform: translate3d(0, 0, 0);\n  inline-size: var(--altcha-radio-svg-size);\n}\n.altcha-checkbox input:checked + svg {\n  color: var(--altcha-color-success-content);\n  opacity: 1;\n  stroke-dashoffset: 0;\n  transition: all var(--altcha-checkbox-transition-duration) ease;\n  transition-delay: 0.1s;\n}\n.altcha-checkbox-spinner {\n  display: none;\n  inset-inline-start: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox[data-loading=true] input {\n  appearance: none;\n  opacity: 0;\n  pointer-events: none;\n}\n.altcha-checkbox[data-loading=true] .altcha-checkbox-spinner {\n  display: block;\n}\n.altcha-checkbox-native {\n  flex-shrink: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: relative;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox-native input {\n  accent-color: var(--altcha-checkbox-native-accent-color);\n  block-size: var(--altcha-checkbox-size);\n  margin: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox-native-spinner {\n  display: none;\n  inset-inline-start: 0;\n  block-size: var(--altcha-checkbox-size);\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: var(--altcha-checkbox-size);\n}\n.altcha-checkbox-native[data-loading=true] input {\n  appearance: none;\n  opacity: 0;\n  pointer-events: none;\n}\n.altcha-checkbox-native[data-loading=true] .altcha-checkbox-native-spinner {\n  display: block;\n}\n.altcha-switch {\n  align-items: center;\n  border-radius: var(--altcha-switch-border-radius);\n  background-color: var(--altcha-switch-background-color);\n  display: flex;\n  block-size: var(--altcha-switch-height);\n  padding: var(--altcha-switch-padding);\n  position: relative;\n  inline-size: var(--altcha-switch-width);\n}\n.altcha-switch:focus-within {\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: var(--altcha-checkbox-outline-offset);\n}\n.altcha-switch input {\n  appearance: none;\n  cursor: pointer;\n  block-size: 100%;\n  inset-inline-start: 0;\n  opacity: 0;\n  position: absolute;\n  inset-block-start: 0;\n  inline-size: 100%;\n}\n.altcha-switch-toggle {\n  align-items: center;\n  background-color: var(--altcha-switch-toggle-color);\n  border-radius: var(--altcha-switch-toggle-border-radius);\n  cursor: pointer;\n  display: flex;\n  block-size: var(--altcha-switch-toggle-size);\n  justify-content: center;\n  inset-inline-start: var(--altcha-switch-padding);\n  pointer-events: none;\n  position: absolute;\n  transition: inline-size 150ms ease-out, inset-inline-start 150ms ease-out;\n  inline-size: var(--altcha-switch-toggle-size);\n}\n.altcha-switch-spinner {\n  display: none;\n  block-size: var(--altcha-switch-toggle-size);\n  inline-size: var(--altcha-switch-toggle-size);\n}\n.altcha-switch[data-loading=true] {\n  pointer-events: none;\n}\n.altcha-switch[data-loading=true] .altcha-switch-spinner {\n  display: block;\n}\n.altcha-switch[data-loading=true] .altcha-switch-toggle {\n  background-color: transparent;\n  inset-inline-start: calc(50% - var(--altcha-switch-toggle-size) / 2);\n}\n[data-state=verified] .altcha-switch {\n  --altcha-switch-background-color: var(--altcha-color-success);\n}\n[data-state=verified] .altcha-switch-toggle {\n  background-color: var(--altcha-color-success-content);\n  inset-inline-start: calc(100% - var(--altcha-switch-height) + var(--altcha-switch-padding));\n}\n.altcha-floating-arrow {\n  border: 6px solid transparent;\n  border-block-end-color: var(--altcha-border-color);\n  content: "";\n  block-size: 0;\n  left: 12px;\n  position: absolute;\n  inset-block-start: -12px;\n  inline-size: 0;\n}\n.altcha-overlay-backdrop {\n  inset: 0;\n  position: fixed;\n  transition: opacity var(--altcha-transition-duration);\n  z-index: var(--altcha-z-index);\n}\n.altcha-overlay-close {\n  background: none;\n  border: 0;\n  display: inline-block;\n  color: currentColor;\n  cursor: pointer;\n  font-size: 1rem;\n  block-size: 1rem;\n  line-height: 0.85;\n  padding: 0;\n  position: absolute;\n  inset-inline-end: 0;\n  text-align: center;\n  text-shadow: 0 0 1px var(--altcha-color-base);\n  inset-block-start: -1.5rem;\n  inline-size: 1rem;\n  z-index: var(--altcha-z-index);\n}\n.altcha-overlay-close:focus-visible {\n  outline: var(--altcha-checkbox-outline);\n  outline-offset: 0;\n}\n.altcha[data-display=overlay] {\n  animation: altcha-overlay-slidein var(--altcha-transition-duration) forwards;\n  filter: var(--altcha-shadow);\n  left: 50%;\n  opacity: 0;\n  position: fixed;\n  inset-block-start: 45%;\n  transform: translate(-50%, -50%);\n  z-index: var(--altcha-z-index);\n}\n.altcha[data-display=overlay] .altcha-main {\n  inline-size: var(--altcha-max-width);\n}\n.altcha[data-display=floating] {\n  display: none;\n  filter: var(--altcha-shadow);\n  left: var(--altcha-floating-left, -100%);\n  position: fixed;\n  top: var(--altcha-floating-top, -100%);\n  z-index: var(--altcha-z-index);\n}\n.altcha[data-display=floating] .altcha-main {\n  inline-size: var(--altcha-max-width);\n}\n.altcha[data-display=floating][data-floating-position=top] .altcha-floating-arrow {\n  border-block-end-color: transparent;\n  border-block-start-color: var(--altcha-border-color);\n  inset-block-end: -12px;\n  inset-block-start: auto;\n}\n.altcha[data-display=floating][data-visible] {\n  display: flex;\n}\n.altcha[data-display=bar] {\n  inset-block-end: -100%;\n  filter: var(--altcha-shadow);\n  inset-inline: 0;\n  position: fixed;\n  transition: inset-block-end var(--altcha-transition-duration), inset-block-start var(--altcha-transition-duration);\n  z-index: var(--altcha-z-index);\n}\n.altcha[data-display=bar] .altcha-main {\n  align-items: center;\n  border-radius: 0;\n  border-block-width: var(--altcha-border-width) 0;\n  border-inline-width: 0;\n  flex-direction: row;\n  max-inline-size: 100% !important;\n}\n.altcha[data-display=bar] .altcha-main > * {\n  inline-size: auto;\n}\n.altcha[data-display=bar][data-placement=top] {\n  inset-block-end: auto;\n  inset-block-start: -100%;\n}\n.altcha[data-display=bar][data-placement=top] .altcha-main {\n  border-block-width: 0 var(--altcha-border-width);\n}\n.altcha[data-display=bar][data-placement=bottom]:not([data-state=unverified]) {\n  inset-block-end: 0;\n}\n.altcha[data-display=bar][data-placement=top]:not([data-state=unverified]) {\n  inset-block-start: 0;\n}\n.altcha[data-display=invisible] {\n  display: none;\n}\n\n@keyframes altcha-rotate {\n  0% {\n    transform: rotate(0deg);\n  }\n  100% {\n    transform: rotate(360deg);\n  }\n}\n@keyframes altcha-bottomsheet-slideup {\n  100% {\n    inset-block-end: 0;\n  }\n}\n@keyframes altcha-overlay-slidein {\n  100% {\n    opacity: 1;\n    inset-block-start: 50%;\n  }\n}';
   injectCss(css);
   $altcha.algorithms.set("SHA-256", () => new WorkerWrapper());
   $altcha.algorithms.set("SHA-384", () => new WorkerWrapper());
@@ -7879,6 +7914,8 @@
     waitAlert: "جارٍ التحقق... يرجى الانتظار.",
     cancel: "إلغاء",
     close: "إغلاق نافذة التحقق",
+    audioError: "تعذّر تشغيل الصوت. احصل على رمز جديد للمحاولة مرة أخرى.",
+    codeImageAlt: "صورة CAPTCHA للرمز المطلوب إدخاله",
     enterCodeFromImage: "للتأكيد على أنك لست روبوتاً، أدخل الرمز الظاهر في الصورة أدناه."
   };
   globalThis.$altcha.i18n.set("ar", i18n$Y);
@@ -7900,6 +7937,8 @@
     waitAlert: "Проверката е в процес... моля изчакайте.",
     cancel: "Отказ",
     close: "Затваряне на прозореца за проверка",
+    audioError: "Аудиото не можа да бъде възпроизведено. Поискайте нов код, за да опитате отново.",
+    codeImageAlt: "CAPTCHA изображение на кода за въвеждане",
     enterCodeFromImage: "За да потвърдите, че не сте робот, въведете кода от изображението по-долу."
   };
   globalThis.$altcha.i18n.set("bg", i18n$X);
@@ -7921,6 +7960,8 @@
     waitAlert: "Праверка... калі ласка, пачакайце.",
     cancel: "Скасаваць",
     close: "Закрыць акно праверкі",
+    audioError: "Не ўдалося прайграць аўдыё. Атрымайце новы код, каб паспрабаваць зноў.",
+    codeImageAlt: "CAPTCHA-малюнак з кодам для ўводу",
     enterCodeFromImage: "Каб пацвердзіць, што вы не робат, увядзіце код з малюнка ніжэй."
   };
   globalThis.$altcha.i18n.set("be", i18n$W);
@@ -7942,6 +7983,8 @@
     waitAlert: "Verifikacija u toku... molimo vas da sačekate.",
     cancel: "Odustani",
     close: "Zatvori prozor za verifikaciju",
+    audioError: "Zvučni zapis nije moguće reproducirati. Dohvatite novi kod da pokušate ponovo.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da potvrdite da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("bs", i18n$V);
@@ -7963,6 +8006,8 @@
     waitAlert: "Verificant... si us plau, espera.",
     cancel: "Cancel·la",
     close: "Tanca la finestra de verificació",
+    audioError: "No s’ha pogut reproduir l’àudio. Obté un codi nou per tornar-ho a provar.",
+    codeImageAlt: "Imatge CAPTCHA del codi que cal introduir",
     enterCodeFromImage: "Per confirmar que no ets un robot, introdueix el codi de la imatge següent."
   };
   globalThis.$altcha.i18n.set("ca", i18n$U);
@@ -7984,6 +8029,8 @@
     waitAlert: "Probíhá ověření... prosím počkejte.",
     cancel: "Zrušit",
     close: "Zavřít okno ověření",
+    audioError: "Zvuk se nepodařilo přehrát. Získejte nový kód a zkuste to znovu.",
+    codeImageAlt: "Obrázek CAPTCHA s kódem k zadání",
     enterCodeFromImage: "Abyste potvrdili, že nejste robot, zadejte kód z obrázku níže."
   };
   globalThis.$altcha.i18n.set("cs", i18n$T);
@@ -8005,6 +8052,8 @@
     waitAlert: "Verificerer... vent venligst.",
     cancel: "Annuller",
     close: "Luk bekræftelsesvinduet",
+    audioError: "Lyden kunne ikke afspilles. Få en ny kode for at prøve igen.",
+    codeImageAlt: "CAPTCHA-billede af koden, der skal indtastes",
     enterCodeFromImage: "For at bekræfte, at du ikke er en robot, skal du indtaste koden fra billedet herunder."
   };
   globalThis.$altcha.i18n.set("da", i18n$S);
@@ -8026,6 +8075,8 @@
     waitAlert: "Überprüfung läuft... bitte warten.",
     cancel: "Abbrechen",
     close: "Überprüfungsfenster schließen",
+    audioError: "Das Audio konnte nicht abgespielt werden. Lassen Sie einen neuen Code anzeigen, um es erneut zu versuchen.",
+    codeImageAlt: "CAPTCHA-Bild des einzugebenden Codes",
     enterCodeFromImage: "Um zu bestätigen, dass Sie kein Roboter sind, geben Sie den Code aus dem Bild unten ein."
   };
   globalThis.$altcha.i18n.set("de", i18n$R);
@@ -8047,6 +8098,8 @@
     waitAlert: "Γίνεται επαλήθευση... παρακαλώ περιμένετε.",
     cancel: "Ακύρωση",
     close: "Κλείσιμο παραθύρου επαλήθευσης",
+    audioError: "Δεν ήταν δυνατή η αναπαραγωγή του ήχου. Λάβετε νέο κωδικό για να δοκιμάσετε ξανά.",
+    codeImageAlt: "Εικόνα CAPTCHA του κωδικού προς εισαγωγή",
     enterCodeFromImage: "Για να επιβεβαιώσετε ότι δεν είστε ρομπότ, εισαγάγετε τον κωδικό από την παρακάτω εικόνα."
   };
   globalThis.$altcha.i18n.set("el", i18n$Q);
@@ -8068,6 +8121,8 @@
     waitAlert: "Verificando... por favor espere.",
     cancel: "Cancelar",
     close: "Cerrar la ventana de verificación",
+    audioError: "No se ha podido reproducir el audio. Obtén un nuevo código para volver a intentarlo.",
+    codeImageAlt: "Imagen CAPTCHA del código que debes introducir",
     enterCodeFromImage: "Para confirmar que no eres un robot, introduce el código de la imagen de abajo."
   };
   globalThis.$altcha.i18n.set("es-es", i18n$P);
@@ -8089,6 +8144,8 @@
     waitAlert: "Verificando... por favor espera.",
     cancel: "Cancelar",
     close: "Cerrar ventana de verificación",
+    audioError: "No se pudo reproducir el audio. Obtén un código nuevo para volver a intentarlo.",
+    codeImageAlt: "Imagen CAPTCHA del código que debes ingresar",
     enterCodeFromImage: "Para confirmar que no eres un robot, ingresa el código de la imagen a continuación."
   };
   globalThis.$altcha.i18n.set("es-419", i18n$O);
@@ -8110,6 +8167,8 @@
     waitAlert: "Kinnitamine... palun oota.",
     cancel: "Tühista",
     close: "Sulge kinnitusaken",
+    audioError: "Heli ei õnnestunud esitada. Proovimiseks hangi uus kood.",
+    codeImageAlt: "Sisestatava koodi CAPTCHA-pilt",
     enterCodeFromImage: "Kinnitamaks, et te ei ole robot, sisestage alloleval pildil olev kood."
   };
   globalThis.$altcha.i18n.set("et", i18n$N);
@@ -8131,6 +8190,8 @@
     waitAlert: "Egiaztatzen... itxaron mesedez.",
     cancel: "Utzi",
     close: "Itxi egiaztapen-leihoa",
+    audioError: "Ezin izan da audioa erreproduzitu. Lortu kode berri bat berriro saiatzeko.",
+    codeImageAlt: "Idatzi beharreko kodearen CAPTCHA irudia",
     enterCodeFromImage: "Robot bat ez zarela berresteko, idatzi beheko irudiko kodea."
   };
   globalThis.$altcha.i18n.set("eu", i18n$M);
@@ -8152,6 +8213,8 @@
     waitAlert: "در حال تایید... لطفا منتظر بمانید.",
     cancel: "لغو کردن",
     close: "بستن پنجره تأیید",
+    audioError: "پخش صدا ممکن نشد. برای تلاش دوباره، کد جدید دریافت کنید.",
+    codeImageAlt: "تصویر CAPTCHA کدی که باید وارد شود",
     enterCodeFromImage: "برای تأیید اینکه ربات نیستید، کد تصویر زیر را وارد کنید."
   };
   globalThis.$altcha.i18n.set("fa", i18n$L);
@@ -8173,6 +8236,8 @@
     waitAlert: "Verifizéieren... waart wgl.",
     cancel: "Ofbriechen",
     close: "Verifikatiounsfënster zoumaachen",
+    audioError: "D’Audio konnt net ofgespillt ginn. Kritt en neie Code, fir et nach eng Kéier ze probéieren.",
+    codeImageAlt: "CAPTCHA-Bild vum Code fir anzeginn",
     enterCodeFromImage: "Fir ze bestätegen, datt dir keen Robot sidd, gitt de Code aus dem Bild hei drënner an."
   };
   globalThis.$altcha.i18n.set("lb", i18n$K);
@@ -8194,6 +8259,8 @@
     waitAlert: "Vahvistetaan... odota hetki.",
     cancel: "Peruuta",
     close: "Sulje vahvistusikkuna",
+    audioError: "Ääntä ei voitu toistaa. Hae uusi koodi ja yritä uudelleen.",
+    codeImageAlt: "CAPTCHA-kuva syötettävästä koodista",
     enterCodeFromImage: "Vahvista, ettet ole robotti, syöttämällä alla olevan kuvan koodi."
   };
   globalThis.$altcha.i18n.set("fi", i18n$J);
@@ -8215,6 +8282,8 @@
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
     close: "Fermer la fenêtre de vérification",
+    audioError: "Impossible de lire l’audio. Affichez un nouveau code pour réessayer.",
+    codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-ca", i18n$I);
@@ -8236,6 +8305,8 @@
     waitAlert: "Vérification en cours... veuillez patienter.",
     cancel: "Annuler",
     close: "Fermer la fenêtre de vérification",
+    audioError: "Impossible de lire l’audio. Affichez un nouveau code pour réessayer.",
+    codeImageAlt: "Image CAPTCHA du code à saisir",
     enterCodeFromImage: "Pour confirmer que vous n’êtes pas un robot, entrez le code de l’image ci-dessous."
   };
   globalThis.$altcha.i18n.set("fr-fr", i18n$H);
@@ -8257,6 +8328,8 @@
     waitAlert: "Fíorú ar siúl... fan go fóill.",
     cancel: "Cealaigh",
     close: "Dún an fhuinneog fíoraithe",
+    audioError: "Níorbh fhéidir an fhuaim a sheinm. Faigh cód nua chun triail eile a bhaint as.",
+    codeImageAlt: "Íomhá CAPTCHA den chód le cur isteach",
     enterCodeFromImage: "Chun a dhearbhú nach róbat thú, cuir isteach an cód ón íomhá thíos."
   };
   globalThis.$altcha.i18n.set("ga", i18n$G);
@@ -8278,6 +8351,8 @@
     waitAlert: "Provjera je u tijeku... molimo pričekajte.",
     cancel: "Odustani",
     close: "Zatvori prozor provjere",
+    audioError: "Zvučni zapis nije moguće reproducirati. Prikažite novi kod i pokušajte ponovno.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("hr", i18n$F);
@@ -8299,6 +8374,8 @@
     waitAlert: "Ellenőrzés folyamatban... kérlek várj.",
     cancel: "Mégse",
     close: "Ellenőrző ablak bezárása",
+    audioError: "A hangot nem sikerült lejátszani. Kérjen új kódot az újrapróbálkozáshoz.",
+    codeImageAlt: "CAPTCHA-kép a beírandó kóddal",
     enterCodeFromImage: "Annak megerősítéséhez, hogy nem robot, adja meg az alábbi képen látható kódot."
   };
   globalThis.$altcha.i18n.set("hu", i18n$E);
@@ -8320,6 +8397,8 @@
     waitAlert: "Að staðfesta... vinsamlegast bíða.",
     cancel: "Hætta við",
     close: "Loka staðfestingarglugga",
+    audioError: "Ekki tókst að spila hljóðið. Fáðu nýjan kóða til að reyna aftur.",
+    codeImageAlt: "CAPTCHA-mynd af kóðanum sem á að slá inn",
     enterCodeFromImage: "Til að staðfesta að þú sért ekki robot skaltu slá inn kóðann af myndinni hér að neðan."
   };
   globalThis.$altcha.i18n.set("is", i18n$D);
@@ -8341,6 +8420,8 @@
     waitAlert: "Verifica in corso... attendere.",
     cancel: "Annulla",
     close: "Chiudi la finestra di verifica",
+    audioError: "Impossibile riprodurre l’audio. Ottieni un nuovo codice per riprovare.",
+    codeImageAlt: "Immagine CAPTCHA del codice da inserire",
     enterCodeFromImage: "Per confermare che non sei un robot, inserisci il codice dell’immagine sottostante."
   };
   globalThis.$altcha.i18n.set("it", i18n$C);
@@ -8362,6 +8443,8 @@
     waitAlert: "Tikrinama... prašome palaukti.",
     cancel: "Atšaukti",
     close: "Uždaryti patvirtinimo langą",
+    audioError: "Nepavyko paleisti garso įrašo. Gaukite naują kodą ir bandykite dar kartą.",
+    codeImageAlt: "Įvestino kodo CAPTCHA paveikslėlis",
     enterCodeFromImage: "Norėdami patvirtinti, kad nesate robotas, įveskite kodą iš paveikslėlio žemiau."
   };
   globalThis.$altcha.i18n.set("lt", i18n$B);
@@ -8383,6 +8466,8 @@
     waitAlert: "Notiek verifikācija... lūdzu, uzgaidiet.",
     cancel: "Atcelt",
     close: "Aizvērt verifikācijas logu",
+    audioError: "Audio nevarēja atskaņot. Saņemiet jaunu kodu, lai mēģinātu vēlreiz.",
+    codeImageAlt: "Ievadāmā koda CAPTCHA attēls",
     enterCodeFromImage: "Lai apstiprinātu, ka neesat robots, ievadiet kodu no zemāk redzamā attēla."
   };
   globalThis.$altcha.i18n.set("lv", i18n$A);
@@ -8404,6 +8489,8 @@
     waitAlert: "Verifika għaddejja... stenna ftit.",
     cancel: "Ikkanċella",
     close: "Agħlaq it-tieqa tal-verifika",
+    audioError: "L-awdjo ma setax jindaqq. Ikseb kodiċi ġdid biex terġa’ tipprova.",
+    codeImageAlt: "Immaġni CAPTCHA tal-kodiċi li trid iddaħħal",
     enterCodeFromImage: "Biex tikkonferma li m’intix robot, daħħal il-kodiċi mill-immaġni hawn taħt."
   };
   globalThis.$altcha.i18n.set("mt", i18n$z);
@@ -8425,6 +8512,8 @@
     waitAlert: "Verifiserer... vennligst vent.",
     cancel: "Avbryt",
     close: "Lukk verifiseringsvinduet",
+    audioError: "Lyden kunne ikke spilles av. Få en ny kode for å prøve igjen.",
+    codeImageAlt: "CAPTCHA-bilde av koden som skal skrives inn",
     enterCodeFromImage: "For å bekrefte at du ikke er en robot, skriv inn koden fra bildet nedenfor."
   };
   globalThis.$altcha.i18n.set("nb", i18n$y);
@@ -8446,6 +8535,8 @@
     waitAlert: "Bezig met verifiëren... even geduld a.u.b.",
     cancel: "Annuleren",
     close: "Verificatievenster sluiten",
+    audioError: "De audio kon niet worden afgespeeld. Haal een nieuwe code op om het opnieuw te proberen.",
+    codeImageAlt: "CAPTCHA-afbeelding van de in te voeren code",
     enterCodeFromImage: "Om te bevestigen dat u geen robot bent, voert u de code uit de onderstaande afbeelding in."
   };
   globalThis.$altcha.i18n.set("nl", i18n$x);
@@ -8467,6 +8558,8 @@
     waitAlert: "Trwa weryfikacja... proszę czekać.",
     cancel: "Anuluj",
     close: "Zamknij okno weryfikacji",
+    audioError: "Nie udało się odtworzyć dźwięku. Pokaż nowy kod, aby spróbować ponownie.",
+    codeImageAlt: "Obrazek CAPTCHA z kodem do wpisania",
     enterCodeFromImage: "Aby potwierdzić, że nie jesteś robotem, wprowadź kod z poniższego obrazka."
   };
   globalThis.$altcha.i18n.set("pl", i18n$w);
@@ -8488,6 +8581,8 @@
     waitAlert: "A verificar... por favor aguarde.",
     cancel: "Cancelar",
     close: "Fechar janela de verificação",
+    audioError: "Não foi possível reproduzir o áudio. Obtenha um novo código para tentar novamente.",
+    codeImageAlt: "Imagem CAPTCHA do código a introduzir",
     enterCodeFromImage: "Para confirmar que não é um robô, introduza o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-pt", i18n$v);
@@ -8509,6 +8604,8 @@
     waitAlert: "Verificando... por favor aguarde.",
     cancel: "Cancelar",
     close: "Fechar janela de verificação",
+    audioError: "Não foi possível reproduzir o áudio. Gere um novo código para tentar novamente.",
+    codeImageAlt: "Imagem CAPTCHA do código a digitar",
     enterCodeFromImage: "Para confirmar que você não é um robô, digite o código da imagem abaixo."
   };
   globalThis.$altcha.i18n.set("pt-br", i18n$u);
@@ -8530,6 +8627,8 @@
     waitAlert: "Se verifică... te rugăm să aștepți.",
     cancel: "Anulare",
     close: "Închideți fereastra de verificare",
+    audioError: "Codul audio nu a putut fi redat. Obțineți un cod nou pentru a încerca din nou.",
+    codeImageAlt: "Imagine CAPTCHA cu codul de introdus",
     enterCodeFromImage: "Pentru a confirma că nu sunteți un robot, introduceți codul din imaginea de mai jos."
   };
   globalThis.$altcha.i18n.set("ro", i18n$t);
@@ -8551,6 +8650,8 @@
     waitAlert: "Идет проверка... Пожалуйста, подождите.",
     cancel: "Отмена",
     close: "Закрыть окно проверки",
+    audioError: "Не удалось воспроизвести аудио. Получите новый код, чтобы попробовать снова.",
+    codeImageAlt: "CAPTCHA-изображение с кодом для ввода",
     enterCodeFromImage: "Чтобы подтвердить, что вы не робот, введите код с изображения ниже."
   };
   globalThis.$altcha.i18n.set("ru", i18n$s);
@@ -8572,6 +8673,8 @@
     waitAlert: "Prebieha verifikácia... prosím čakajte.",
     cancel: "Zrušiť",
     close: "Zavrieť okno overenia",
+    audioError: "Zvuk sa nepodarilo prehrať. Získajte nový kód a skúste to znova.",
+    codeImageAlt: "Obrázok CAPTCHA s kódom na zadanie",
     enterCodeFromImage: "Na potvrdenie, že nie ste robot, zadajte kód z obrázka nižšie."
   };
   globalThis.$altcha.i18n.set("sk", i18n$r);
@@ -8593,6 +8696,8 @@
     waitAlert: "Preverjanje... prosim počakajte.",
     cancel: "Preklic",
     close: "Zapri okno za preverjanje",
+    audioError: "Zvočnega posnetka ni bilo mogoče predvajati. Pridobite novo kodo in poskusite znova.",
+    codeImageAlt: "Slika CAPTCHA s kodo za vnos",
     enterCodeFromImage: "Da potrdite, da niste robot, vnesite kodo s slike spodaj."
   };
   globalThis.$altcha.i18n.set("sl", i18n$q);
@@ -8614,6 +8719,8 @@
     waitAlert: "Duke verifikuar... ju lutem prisni.",
     cancel: "Anuloje",
     close: "Mbyll dritaren e verifikimit",
+    audioError: "Audio nuk mund të luhej. Merrni një kod të ri për të provuar përsëri.",
+    codeImageAlt: "Imazh CAPTCHA i kodit për t’u futur",
     enterCodeFromImage: "Për të konfirmuar që nuk jeni një robot, fusni kodin nga imazhi më poshtë."
   };
   globalThis.$altcha.i18n.set("sq", i18n$p);
@@ -8635,6 +8742,8 @@
     waitAlert: "Verifikacija u toku... molimo vas da sačekate.",
     cancel: "Otkaži",
     close: "Zatvori prozor za verifikaciju",
+    audioError: "Zvučni zapis nije moguće pustiti. Dobijte novi kod da biste pokušali ponovo.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("sr", i18n$o);
@@ -8656,6 +8765,8 @@
     waitAlert: "Verifierar... vänligen vänta.",
     cancel: "Avbryt",
     close: "Stäng verifieringsfönstret",
+    audioError: "Ljudet kunde inte spelas upp. Hämta en ny kod för att försöka igen.",
+    codeImageAlt: "CAPTCHA-bild med koden att ange",
     enterCodeFromImage: "För att bekräfta att du inte är en robot, ange koden från bilden nedan."
   };
   globalThis.$altcha.i18n.set("sv", i18n$n);
@@ -8677,6 +8788,8 @@
     waitAlert: "Doğrulama yapılıyor... lütfen bekleyin.",
     cancel: "İptal",
     close: "Doğrulama penceresini kapat",
+    audioError: "Ses oynatılamadı. Tekrar denemek için yeni kod alın.",
+    codeImageAlt: "Girilecek kodun CAPTCHA resmi",
     enterCodeFromImage: "Robot olmadığınızı doğrulamak için lütfen aşağıdaki resimdeki kodu girin."
   };
   globalThis.$altcha.i18n.set("tr", i18n$m);
@@ -8698,6 +8811,8 @@
     waitAlert: "Перевірка... будь ласка, зачекайте.",
     cancel: "Скасувати",
     close: "Закрити вікно перевірки",
+    audioError: "Не вдалося відтворити аудіо. Отримайте новий код, щоб спробувати ще раз.",
+    codeImageAlt: "CAPTCHA-зображення з кодом для введення",
     enterCodeFromImage: "Щоб підтвердити, що ви не робот, введіть код із зображення нижче."
   };
   globalThis.$altcha.i18n.set("uk", i18n$l);
@@ -8719,6 +8834,8 @@
     waitAlert: "Verifieer... wag asseblief.",
     cancel: "Kanselleer",
     close: "Maak verifikasievenster toe",
+    audioError: "Die klank kon nie gespeel word nie. Kry ’n nuwe kode om weer te probeer.",
+    codeImageAlt: "CAPTCHA-prentjie van die kode om in te voer",
     enterCodeFromImage: "Om te bevestig dat jy nie ’n robot is nie, voer die kode van die prentjie hieronder in."
   };
   globalThis.$altcha.i18n.set("af", i18n$k);
@@ -8740,6 +8857,8 @@
     waitAlert: "በማረጋገጥ ላይ... እባክዎ ይጠብቁ።",
     cancel: "ይቅር",
     close: "የማረጋገጫ መስኮቱን ዝጋ",
+    audioError: "ድምጹን ማጫወት አልተቻለም። እንደገና ለመሞከር አዲስ ኮድ ያግኙ።",
+    codeImageAlt: "የሚያስገቡት ኮድ የCAPTCHA ምስል",
     enterCodeFromImage: "ሮቦት አለመሆንዎን ለማረጋገጥ፣ ከታች ካለው ምስል ላይ ያለውን ኮድ ያስገቡ።"
   };
   globalThis.$altcha.i18n.set("am", i18n$j);
@@ -8761,6 +8880,8 @@
     waitAlert: "Inathibitisha... tafadhali subiri.",
     cancel: "Ghairi",
     close: "Funga dirisha la uthibitishaji",
+    audioError: "Sauti haikuweza kuchezwa. Pata nambari mpya ili ujaribu tena.",
+    codeImageAlt: "Picha ya CAPTCHA ya nambari ya kuweka",
     enterCodeFromImage: "Ili kuthibitisha kuwa wewe si roboti, tafadhali weka nambari kutoka kwenye picha hapa chini."
   };
   globalThis.$altcha.i18n.set("sw", i18n$i);
@@ -8782,6 +8903,8 @@
     waitAlert: "Ó ń ṣàdájọ́... ẹ jọ̀ọ́ ẹ duro.",
     cancel: "Fagbọsẹ",
     close: "Pa fèrèsé ìjẹ́rìísí dé",
+    audioError: "A kò lè ṣe ohun náà. Gba koodu tuntun láti gbìyànjú lẹ́ẹ̀kan sí i.",
+    codeImageAlt: "Aworan CAPTCHA ti koodu ti o yẹ ki o tẹ sii",
     enterCodeFromImage: "Lati jẹrisi pe iwọ kii ṣe ẹrọ, jọwọ tẹ koodu ti o wa lori aworan isalẹ sii."
   };
   globalThis.$altcha.i18n.set("yo", i18n$h);
@@ -8803,6 +8926,8 @@
     waitAlert: "যাচাই করা হচ্ছে... দয়া করে অপেক্ষা করুন।",
     cancel: "বাতিল করুন",
     close: "যাচাইকরণ উইন্ডো বন্ধ করুন",
+    audioError: "অডিও চালানো যায়নি। আবার চেষ্টা করতে নতুন কোড পান।",
+    codeImageAlt: "লিখতে হবে এমন কোডের CAPTCHA চিত্র",
     enterCodeFromImage: "আপনি রোবট নন তা নিশ্চিত করতে, নীচের চিত্র থেকে কোডটি লিখুন।"
   };
   globalThis.$altcha.i18n.set("bn", i18n$g);
@@ -8824,6 +8949,8 @@
     waitAlert: "מבצע אימות... אנא המתן.",
     cancel: "ביטול",
     close: "סגירת חלון האימות",
+    audioError: "לא ניתן היה להשמיע את השמע. קבלו קוד חדש כדי לנסות שוב.",
+    codeImageAlt: "תמונת CAPTCHA של הקוד להזנה",
     enterCodeFromImage: "כדי לאשר שאינך רובוט, הזן את הקוד מהתמונה למטה."
   };
   globalThis.$altcha.i18n.set("he", i18n$f);
@@ -8845,6 +8972,8 @@
     waitAlert: "सत्यापित किया जा रहा है... कृपया प्रतीक्षा करें।",
     cancel: "रद्द करें",
     close: "सत्यापन विंडो बंद करें",
+    audioError: "ऑडियो नहीं चलाया जा सका। फिर से प्रयास करने के लिए नया कोड प्राप्त करें।",
+    codeImageAlt: "दर्ज किए जाने वाले कोड की CAPTCHA छवि",
     enterCodeFromImage: "यह पुष्टि करने के लिए कि आप रोबोट नहीं हैं, नीचे दी गई छवि से कोड दर्ज करें।"
   };
   globalThis.$altcha.i18n.set("hi", i18n$e);
@@ -8866,6 +8995,8 @@
     waitAlert: "Memverifikasi... harap tunggu.",
     cancel: "Batal",
     close: "Tutup jendela verifikasi",
+    audioError: "Audio tidak dapat diputar. Dapatkan kode baru untuk mencoba lagi.",
+    codeImageAlt: "Gambar CAPTCHA berisi kode yang harus dimasukkan",
     enterCodeFromImage: "Untuk memastikan Anda bukan robot, masukkan kode dari gambar di bawah ini."
   };
   globalThis.$altcha.i18n.set("id", i18n$d);
@@ -8887,6 +9018,8 @@
     waitAlert: "確認中...少々お待ちください。",
     cancel: "キャンセル",
     close: "認証ウィンドウを閉じる",
+    audioError: "音声を再生できませんでした。新しいコードを表示して、もう一度お試しください。",
+    codeImageAlt: "入力するコードのCAPTCHA画像",
     enterCodeFromImage: "ロボットではないことを確認するため、下の画像のコードを入力してください。"
   };
   globalThis.$altcha.i18n.set("ja", i18n$c);
@@ -8908,6 +9041,8 @@
     waitAlert: "확인 중... 잠시만 기다려주세요.",
     cancel: "취소",
     close: "인증 창 닫기",
+    audioError: "오디오를 재생할 수 없습니다. 새 코드를 받아 다시 시도하세요.",
+    codeImageAlt: "입력할 코드의 CAPTCHA 이미지",
     enterCodeFromImage: "로봇이 아님을 확인하려면 아래 이미지의 코드를 입력하세요."
   };
   globalThis.$altcha.i18n.set("ko", i18n$b);
@@ -8929,6 +9064,8 @@
     waitAlert: "Тексерілуде... күте тұрыңыз.",
     cancel: "Болдыру",
     close: "Тексеру терезесін жабу",
+    audioError: "Аудионы ойнату мүмкін болмады. Қайталап көру үшін жаңа код алыңыз.",
+    codeImageAlt: "Енгізілетін кодтың CAPTCHA суреті",
     enterCodeFromImage: "Робот емес екеніңізді растау үшін төмендегі суреттегі кодты енгізіңіз."
   };
   globalThis.$altcha.i18n.set("kk", i18n$a);
@@ -8950,6 +9087,8 @@
     waitAlert: "पुष्टीकरण करत आहे... कृपया थोडा वेळ थांबा.",
     cancel: "रद्द करा",
     close: "पडताळणी विंडो बंद करा",
+    audioError: "ऑडिओ प्ले करता आला नाही. पुन्हा प्रयत्न करण्यासाठी नवीन कोड मिळवा.",
+    codeImageAlt: "टाकायच्या कोडची CAPTCHA प्रतिमा",
     enterCodeFromImage: "तुम्ही रोबोट नाही याची पुष्टी करण्यासाठी, कृपया खालील प्रतिमेतील कोड प्रविष्ट करा."
   };
   globalThis.$altcha.i18n.set("mr", i18n$9);
@@ -8971,6 +9110,8 @@
     waitAlert: "சரிபார்க்கப்படுகிறது... தயவுசெய்து காத்திருக்கவும்.",
     cancel: "ரத்துசெய்",
     close: "சரிபார்ப்பு சாளரத்தை மூடவும்",
+    audioError: "ஒலியை இயக்க முடியவில்லை. மீண்டும் முயற்சிக்க புதிய குறியீட்டைப் பெறவும்.",
+    codeImageAlt: "உள்ளிட வேண்டிய குறியீட்டின் CAPTCHA படம்",
     enterCodeFromImage: "நீங்கள் ரோபோ அல்ல என்பதை உறுதிப்படுத்த, கீழே உள்ள படத்திலிருந்து குறியீட்டை உள்ளிடவும்."
   };
   globalThis.$altcha.i18n.set("ta", i18n$8);
@@ -8992,6 +9133,8 @@
     waitAlert: "ధ్రువీకరణ జరుగుతుంది... దయచేసి వేచి ఉండండి.",
     cancel: "రద్దు చేయండి",
     close: "ధృవీకరణ విండోను మూసివేయండి",
+    audioError: "ఆడియోను ప్లే చేయడం సాధ్యపడలేదు. మళ్లీ ప్రయత్నించడానికి కొత్త కోడ్ పొందండి.",
+    codeImageAlt: "నమోదు చేయవలసిన కోడ్ యొక్క CAPTCHA చిత్రం",
     enterCodeFromImage: "మీరు రోబోట్ కాదని నిర్ధారించడానికి, దయచేసి క్రింది చిత్రంలో ఉన్న కోడ్‌ను నమోదు చేయండి."
   };
   globalThis.$altcha.i18n.set("te", i18n$7);
@@ -9013,6 +9156,8 @@
     waitAlert: "กำลังตรวจสอบ... กรุณารอ",
     cancel: "ยกเลิก",
     close: "ปิดหน้าต่างการยืนยัน",
+    audioError: "ไม่สามารถเล่นเสียงได้ รับรหัสใหม่เพื่อลองอีกครั้ง",
+    codeImageAlt: "รูปภาพ CAPTCHA ของรหัสที่ต้องป้อน",
     enterCodeFromImage: "เพื่อยืนยันว่าคุณไม่ใช่บอท โปรดป้อนรหัสจากรูปภาพด้านล่าง"
   };
   globalThis.$altcha.i18n.set("th", i18n$6);
@@ -9034,6 +9179,8 @@
     waitAlert: "توثیق ہو رہی ہے... براہ کرم انتظار کریں۔",
     cancel: "منسوخ کریں",
     close: "تصدیقی ونڈو بند کریں",
+    audioError: "آڈیو نہیں چلائی جا سکی۔ دوبارہ کوشش کرنے کے لیے نیا کوڈ حاصل کریں۔",
+    codeImageAlt: "درج کیے جانے والے کوڈ کی CAPTCHA تصویر",
     enterCodeFromImage: "یہ تصدیق کرنے کے لیے کہ آپ روبوٹ نہیں ہیں، براہ کرم نیچے دی گئی تصویر سے کوڈ درج کریں۔"
   };
   globalThis.$altcha.i18n.set("ur", i18n$5);
@@ -9055,6 +9202,8 @@
     waitAlert: "Tekshirilmoqda... iltimos kuting.",
     cancel: "Bekor qilish",
     close: "Tekshiruv oynasini yopish",
+    audioError: "Audioni ijro etib boʻlmadi. Qayta urinish uchun yangi kod oling.",
+    codeImageAlt: "Kiritiladigan kodning CAPTCHA rasmi",
     enterCodeFromImage: "Robot emasligingizni tasdiqlash uchun quyidagi rasmda koʻrsatilgan kodni kiriting."
   };
   globalThis.$altcha.i18n.set("uz", i18n$4);
@@ -9076,6 +9225,8 @@
     waitAlert: "Đang xác minh... vui lòng chờ.",
     cancel: "Hủy bỏ",
     close: "Đóng cửa sổ xác minh",
+    audioError: "Không thể phát âm thanh. Hãy lấy mã mới để thử lại.",
+    codeImageAlt: "Hình ảnh CAPTCHA chứa mã cần nhập",
     enterCodeFromImage: "Để xác nhận bạn không phải là robot, vui lòng nhập mã từ hình ảnh bên dưới."
   };
   globalThis.$altcha.i18n.set("vi", i18n$3);
@@ -9097,6 +9248,8 @@
     waitAlert: "正在验证... 请稍等。",
     cancel: "取消",
     close: "关闭验证窗口",
+    audioError: "无法播放音频。请获取新验证码后重试。",
+    codeImageAlt: "包含待输入验证码的 CAPTCHA 图片",
     enterCodeFromImage: "为确认您不是机器人，请输入下图中显示的验证码。"
   };
   globalThis.$altcha.i18n.set("zh-cn", i18n$2);
@@ -9104,6 +9257,8 @@
     ariaLinkLabel: "Altcha (官方網站，在新分頁中開啟)",
     cancel: "取消",
     close: "關閉驗證視窗",
+    audioError: "無法播放音訊。請取得新代碼後再試。",
+    codeImageAlt: "包含要輸入代碼嘅 CAPTCHA 圖片",
     enterCode: "輸入代碼",
     enterCodeAria: "輸入圖片入面嘅代碼。按空格鍵收聽代碼。",
     enterCodeFromImage: "為確認你唔係機械人，請輸入下面圖片入面嘅代碼。",
@@ -9139,6 +9294,8 @@
     waitAlert: "正在驗證... 請稍等。",
     cancel: "取消",
     close: "關閉驗證視窗",
+    audioError: "無法播放音訊。請取得新驗證碼後再試一次。",
+    codeImageAlt: "包含待輸入驗證碼的 CAPTCHA 圖片",
     enterCodeFromImage: "為確認您不是機器人，請輸入下方圖片中的驗證碼。"
   };
   globalThis.$altcha.i18n.set("zh-tw", i18n);

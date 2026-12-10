@@ -128,6 +128,8 @@
     waitAlert: "Verifika għaddejja... stenna ftit.",
     cancel: "Ikkanċella",
     close: "Agħlaq it-tieqa tal-verifika",
+    audioError: "L-awdjo ma setax jindaqq. Ikseb kodiċi ġdid biex terġa’ tipprova.",
+    codeImageAlt: "Immaġni CAPTCHA tal-kodiċi li trid iddaħħal",
     enterCodeFromImage: "Biex tikkonferma li m’intix robot, daħħal il-kodiċi mill-immaġni hawn taħt."
   };
   globalThis.$altcha.i18n.set("mt", i18n);

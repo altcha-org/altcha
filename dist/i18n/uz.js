@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Tekshirilmoqda... iltimos kuting.",
   cancel: "Bekor qilish",
   close: "Tekshiruv oynasini yopish",
+  audioError: "Audioni ijro etib boʻlmadi. Qayta urinish uchun yangi kod oling.",
+  codeImageAlt: "Kiritiladigan kodning CAPTCHA rasmi",
   enterCodeFromImage: "Robot emasligingizni tasdiqlash uchun quyidagi rasmda koʻrsatilgan kodni kiriting."
 };
 globalThis.$altcha.i18n.set("uz", i18n);

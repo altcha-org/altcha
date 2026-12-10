@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "מבצע אימות... אנא המתן.",
   cancel: "ביטול",
   close: "סגירת חלון האימות",
+  audioError: "לא ניתן היה להשמיע את השמע. קבלו קוד חדש כדי לנסות שוב.",
+  codeImageAlt: "תמונת CAPTCHA של הקוד להזנה",
   enterCodeFromImage: "כדי לאשר שאינך רובוט, הזן את הקוד מהתמונה למטה."
 };
 globalThis.$altcha.i18n.set("he", i18n);

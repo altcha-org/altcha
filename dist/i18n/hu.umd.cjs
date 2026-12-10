@@ -128,6 +128,8 @@
     waitAlert: "Ellenőrzés folyamatban... kérlek várj.",
     cancel: "Mégse",
     close: "Ellenőrző ablak bezárása",
+    audioError: "A hangot nem sikerült lejátszani. Kérjen új kódot az újrapróbálkozáshoz.",
+    codeImageAlt: "CAPTCHA-kép a beírandó kóddal",
     enterCodeFromImage: "Annak megerősítéséhez, hogy nem robot, adja meg az alábbi képen látható kódot."
   };
   globalThis.$altcha.i18n.set("hu", i18n);

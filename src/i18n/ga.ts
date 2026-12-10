@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Fíorú ar siúl... fan go fóill.',
 	cancel: 'Cealaigh',
 	close: 'Dún an fhuinneog fíoraithe',
+	audioError: 'Níorbh fhéidir an fhuaim a sheinm. Faigh cód nua chun triail eile a bhaint as.',
+	codeImageAlt: 'Íomhá CAPTCHA den chód le cur isteach',
 	enterCodeFromImage: 'Chun a dhearbhú nach róbat thú, cuir isteach an cód ón íomhá thíos.'
 };
 

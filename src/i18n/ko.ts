@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: '확인 중... 잠시만 기다려주세요.',
 	cancel: '취소',
 	close: '인증 창 닫기',
+	audioError: '오디오를 재생할 수 없습니다. 새 코드를 받아 다시 시도하세요.',
+	codeImageAlt: '입력할 코드의 CAPTCHA 이미지',
 	enterCodeFromImage: '로봇이 아님을 확인하려면 아래 이미지의 코드를 입력하세요.'
 };
 

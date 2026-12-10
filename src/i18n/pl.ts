@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Trwa weryfikacja... proszę czekać.',
 	cancel: 'Anuluj',
 	close: 'Zamknij okno weryfikacji',
+	audioError: 'Nie udało się odtworzyć dźwięku. Pokaż nowy kod, aby spróbować ponownie.',
+	codeImageAlt: 'Obrazek CAPTCHA z kodem do wpisania',
 	enterCodeFromImage: 'Aby potwierdzić, że nie jesteś robotem, wprowadź kod z poniższego obrazka.'
 };
 

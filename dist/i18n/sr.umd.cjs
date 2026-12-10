@@ -128,6 +128,8 @@
     waitAlert: "Verifikacija u toku... molimo vas da sačekate.",
     cancel: "Otkaži",
     close: "Zatvori prozor za verifikaciju",
+    audioError: "Zvučni zapis nije moguće pustiti. Dobijte novi kod da biste pokušali ponovo.",
+    codeImageAlt: "CAPTCHA slika koda za unos",
     enterCodeFromImage: "Da biste potvrdili da niste robot, unesite kod sa slike ispod."
   };
   globalThis.$altcha.i18n.set("sr", i18n);

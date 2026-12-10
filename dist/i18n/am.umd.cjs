@@ -128,6 +128,8 @@
     waitAlert: "በማረጋገጥ ላይ... እባክዎ ይጠብቁ።",
     cancel: "ይቅር",
     close: "የማረጋገጫ መስኮቱን ዝጋ",
+    audioError: "ድምጹን ማጫወት አልተቻለም። እንደገና ለመሞከር አዲስ ኮድ ያግኙ።",
+    codeImageAlt: "የሚያስገቡት ኮድ የCAPTCHA ምስል",
     enterCodeFromImage: "ሮቦት አለመሆንዎን ለማረጋገጥ፣ ከታች ካለው ምስል ላይ ያለውን ኮድ ያስገቡ።"
   };
   globalThis.$altcha.i18n.set("am", i18n);

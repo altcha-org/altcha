@@ -220,6 +220,9 @@
 		`altcha-checkbox-${props.id || Math.floor(Math.random() * 1e12).toString(16)}`
 	);
 
+	/** Unique ID of the code-challenge title, which names the modal dialog */
+	const codeChallengeTitleId = `altcha-code-challenge-title-${Math.floor(Math.random() * 1e12).toString(16)}`;
+
 	/** Resolves the correct checkbox component based on config.type */
 	const CheckboxComponent = $derived(getCheckboxComponent(config.type));
 
@@ -1572,7 +1575,12 @@
 				}}
 				placement={config.popoverPlacement}
 				role="dialog"
-				aria-label={strings.verificationRequired}
+				aria-label={config.codeChallengeDisplay === 'standard'
+					? strings.verificationRequired
+					: undefined}
+				aria-labelledby={config.codeChallengeDisplay === 'standard'
+					? undefined
+					: codeChallengeTitleId}
 				{dir}
 				{updateUISignal}
 			>
@@ -1585,6 +1593,7 @@
 					{codeChallenge}
 					{config}
 					{strings}
+					titleId={codeChallengeTitleId}
 				/>
 
 				{#if showFooter && config.codeChallengeDisplay !== 'standard'}

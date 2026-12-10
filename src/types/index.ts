@@ -416,7 +416,9 @@ export interface SolveChallengeOptions {
 
 export interface Strings {
 	ariaLinkLabel: string;
+	audioError: string;
 	close: string;
+	codeImageAlt: string;
 	enterCode: string;
 	enterCodeAria: string;
 	error: string;

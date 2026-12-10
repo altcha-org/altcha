@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Se verifică... te rugăm să aștepți.',
 	cancel: 'Anulare',
 	close: 'Închideți fereastra de verificare',
+	audioError: 'Codul audio nu a putut fi redat. Obțineți un cod nou pentru a încerca din nou.',
+	codeImageAlt: 'Imagine CAPTCHA cu codul de introdus',
 	enterCodeFromImage:
 		'Pentru a confirma că nu sunteți un robot, introduceți codul din imaginea de mai jos.'
 };

@@ -128,6 +128,8 @@
     waitAlert: "Đang xác minh... vui lòng chờ.",
     cancel: "Hủy bỏ",
     close: "Đóng cửa sổ xác minh",
+    audioError: "Không thể phát âm thanh. Hãy lấy mã mới để thử lại.",
+    codeImageAlt: "Hình ảnh CAPTCHA chứa mã cần nhập",
     enterCodeFromImage: "Để xác nhận bạn không phải là robot, vui lòng nhập mã từ hình ảnh bên dưới."
   };
   globalThis.$altcha.i18n.set("vi", i18n);

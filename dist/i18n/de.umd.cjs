@@ -128,6 +128,8 @@
     waitAlert: "Überprüfung läuft... bitte warten.",
     cancel: "Abbrechen",
     close: "Überprüfungsfenster schließen",
+    audioError: "Das Audio konnte nicht abgespielt werden. Lassen Sie einen neuen Code anzeigen, um es erneut zu versuchen.",
+    codeImageAlt: "CAPTCHA-Bild des einzugebenden Codes",
     enterCodeFromImage: "Um zu bestätigen, dass Sie kein Roboter sind, geben Sie den Code aus dem Bild unten ein."
   };
   globalThis.$altcha.i18n.set("de", i18n);

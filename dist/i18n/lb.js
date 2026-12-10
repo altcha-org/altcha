@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Verifizéieren... waart wgl.",
   cancel: "Ofbriechen",
   close: "Verifikatiounsfënster zoumaachen",
+  audioError: "D’Audio konnt net ofgespillt ginn. Kritt en neie Code, fir et nach eng Kéier ze probéieren.",
+  codeImageAlt: "CAPTCHA-Bild vum Code fir anzeginn",
   enterCodeFromImage: "Fir ze bestätegen, datt dir keen Robot sidd, gitt de Code aus dem Bild hei drënner an."
 };
 globalThis.$altcha.i18n.set("lb", i18n);

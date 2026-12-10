@@ -128,6 +128,8 @@
     waitAlert: "Prebieha verifikácia... prosím čakajte.",
     cancel: "Zrušiť",
     close: "Zavrieť okno overenia",
+    audioError: "Zvuk sa nepodarilo prehrať. Získajte nový kód a skúste to znova.",
+    codeImageAlt: "Obrázok CAPTCHA s kódom na zadanie",
     enterCodeFromImage: "Na potvrdenie, že nie ste robot, zadajte kód z obrázka nižšie."
   };
   globalThis.$altcha.i18n.set("sk", i18n);

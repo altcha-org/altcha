@@ -2887,8 +2887,10 @@ globalThis.$altcha = globalThis.$altcha || {
 };
 const i18n = {
   ariaLinkLabel: "Altcha (official website, opens in new tab)",
+  audioError: "The audio could not be played. Get a new code to try again.",
   cancel: "Cancel",
   close: "Close verification window",
+  codeImageAlt: "CAPTCHA image of the code to enter",
   enterCode: "Enter code",
   enterCodeAria: "Enter the code from the image. Press Space to hear the code.",
   enterCodeFromImage: "To confirm you’re not a robot, enter the code from the image below.",
@@ -5602,10 +5604,10 @@ var root_4$1 = /* @__PURE__ */ from_html(`<button type="button" class="altcha-bu
 var root_5$1 = /* @__PURE__ */ from_html(`<!> <button type="button" class="altcha-button altcha-button-secondary"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2V4C16.4183 4 20 7.58172 20 12C20 16.4183 16.4183 20 12 20C7.58172 20 4 16.4183 4 12C4 9.25022 5.38734 6.82447 7.50024 5.38451L7.5 8H9.5V2L3.5 2V4L5.99918 3.99989C3.57075 5.82434 2 8.72873 2 12Z"></path></svg></button>`, 1);
 var root_6$1 = /* @__PURE__ */ from_html(`<div class="altcha-code-challenge-title" role="heading" aria-level="2"> </div>`);
 var root_7$1 = /* @__PURE__ */ from_html(`<audio hidden="" autoplay=""></audio>`);
-var root_8$1 = /* @__PURE__ */ from_html(`<div class="altcha-code-challenge"><form data-code-challenge="true"><!> <p class="altcha-code-challenge-text"> </p> <img class="altcha-code-challenge-image" alt=""/> <div class="altcha-code-challenge-row"><!> <input type="text" class="altcha-input" autocomplete="off" name="" required=""/> <!></div> <div class="altcha-code-challenge-buttons"><button type="submit" class="altcha-button"> </button> <button type="button" class="altcha-button altcha-button-secondary"> </button></div></form> <!></div>`);
+var root_8$1 = /* @__PURE__ */ from_html(`<div class="altcha-code-challenge"><form data-code-challenge="true"><!> <p class="altcha-code-challenge-text"> </p> <img class="altcha-code-challenge-image"/> <div class="altcha-sr-only" role="status"> </div> <div class="altcha-code-challenge-row"><!> <input type="text" class="altcha-input" autocomplete="off" name="" required=""/> <!></div> <div class="altcha-code-challenge-buttons"><button type="submit" class="altcha-button"> </button> <button type="button" class="altcha-button altcha-button-secondary"> </button></div></form> <!></div>`);
 function Code($$anchor, $$props) {
   push($$props, true);
-  let audioUrl = prop($$props, "audioUrl"), codeChallenge = prop($$props, "codeChallenge"), config = prop($$props, "config"), imageUrl = prop($$props, "imageUrl"), onCancel = prop($$props, "onCancel"), onReload = prop($$props, "onReload"), onSubmit = prop($$props, "onSubmit"), strings = prop($$props, "strings");
+  let audioUrl = prop($$props, "audioUrl"), codeChallenge = prop($$props, "codeChallenge"), config = prop($$props, "config"), imageUrl = prop($$props, "imageUrl"), onCancel = prop($$props, "onCancel"), onReload = prop($$props, "onReload"), onSubmit = prop($$props, "onSubmit"), strings = prop($$props, "strings"), titleId = prop($$props, "titleId");
   let audioState = /* @__PURE__ */ state(void 0);
   let elAudio = /* @__PURE__ */ state(void 0);
   let elAudioButton = /* @__PURE__ */ state(void 0);
@@ -5642,7 +5644,9 @@ function Code($$anchor, $$props) {
     set(audioState, AudioState.PLAYING, true);
   }
   function onAudioPause() {
-    set(audioState, AudioState.PAUSED, true);
+    if (get(audioState) !== AudioState.ERROR) {
+      set(audioState, AudioState.PAUSED, true);
+    }
   }
   function onInputKeyDown(ev) {
     if (ev.code === "Space" && codeChallenge().audio) {
@@ -5658,7 +5662,7 @@ function Code($$anchor, $$props) {
   }
   function startAudio(el) {
     el.play().catch((err) => {
-      if (!(err instanceof DOMException && err.name === "AbortError")) {
+      if (!(err instanceof DOMException && (err.name === "AbortError" || err.name === "NotSupportedError"))) {
         throw err;
       }
     });
@@ -5741,6 +5745,13 @@ function Code($$anchor, $$props) {
     set strings($$value) {
       strings($$value);
       flushSync();
+    },
+    get titleId() {
+      return titleId();
+    },
+    set titleId($$value) {
+      titleId($$value);
+      flushSync();
     }
   };
   var div = root_8$1();
@@ -5781,10 +5792,19 @@ function Code($$anchor, $$props) {
           bind_this(button, ($$value) => set(elAudioButton, $$value), () => get(elAudioButton));
           template_effect(() => {
             set_attribute(button, "title", strings().getAudioChallenge);
-            button.disabled = get(audioState) === AudioState.LOADING || get(audioState) === AudioState.ERROR;
-            set_attribute(button, "aria-label", get(audioState) === AudioState.LOADING ? strings().loading : strings().getAudioChallenge);
+            set_attribute(button, "aria-disabled", get(audioState) === AudioState.LOADING || get(audioState) === AudioState.ERROR ? "true" : void 0);
+            set_attribute(button, "aria-label", strings().getAudioChallenge);
           });
-          event("click", button, () => onPlayAudio(), true);
+          event(
+            "click",
+            button,
+            () => {
+              if (get(audioState) !== AudioState.ERROR) {
+                onPlayAudio();
+              }
+            },
+            true
+          );
           append($$anchor3, button);
         };
         if_block(node, ($$render) => {
@@ -5804,7 +5824,10 @@ function Code($$anchor, $$props) {
       var consequent_4 = ($$anchor2) => {
         var div_2 = root_6$1();
         var text2 = only_child(div_2, true);
-        template_effect(() => set_text(text2, strings().verificationRequired));
+        template_effect(() => {
+          set_attribute(div_2, "id", titleId());
+          set_text(text2, strings().verificationRequired);
+        });
         append($$anchor2, div_2);
       };
       if_block(node_2, ($$render) => {
@@ -5815,7 +5838,9 @@ function Code($$anchor, $$props) {
     var text_1 = only_child(p, true);
     var img = sibling(p, 2);
     var div_3 = sibling(img, 2);
-    var node_3 = child(div_3);
+    var text_2 = only_child(div_3, true);
+    var div_4 = sibling(div_3, 2);
+    var node_3 = child(div_4);
     {
       var consequent_5 = ($$anchor2) => {
         actions($$anchor2);
@@ -5837,27 +5862,27 @@ function Code($$anchor, $$props) {
         if (config().codeChallengeButtonsPlacement !== "start") $$render(consequent_6);
       });
     }
-    reset(div_3);
-    var div_4 = sibling(div_3, 2);
-    var button_2 = child(div_4);
-    var text_2 = only_child(button_2, true);
-    var button_3 = sibling(button_2, 2);
-    var text_3 = only_child(button_3, true);
     reset(div_4);
+    var div_5 = sibling(div_4, 2);
+    var button_2 = child(div_5);
+    var text_3 = only_child(button_2, true);
+    var button_3 = sibling(button_2, 2);
+    var text_4 = only_child(button_3, true);
+    reset(div_5);
     reset(form);
     template_effect(() => {
       set_text(text_1, strings().enterCodeFromImage);
       set_attribute(img, "src", imageUrl());
+      set_attribute(img, "alt", strings().codeImageAlt);
+      set_text(text_2, get(audioState) === AudioState.LOADING ? strings().loading : get(audioState) === AudioState.ERROR ? strings().audioError : "");
       set_attribute(input, "minlength", codeChallenge().length || 1);
       set_attribute(input, "maxlength", codeChallenge().length);
       set_attribute(input, "placeholder", strings().enterCode);
-      set_attribute(input, "aria-label", !codeChallenge().audio ? void 0 : get(audioState) === AudioState.LOADING ? strings().loading : get(audioState) === AudioState.PLAYING ? "" : strings().enterCodeAria);
-      set_attribute(input, "aria-live", get(audioState) ? "assertive" : "polite");
-      set_attribute(input, "aria-busy", get(audioState) === AudioState.LOADING);
+      set_attribute(input, "aria-label", codeChallenge().audio ? strings().enterCodeAria : void 0);
       set_attribute(button_2, "aria-label", strings().verify);
-      set_text(text_2, strings().verify);
+      set_text(text_3, strings().verify);
       set_attribute(button_3, "aria-label", strings().cancel);
-      set_text(text_3, strings().cancel);
+      set_text(text_4, strings().cancel);
     });
     delegated("keydown", input, onInputKeyDown);
     bind_value(input, () => get(code), ($$value) => set(code, $$value));
@@ -5896,7 +5921,8 @@ create_custom_element(
     onCancel: {},
     onReload: {},
     onSubmit: {},
-    strings: {}
+    strings: {},
+    titleId: {}
   },
   [],
   [],
@@ -6628,6 +6654,7 @@ function Widget($$anchor, $$props) {
     ...get(userConfig)
   }));
   const checkboxId = /* @__PURE__ */ user_derived(() => `altcha-checkbox-${$$props.id || Math.floor(Math.random() * 1e12).toString(16)}`);
+  const codeChallengeTitleId = `altcha-code-challenge-title-${Math.floor(Math.random() * 1e12).toString(16)}`;
   const CheckboxComponent = /* @__PURE__ */ user_derived(() => getCheckboxComponent(get(config).type));
   const auto = /* @__PURE__ */ user_derived(() => get(config).auto);
   const loading = /* @__PURE__ */ user_derived(() => get(currentState) === State.VERIFYING);
@@ -7664,6 +7691,8 @@ function Widget($$anchor, $$props) {
       key(node_11, () => get(codeChallenge), ($$anchor3) => {
         {
           let $0 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay !== "standard");
+          let $1 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay === "standard" ? get(strings).verificationRequired : void 0);
+          let $2 = /* @__PURE__ */ user_derived(() => get(config).codeChallengeDisplay === "standard" ? void 0 : codeChallengeTitleId);
           Popover($$anchor3, {
             get anchor() {
               return get(elRoot);
@@ -7685,7 +7714,10 @@ function Widget($$anchor, $$props) {
             },
             role: "dialog",
             get "aria-label"() {
-              return get(strings).verificationRequired;
+              return get($1);
+            },
+            get "aria-labelledby"() {
+              return get($2);
             },
             get dir() {
               return get(dir);
@@ -7714,6 +7746,9 @@ function Widget($$anchor, $$props) {
                 },
                 get strings() {
                   return get(strings);
+                },
+                get titleId() {
+                  return codeChallengeTitleId;
                 }
               });
               var node_13 = sibling(node_12, 2);

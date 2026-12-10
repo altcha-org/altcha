@@ -128,6 +128,8 @@
     waitAlert: "Kinnitamine... palun oota.",
     cancel: "Tühista",
     close: "Sulge kinnitusaken",
+    audioError: "Heli ei õnnestunud esitada. Proovimiseks hangi uus kood.",
+    codeImageAlt: "Sisestatava koodi CAPTCHA-pilt",
     enterCodeFromImage: "Kinnitamaks, et te ei ole robot, sisestage alloleval pildil olev kood."
   };
   globalThis.$altcha.i18n.set("et", i18n);

@@ -128,6 +128,8 @@
     waitAlert: "Memverifikasi... harap tunggu.",
     cancel: "Batal",
     close: "Tutup jendela verifikasi",
+    audioError: "Audio tidak dapat diputar. Dapatkan kode baru untuk mencoba lagi.",
+    codeImageAlt: "Gambar CAPTCHA berisi kode yang harus dimasukkan",
     enterCodeFromImage: "Untuk memastikan Anda bukan robot, masukkan kode dari gambar di bawah ini."
   };
   globalThis.$altcha.i18n.set("id", i18n);

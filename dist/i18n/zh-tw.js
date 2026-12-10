@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "正在驗證... 請稍等。",
   cancel: "取消",
   close: "關閉驗證視窗",
+  audioError: "無法播放音訊。請取得新驗證碼後再試一次。",
+  codeImageAlt: "包含待輸入驗證碼的 CAPTCHA 圖片",
   enterCodeFromImage: "為確認您不是機器人，請輸入下方圖片中的驗證碼。"
 };
 globalThis.$altcha.i18n.set("zh-tw", i18n);

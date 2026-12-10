@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Verificerer... vent venligst.',
 	cancel: 'Annuller',
 	close: 'Luk bekræftelsesvinduet',
+	audioError: 'Lyden kunne ikke afspilles. Få en ny kode for at prøve igen.',
+	codeImageAlt: 'CAPTCHA-billede af koden, der skal indtastes',
 	enterCodeFromImage:
 		'For at bekræfte, at du ikke er en robot, skal du indtaste koden fra billedet herunder.'
 };

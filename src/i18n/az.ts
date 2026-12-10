@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Təsdiqlənir... zəhmət olmasa gözləyin.',
 	cancel: 'İmtina et',
 	close: 'Doğrulama pəncərəsini bağla',
+	audioError: 'Səsi oxutmaq mümkün olmadı. Yenidən cəhd etmək üçün yeni kod alın.',
+	codeImageAlt: 'Daxil ediləcək kodun CAPTCHA şəkli',
 	enterCodeFromImage: 'Robot olmadığınızı təsdiqləmək üçün aşağıdakı şəkildəki kodu daxil edin.'
 };
 

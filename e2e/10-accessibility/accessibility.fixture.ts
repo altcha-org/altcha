@@ -96,11 +96,13 @@ describe('Accessibility', () => {
 	describe('code challenge', () => {
 		test('should expose the instruction as a paragraph and name the controls', async () => {
 			const { elInput, elPopover } = await openCodeChallenge();
-			const { enterCodeAria, enterCodeFromImage, getAudioChallenge, reload } = strings();
+			const { codeImageAlt, enterCodeAria, enterCodeFromImage, getAudioChallenge, reload } =
+				strings();
 			expect(elPopover.querySelector('p.altcha-code-challenge-text')?.textContent?.trim()).toBe(
 				enterCodeFromImage
 			);
 			expect(elPopover.querySelector('[role="heading"]')).toBeNull();
+			expect(elPopover.querySelector('img')?.alt).toBe(codeImageAlt);
 			expect(elInput.getAttribute('aria-label')).toBe(enterCodeAria);
 			const labels = [...elPopover.querySelectorAll('.altcha-code-challenge-row button')].map(
 				(button) => button.getAttribute('aria-label')
@@ -116,6 +118,59 @@ describe('Accessibility', () => {
 				(button) => button.getAttribute('aria-label')
 			);
 			expect(labels).toEqual([strings().reload]);
+		});
+
+		test('should announce audio loading in a status region and keep the audio button focused', async () => {
+			const { elInput, elPopover } = await openCodeChallenge({
+				challenge: {
+					...challenge,
+					codeChallenge: { ...challenge.codeChallenge!, audio: '/code-challenge-en.wav' }
+				},
+				codeChallengeButtonsPlacement: 'start'
+			});
+			const elAudioButton = elPopover.querySelector<HTMLButtonElement>(
+				`button[aria-label="${strings().getAudioChallenge}"]`
+			)!;
+			const elStatus = elPopover.querySelector('[role="status"]')!;
+			// Status text with the audio button state at each announcement
+			const announced: string[] = [];
+			const observer = new MutationObserver(() =>
+				announced.push(
+					[
+						elStatus.textContent!.trim(),
+						String(elAudioButton.getAttribute('aria-disabled')),
+						document.activeElement === elAudioButton
+					].join('|')
+				)
+			);
+			observer.observe(elStatus, { characterData: true, childList: true, subtree: true });
+			await expectFocus(elAudioButton);
+			await userEvent.keyboard('{Enter}');
+			// Loading, then playing: the announcement is cleared so it does not talk over the audio
+			await vi.waitFor(() => expect(announced.at(-1)).toBe('|null|true'));
+			observer.disconnect();
+			expect(announced[0]).toBe(`${strings().loading}|true|true`);
+			expect(elAudioButton.disabled).toBe(false);
+			expect(elAudioButton.getAttribute('aria-label')).toBe(strings().getAudioChallenge);
+			expect(elInput.getAttribute('aria-label')).toBe(strings().enterCodeAria);
+			expect(elInput.hasAttribute('aria-live')).toBe(false);
+		});
+
+		test('should announce an audio error and keep the inert audio button focused', async () => {
+			// `/audio.wav` does not exist
+			const { elPopover } = await openCodeChallenge({ codeChallengeButtonsPlacement: 'start' });
+			const elAudioButton = elPopover.querySelector<HTMLButtonElement>(
+				`button[aria-label="${strings().getAudioChallenge}"]`
+			)!;
+			const elStatus = elPopover.querySelector('[role="status"]')!;
+			await expectFocus(elAudioButton);
+			await userEvent.keyboard('{Enter}');
+			await vi.waitFor(() => expect(elStatus.textContent!.trim()).toBe(strings().audioError));
+			expect(elAudioButton.getAttribute('aria-disabled')).toBe('true');
+			expect(document.activeElement).toBe(elAudioButton);
+			// Inert: activating it again keeps the error
+			await userEvent.keyboard('{Enter}');
+			expect(elStatus.textContent!.trim()).toBe(strings().audioError);
 		});
 
 		test('should keep the instruction paragraph styled against host page rules', async () => {
@@ -152,6 +207,7 @@ describe('Accessibility', () => {
 		test('should close the standard popover with Escape from inside, without aria-modal', async () => {
 			const { elInput, elPopover } = await openCodeChallenge();
 			expect(elPopover.hasAttribute('aria-modal')).toBe(false);
+			expect(elPopover.getAttribute('aria-label')).toBe(strings().verificationRequired);
 			expect(elPopover.querySelector('.altcha-popover-close')).toBeNull();
 			await expectFocus(elInput);
 			await userEvent.keyboard('{Escape}');
@@ -166,6 +222,9 @@ describe('Accessibility', () => {
 				const elHeading = elPopover.querySelector('[role="heading"]')!;
 				expect(elHeading.getAttribute('aria-level')).toBe('2');
 				expect(elHeading.textContent?.trim()).toBe(strings().verificationRequired);
+				expect(elHeading.id).not.toBe('');
+				expect(elPopover.getAttribute('aria-labelledby')).toBe(elHeading.id);
+				expect(elPopover.hasAttribute('aria-label')).toBe(false);
 				const elClose = elPopover.querySelector('.altcha-popover-close')!;
 				expect(elClose.tagName).toBe('BUTTON');
 				expect(elClose.getAttribute('aria-label')).toBe(strings().close);

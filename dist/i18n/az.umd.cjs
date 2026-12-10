@@ -128,6 +128,8 @@
     waitAlert: "Təsdiqlənir... zəhmət olmasa gözləyin.",
     cancel: "İmtina et",
     close: "Doğrulama pəncərəsini bağla",
+    audioError: "Səsi oxutmaq mümkün olmadı. Yenidən cəhd etmək üçün yeni kod alın.",
+    codeImageAlt: "Daxil ediləcək kodun CAPTCHA şəkli",
     enterCodeFromImage: "Robot olmadığınızı təsdiqləmək üçün aşağıdakı şəkildəki kodu daxil edin."
   };
   globalThis.$altcha.i18n.set("az", i18n);

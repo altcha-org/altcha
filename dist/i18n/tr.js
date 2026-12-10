@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Doğrulama yapılıyor... lütfen bekleyin.",
   cancel: "İptal",
   close: "Doğrulama penceresini kapat",
+  audioError: "Ses oynatılamadı. Tekrar denemek için yeni kod alın.",
+  codeImageAlt: "Girilecek kodun CAPTCHA resmi",
   enterCodeFromImage: "Robot olmadığınızı doğrulamak için lütfen aşağıdaki resimdeki kodu girin."
 };
 globalThis.$altcha.i18n.set("tr", i18n);

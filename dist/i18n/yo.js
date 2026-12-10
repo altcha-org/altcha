@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "Ó ń ṣàdájọ́... ẹ jọ̀ọ́ ẹ duro.",
   cancel: "Fagbọsẹ",
   close: "Pa fèrèsé ìjẹ́rìísí dé",
+  audioError: "A kò lè ṣe ohun náà. Gba koodu tuntun láti gbìyànjú lẹ́ẹ̀kan sí i.",
+  codeImageAlt: "Aworan CAPTCHA ti koodu ti o yẹ ki o tẹ sii",
   enterCodeFromImage: "Lati jẹrisi pe iwọ kii ṣe ẹrọ, jọwọ tẹ koodu ti o wa lori aworan isalẹ sii."
 };
 globalThis.$altcha.i18n.set("yo", i18n);

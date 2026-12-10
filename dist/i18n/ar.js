@@ -124,6 +124,8 @@ const i18n = {
   waitAlert: "جارٍ التحقق... يرجى الانتظار.",
   cancel: "إلغاء",
   close: "إغلاق نافذة التحقق",
+  audioError: "تعذّر تشغيل الصوت. احصل على رمز جديد للمحاولة مرة أخرى.",
+  codeImageAlt: "صورة CAPTCHA للرمز المطلوب إدخاله",
   enterCodeFromImage: "للتأكيد على أنك لست روبوتاً، أدخل الرمز الظاهر في الصورة أدناه."
 };
 globalThis.$altcha.i18n.set("ar", i18n);

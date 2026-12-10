@@ -19,6 +19,8 @@ const i18n = {
 	waitAlert: 'Vahvistetaan... odota hetki.',
 	cancel: 'Peruuta',
 	close: 'Sulje vahvistusikkuna',
+	audioError: 'Ääntä ei voitu toistaa. Hae uusi koodi ja yritä uudelleen.',
+	codeImageAlt: 'CAPTCHA-kuva syötettävästä koodista',
 	enterCodeFromImage: 'Vahvista, ettet ole robotti, syöttämällä alla olevan kuvan koodi.'
 };
 

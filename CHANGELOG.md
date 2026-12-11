@@ -1,5 +1,28 @@
 # Change Log
 
+## [3.9.0] - 2026-12-11
+
+- Fix: the bundled proof-of-work workers (`SHA-*`, `PBKDF2/*`) keep loading in WebKit after its network process restarts (e.g. iOS Safari after the tab sat in the background): each worker now starts from a freshly created `Blob` instead of one created at page load, which WebKit could no longer read, so every verification failed until a reload [#212]
+- Fix: with `display="bar"`, the bar slides in by its own height instead of from a viewport height away, so after a reset it is visible from the start of the next verification instead of only appearing at its end (when an `auto="onsubmit"` form may already be submitted)
+- Fix: the `altcha/external` UMD builds (`altcha.umd.cjs`, `altcha.umd.min.cjs`) no longer inject the widget styles as an inline `<style>` element, matching the ESM build: they are now CSP-friendly, no longer duplicate `altcha/altcha.css`, and can be required during SSR without `document is not defined`. Load `altcha/altcha.css` (`dist/external/altcha.css`) alongside them
+- Fix: `altcha/i18n/all` and the `altcha/i18n` bundle include Armenian (`hy`), Azerbaijani (`az`), Georgian (`ka`), Macedonian (`mk`), Montenegrin (`me`) and Turkmen (`tk`), which were only available as individual imports
+- Fix: with `auto="onsubmit"`, completing a code challenge (or server verification via `verifyUrl`) after clicking the checkbox no longer submits the form; the form is only re-submitted when a form submission started the verification, and only once
+- Fix: `altcha/types/{generic,jsx,react,svelte}` import their dependencies with explicit `.js` extensions, so importing them in native Node ESM no longer fails with `ERR_MODULE_NOT_FOUND`, and their declarations resolve with `moduleResolution: "nodenext"` [#210]
+- Fix: labels longer than the default (e.g. some translations) keep a gap from the checkbox and the logo instead of touching them [#211]
+- Change: widget styles use CSS logical properties, so the right-to-left layout follows the computed text direction (`dir` attribute or CSS `direction`) of the widget and its ancestors; in RTL, the overlay close button now also moves to the left. Supported browsers updated to Chrome/Edge 107+, Firefox 104+, Safari 15.4+ [#208]
+- Fix: `serverVerificationFields` no longer fails in Safari before 16.4 when a sent field contains a line break
+- Fix (accessibility): the code-challenge input placeholder and border meet WCAG contrast (4.5:1 and 3:1 on the default light theme); new CSS variables `--altcha-input-border-color` and `--altcha-input-placeholder-color`
+- Fix (accessibility): built-in themes meet WCAG contrast in light and dark color schemes: `wireframe` audio/reload icons and secondary button text, `aqua` and `cyberpunk` primary button text, `aqua` switch toggle (light) and input/checkbox borders (dark), `business`, `cupcake` and `lime` input/checkbox borders, `cyberpunk` and `lime` input placeholder, `caramel` footer text
+- Fix (accessibility): the code-challenge modal (`codeChallengeDisplay: 'overlay'` or `'bottomsheet'`) has `aria-modal="true"`, keeps Tab and Shift+Tab inside the modal, and closes with Escape from anywhere (the `standard` popover closes with Escape when focus is inside it); focus returns to the checkbox when the popover closes
+- Fix (accessibility): the close buttons of the code-challenge modal and of the overlay widget (`display: 'overlay'`) are keyboard-reachable buttons named by the new `close` string
+- Fix (accessibility): the code-challenge title is a level-2 heading that names the modal dialog (`aria-labelledby`), and the instruction a paragraph
+- Fix (accessibility): the code-challenge image has a text alternative (new `codeImageAlt` string) instead of being hidden from screen readers
+- Fix (accessibility): audio loading and audio errors (new `audioError` string) are announced in a status region instead of changing the input label, and the audio button stays focusable (`aria-disabled`) while the audio loads or after it fails, so keyboard focus is no longer lost
+- Fix: a failed code-challenge audio now shows the error icon instead of reverting to the play icon, and no longer raises an unhandled `NotSupportedError` rejection
+- Fix (accessibility): the logo is a keyboard-reachable link only when the footer is hidden (`hideFooter`); next to the footer link it is a decorative icon. `ariaLinkLabel` now says the link opens in a new tab
+- Change: clearer code-challenge strings in all languages: the input label describes the image code and the Space shortcut, the reload and audio buttons read "Get a new code" and "Play the code audio", and the instruction explains why the code is needed. Without an audio challenge, the input no longer announces the Space shortcut
+- Feature: `codeChallengeButtonsPlacement: 'start'` places the audio and reload buttons before the code input and autofocuses the audio button when an audio challenge is available (default `'end'`)
+
 ## [3.8.0] - 2026-12-02
 
 - Fix: the checkbox (`checkbox`, `switch` and `native` types) stays focused after a mouse click, including in Safari, so keyboard actions such as Enter work right away [#206]

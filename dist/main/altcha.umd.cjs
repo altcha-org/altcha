@@ -7271,7 +7271,7 @@
       }
     });
     onMount(() => {
-      log("mounted", "3.9.0");
+      log("mounted", "3.9.1");
       if (instance) {
         globalThis.$altcha.instances.add(instance);
       }

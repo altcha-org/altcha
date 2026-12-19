@@ -1,5 +1,9 @@
 # Change Log
 
+## [3.9.1] - 2026-12-20
+
+- Fix: a custom `verifyFunction` is called after the proof-of-work is solved, also without a code challenge, instead of only after a code challenge; `verifyUrl` takes precedence when both are set [#213]
+
 ## [3.9.0] - 2026-12-11
 
 - Fix: the bundled proof-of-work workers (`SHA-*`, `PBKDF2/*`) keep loading in WebKit after its network process restarts (e.g. iOS Safari after the tab sat in the background): each worker now starts from a freshly created `Blob` instead of one created at page load, which WebKit could no longer read, so every verification failed until a reload [#212]

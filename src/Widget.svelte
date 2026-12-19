@@ -1184,7 +1184,11 @@
 		} else if (config.verifyFunction) {
 			result = await config.verifyFunction(payload, code);
 		} else {
-			setError(new Error('Parameter verifyUrl is required for code challenge verification.'));
+			setError(
+				new Error(
+					'Parameter verifyUrl or verifyFunction is required for code challenge verification.'
+				)
+			);
 			return;
 		}
 		if (result?.payload) {
@@ -1451,7 +1455,7 @@
 				log('requesting code verification');
 				setState(State.CODE);
 				dispatch('codechallenge', { codeChallenge });
-			} else if (config.verifyUrl) {
+			} else if (config.verifyUrl || config.verifyFunction) {
 				await verifyServer();
 			} else {
 				log('verified');

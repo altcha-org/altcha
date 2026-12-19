@@ -209,7 +209,7 @@ export interface Configuration {
 	validationMessage: string;
 
 	/**
-	 * A custom verification handler. Overrides the default network-based verification.
+	 * A custom verification handler, used when `verifyUrl` is not set.
 	 */
 	verifyFunction:
 		((payload: string, code?: string) => Promise<ServerVerificationResult | null>) | null;

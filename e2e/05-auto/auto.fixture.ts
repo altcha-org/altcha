@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../dist/main/altcha.js';
 import { renderWidget, waitForSelector, waitForVerified } from '../helpers';
@@ -40,6 +40,37 @@ describe('Auto Attribute', () => {
 			}
 		});
 		await waitForVerified();
+	});
+
+	test('should call custom verifyFunction on render when auto is "onload" (config)', async () => {
+		const verifyFunction = vi.fn().mockResolvedValue({ verified: true });
+		await renderWidget({
+			config: {
+				auto: 'onload',
+				challenge,
+				verifyFunction
+			}
+		});
+		await waitForVerified();
+		expect(verifyFunction).toHaveBeenCalledOnce();
+		expect(verifyFunction.mock.calls[0][0]).toEqual(expect.any(String));
+	});
+
+	test('should prefer verifyUrl over custom verifyFunction', async () => {
+		const fetch = vi.fn(async () => Response.json({ verified: true }));
+		const verifyFunction = vi.fn().mockResolvedValue({ verified: false });
+		await renderWidget({
+			config: {
+				auto: 'onload',
+				challenge,
+				fetch,
+				verifyFunction,
+				verifyUrl: '/verify'
+			}
+		});
+		await waitForVerified();
+		expect(fetch).toHaveBeenCalledOnce();
+		expect(verifyFunction).not.toHaveBeenCalled();
 	});
 
 	test('should verify on form focus when auto is "onfocus" (attribute)', async () => {

@@ -55,6 +55,24 @@
 	const isMock = (o: WidgetOptions) => o.mockChallenge;
 	const isMemoryHard = (o: WidgetOptions) => MEMORY_HARD_ALGOS.includes(o.algorithm);
 
+	/** Mock server verification; used only with mock challenges so a real endpoint's verifyUrl applies */
+	async function mockVerify(_payload: string, code?: string) {
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		if (code && code.toLowerCase() !== '74539') {
+			return {
+				reason: 'Wrong verification code entered.'
+			};
+		}
+		console.warn('Calling mock server verification (verifyFunction)');
+		return {
+			payload: '',
+			signature: '',
+			verified: true,
+			algorithm: '',
+			verificationData: ''
+		};
+	}
+
 	$effect(() => {
 		if (challenge) {
 			log('Challenge', challenge);
@@ -77,7 +95,8 @@
 		globalThis.$altcha.defaults.set({
 			...$widgetOptions,
 			challenge: challenge || null,
-			codeChallenge: codeChallenge || null
+			codeChallenge: codeChallenge || null,
+			verifyFunction: $widgetOptions.mockChallenge ? mockVerify : null
 		});
 	});
 
@@ -99,22 +118,6 @@
 	});
 
 	onMount(() => {
-		globalThis.$altcha.defaults.set('verifyFunction', async (payload, code) => {
-			await new Promise((resolve) => setTimeout(resolve, 300));
-			if (code && code.toLowerCase() !== '74539') {
-				return {
-					reason: 'Wrong verification code entered.'
-				};
-			}
-			console.warn('Calling mock server verification (verifyFunction)');
-			return {
-				payload: '',
-				signature: '',
-				verified: true,
-				algorithm: '',
-				verificationData: ''
-			};
-		});
 		onChallengeOptionsChange();
 	});
 

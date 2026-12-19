@@ -235,7 +235,7 @@ For simple implementations, the widget supports a subset of configuration option
 - **`serverVerificationFieldsSelector`**: CSS selector of the form fields to include when `serverVerificationFields` is enabled. Ignored when `serverVerificationFieldNames` is non-empty. (Default: `'input[type="text"]:not([data-no-spamfilter]), input[type="email"]:not([data-no-spamfilter]), textarea:not([data-no-spamfilter])'`)
 - **`serverVerificationTimeZone`**: Includes the user's time zone in the server verification request (Default: `false`).
 - **`timeout`**: Verification timeout in milliseconds (Default: `90_000`).
-- **`verifyFunction`**: A custom verification handler that overrides default network verification.
+- **`verifyFunction`**: A custom verification handler, used when `verifyUrl` is not set.
 
 ## Algorithms
 

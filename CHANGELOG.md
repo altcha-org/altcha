@@ -1,5 +1,9 @@
 # Change Log
 
+## [Unreleased]
+
+- Fix: the `ARGON2ID` and `SCRYPT` workers reuse their WebAssembly instances instead of creating new ones for every hash, which browsers freed late, so a solve could use many times its `memoryCost` or fail with an out-of-memory error [#215]
+
 ## [3.9.1] - 2026-12-20
 
 - Fix: a custom `verifyFunction` is called after the proof-of-work is solved, also without a code challenge, instead of only after a code challenge; `verifyUrl` takes precedence when both are set [#213]

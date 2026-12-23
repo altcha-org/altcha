@@ -1,5 +1,25 @@
 (function() {
   "use strict";
+  function reuseWasmInstances() {
+    const instantiate = WebAssembly.instantiate;
+    const instances = /* @__PURE__ */ new Map();
+    WebAssembly.instantiate = (async (module, imports) => {
+      const usedInstance = instances.get(module);
+      if (!usedInstance) {
+        const instance = await instantiate(module, imports);
+        instances.set(module, instance);
+        return instance;
+      }
+      const { memory, Hash_GetBuffer, Hash_SetMemorySize } = usedInstance.exports;
+      if (Hash_SetMemorySize) {
+        new Uint8Array(
+          memory.buffer,
+          Hash_GetBuffer()
+        ).fill(0);
+      }
+      return usedInstance;
+    });
+  }
   function assertAlgorithm(algorithm, allowed) {
     if (!allowed.includes(algorithm)) {
       throw new Error(
@@ -825,6 +845,7 @@
       })
     };
   }
+  reuseWasmInstances();
   handler({
     deriveKey
   });

@@ -1,6 +1,6 @@
 # Change Log
 
-## [Unreleased]
+## [3.9.2] - 2026-12-24
 
 - Fix: the `ARGON2ID` and `SCRYPT` workers reuse their WebAssembly instances instead of creating new ones for every hash, which browsers freed late, so a solve could use many times its `memoryCost` or fail with an out-of-memory error [#215]
 
